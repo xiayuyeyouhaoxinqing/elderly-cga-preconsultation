@@ -12,6 +12,7 @@ import { Progress } from '@/components/shared/Progress';
 import { Badge } from '@/components/shared/Badge';
 import { IntegrationStatus } from '@/components/shared/IntegrationStatus';
 import { careRepository } from '@/lib/repositories';
+import { useQuestionnaireReadingStore } from '@/lib/stores/useQuestionnaireReadingStore';
 import { runtimeConfig } from '@/lib/runtime/config';
 import { useTaskStore } from '@/lib/stores/useTaskStore';
 import { getVisibleQuestions, prototypeQuestions } from '@/lib/mock/assessment';
@@ -22,6 +23,7 @@ import {
   CheckCircleIcon,
   CloudArrowUpIcon,
 } from '@heroicons/react/24/outline';
+import './reading.css';
 
 const EMPTY_FORM_ANSWERS: Record<string, PrototypeAnswerValue> = {};
 
@@ -29,6 +31,9 @@ export default function PatientFormPage() {
   const { taskId } = useParams<{ taskId: string }>();
   const router = useRouter();
   const apiMode = runtimeConfig.dataMode === 'api';
+  const { largeText, highContrast, restorePreferences, togglePreference } =
+    useQuestionnaireReadingStore();
+
   const task = useTaskStore((state) => state.tasks.find((item) => item.id === taskId));
   const formDrafts = useTaskStore((state) => state.formDrafts);
   const answers = formDrafts[taskId] ?? EMPTY_FORM_ANSWERS;
@@ -44,6 +49,10 @@ export default function PatientFormPage() {
   const [submitError, setSubmitError] = useState('');
   const [questionnaire, setQuestionnaire] = useState<QuestionnaireSnapshot | null>(null);
   const [questionnaireLoading, setQuestionnaireLoading] = useState(apiMode);
+
+  useEffect(() => {
+    restorePreferences();
+  }, [restorePreferences]);
 
   useEffect(() => {
     if (!apiMode || !task) return;
@@ -282,15 +291,19 @@ export default function PatientFormPage() {
 
   return (
     <PatientLayout title="传统问卷评估" showBack onBack={() => router.push(`/patient/tasks/${taskId}`)}>
-      <div className="min-h-screen bg-background pb-28">
-        <div className="sticky top-16 z-30 border-b border-border bg-[#fffaf6]/95 p-4 backdrop-blur">
+      <div
+        className="questionnaire-reading min-h-screen bg-background pb-28"
+        data-large-text={largeText}
+        data-high-contrast={highContrast}
+      >
+        <div className="questionnaire-reading-progress sticky top-16 z-30 border-b border-border bg-[#fffaf6]/95 p-4 backdrop-blur">
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-primary-tint text-primary">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="grid h-9 shrink-0 w-9 place-items-center rounded-full bg-primary-tint text-primary">
                   <PatientIcon name="document" className="h-5 w-5" />
                 </span>
-                <span className="text-sm font-black">{sectionNames[safeSectionIndex]}</span>
+                <span className="questionnaire-reading-note text-sm font-black">{sectionNames[safeSectionIndex]}</span>
               </div>
               <div className="flex items-center gap-2">
                 <IntegrationStatus compact />
@@ -300,8 +313,8 @@ export default function PatientFormPage() {
               </div>
             </div>
             <Progress value={answeredCount} max={requiredQuestions.length} size="md" />
-            <div className="mt-2 flex items-center gap-1 text-xs text-green-700">
-              <CloudArrowUpIcon className="w-4 h-4" />
+            <div className="questionnaire-reading-note questionnaire-draft-status mt-2 flex items-center gap-1 text-xs text-green-700">
+              <CloudArrowUpIcon className="h-4 w-4 shrink-0" />
               {draftStatus === 'saving'
                 ? '正在保存草稿...'
                 : draftStatus === 'error'
@@ -312,8 +325,28 @@ export default function PatientFormPage() {
         </div>
 
         <div className="space-y-4 p-[18px]">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="阅读设置">
+            <Button
+              type="button"
+              variant="outline"
+              className="questionnaire-reading-toggle min-h-11"
+              aria-pressed={largeText}
+              onClick={() => togglePreference('largeText')}
+            >
+              大字模式
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="questionnaire-reading-toggle min-h-11"
+              aria-pressed={highContrast}
+              onClick={() => togglePreference('highContrast')}
+            >
+              高对比
+            </Button>
+          </div>
           {submitError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <div className="questionnaire-reading-note questionnaire-submit-error rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               {submitError}
             </div>
           )}
@@ -331,18 +364,18 @@ export default function PatientFormPage() {
         <div className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-[430px] border-t border-border bg-surface/95 p-4 shadow-[0_-10px_28px_rgba(94,67,48,.08)] backdrop-blur safe-area-pb min-[520px]:bottom-4 min-[520px]:rounded-b-[34px]">
           <div className="flex gap-3">
             {safeSectionIndex > 0 && (
-              <Button variant="outline" onClick={previousSection}>
+              <Button variant="outline" className="questionnaire-reading-action min-h-11" onClick={previousSection}>
                 <ArrowLeftIcon className="w-4 h-4 mr-1" />
                 上一步
               </Button>
             )}
             {safeSectionIndex < sectionNames.length - 1 ? (
-              <Button className="flex-1" onClick={nextSection}>
+              <Button className="questionnaire-reading-action min-h-11 flex-1" onClick={nextSection}>
                 下一步
                 <ArrowRightIcon className="w-4 h-4 ml-1" />
               </Button>
             ) : (
-              <Button className="flex-1" loading={isSubmitting} onClick={submit}>
+              <Button className="questionnaire-reading-action min-h-11 flex-1" loading={isSubmitting} onClick={submit}>
                 <CheckCircleIcon className="w-4 h-4 mr-1" />
                 检查并提交
               </Button>

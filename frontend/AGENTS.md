@@ -28,6 +28,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `src/lib/mock` 是原型题库、量表、患者、任务和对话演示数据的唯一来源；新增量表题目时必须同步任务量表与题目分组映射。
 - 原型中的 AI 流式输出、语音、二维码、人脸识别和条款播报均为前端模拟，不得描述为真实生产能力。
 
+- 患者端传统问卷在进度下方提供独立的大字和高对比设置。样式限于填写区域，
+  阅读偏好仅在当前浏览器保存两个布尔值，Mock 与 API 模式共用该入口。
+
 ## 后端联调适配架构
 
 - `src/lib/runtime/config.ts` 统一读取 `NEXT_PUBLIC_DATA_MODE`、API 地址和请求超时；默认必须保持 `mock`，确保后端未启动时原型仍可演示。
