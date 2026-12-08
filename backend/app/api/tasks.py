@@ -253,6 +253,7 @@ def save_questionnaire_draft(
             req,
             patient_id=patient.id,
             encounter_id=encounter.id,
+            encounter_status=encounter.encounter_status,
         )
     )
 
@@ -281,6 +282,7 @@ def submit_questionnaire(
             req,
             patient_id=patient.id,
             encounter_id=encounter.id,
+            encounter_status=encounter.encounter_status,
         )
     )
 
