@@ -93,6 +93,11 @@ class AssessmentSubmission(BusinessBaseMixin, Base):
     submission_type: Mapped[str] = mapped_column(String(32), nullable=False)
     submitter_type: Mapped[str] = mapped_column(String(32), nullable=False)
     submitter_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    assistance_authorization_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("patient_assistance_authorization.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     interaction_session_id: Mapped[int | None] = mapped_column(
         BigInteger,
         ForeignKey("interaction_session.id", ondelete="SET NULL"),

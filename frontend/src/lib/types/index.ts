@@ -289,6 +289,7 @@ export interface AssessmentQuestion {
   unit?: string;
   options?: AssessmentOption[];
   validationRule?: QuestionValidationRule;
+  assistAllowed?: boolean;
   conditionalLogic?: {
     showIf: QuestionDisplayCondition[];
   };
@@ -319,6 +320,7 @@ export interface QuestionnaireAnswer {
   selectedOptionValues: string[];
   displayValue?: string;
   clinicalScore?: number;
+  valueSource?: string;
 }
 
 export interface QuestionnaireScore {
@@ -346,6 +348,19 @@ export interface QuestionnaireSnapshot {
   scores: QuestionnaireScore[];
   submittedAt?: string;
   updatedAt?: string;
+  submitterType?: string;
+  assistance?: QuestionnaireAssistanceSnapshot;
+}
+
+// 问卷逐题作答来源：self 本人作答，assistance 协助人代答
+export type AnswerSource = 'self' | 'assistance';
+
+export type AnswerSourceMap = Record<string, AnswerSource>;
+
+export interface QuestionnaireAssistanceSnapshot {
+  status: 'none' | 'active' | 'revoked';
+  helperName?: string;
+  scope: string[];
 }
 
 // CICARE 阶段

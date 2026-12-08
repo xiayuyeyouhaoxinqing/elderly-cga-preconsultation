@@ -1125,7 +1125,8 @@ export class MockCareRepository implements CareRepository {
   async saveQuestionnaireDraft(
     _taskId: string,
     _answers: Parameters<CareRepository['saveQuestionnaireDraft']>[1],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    _answerSources?: Parameters<CareRepository['saveQuestionnaireDraft']>[3]
   ) {
     await wait(signal);
   }
@@ -1133,7 +1134,8 @@ export class MockCareRepository implements CareRepository {
   async submitQuestionnaire(
     _taskId: string,
     _answers: Parameters<CareRepository['submitQuestionnaire']>[1],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    _answerSources?: Parameters<CareRepository['submitQuestionnaire']>[3]
   ) {
     await wait(signal);
   }
