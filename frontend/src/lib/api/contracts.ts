@@ -389,6 +389,7 @@ export interface QuestionnaireQuestionDto {
   validation_rule?: Record<string, unknown> | null;
   sort_no: number;
   options?: QuestionnaireOptionDto[];
+  assist_allowed?: boolean;
 }
 
 export interface QuestionnaireAnswerDto {
@@ -404,6 +405,13 @@ export interface QuestionnaireAnswerDto {
   selected_option_values?: string[];
   display_value?: string | null;
   clinical_score?: number | null;
+  value_source?: string | null;
+}
+
+export interface QuestionnaireAssistanceDto {
+  status: 'none' | 'active' | 'revoked';
+  helper_name?: string | null;
+  scope: string[];
 }
 
 export interface QuestionnaireScoreDto {
@@ -457,6 +465,8 @@ export interface QuestionnaireDto {
   scores: QuestionnaireScoreDto[];
   submitted_at?: string | null;
   updated_at?: string | null;
+  submitter_type?: string | null;
+  assistance?: QuestionnaireAssistanceDto | null;
 }
 
 export interface SendDialogMessageRequest {

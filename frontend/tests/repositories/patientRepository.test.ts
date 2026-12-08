@@ -135,6 +135,61 @@ describe('patient management repository', () => {
       .toBe('/api/tasks/29/assistance-authorization/revoke');
   });
 
+  it('问卷提交携带逐题代答来源并回显来源字段', async () => {
+    const dto = {
+      task_id: 29,
+      task_no: 'T29',
+      collection_mode: 'traditional_form',
+      status: 'submitted',
+      questions: [],
+      answers: [
+        {
+          question_id: 1,
+          question_code: 'sleep',
+          answer_type: 'text',
+          answer_text: '难入睡',
+          selected_options: [],
+          selected_option_labels: [],
+          selected_option_values: [],
+          display_value: '难入睡',
+          value_source: 'assistance_input',
+        },
+      ],
+      scores: [],
+      submitted_at: null,
+      updated_at: null,
+      submitter_type: 'patient_assisted',
+      assistance: { status: 'active', helper_name: '合成家属', scope: ['sleep'] },
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(okResponse(null))
+      .mockResolvedValueOnce(okResponse(dto));
+    vi.stubGlobal('fetch', fetchMock);
+    const repository = new ApiCareRepository();
+
+    await repository.submitQuestionnaire(
+      '29',
+      { 1: '难入睡' },
+      undefined,
+      { 1: 'assistance' }
+    );
+    const [, request] = fetchMock.mock.calls[0];
+    expect(JSON.parse(String(request.body))).toEqual({
+      task_id: '29',
+      answers: { 1: '难入睡' },
+      answer_sources: { 1: 'assistance' },
+    });
+
+    const snapshot = await repository.getQuestionnaire('29');
+    expect(snapshot.submitterType).toBe('patient_assisted');
+    expect(snapshot.answers[0].valueSource).toBe('assistance_input');
+    expect(snapshot.assistance).toEqual({
+      status: 'active',
+      helperName: '合成家属',
+      scope: ['sleep'],
+    });
+  });
+
   it('演示模式保存协助授权并拒绝空范围', async () => {
     const repository = new MockCareRepository();
     const blank = await repository.getAssistanceAuthorization('mock-task-1');

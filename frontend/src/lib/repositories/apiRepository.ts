@@ -1050,13 +1050,14 @@ export class ApiCareRepository implements CareRepository {
   async saveQuestionnaireDraft(
     taskId: string,
     answers: Parameters<CareRepository['saveQuestionnaireDraft']>[1],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    answerSources?: Parameters<CareRepository['saveQuestionnaireDraft']>[3]
   ) {
     await apiRequest<void>(
       `/api/tasks/${encodeURIComponent(taskId)}/questionnaire/draft`,
       {
         method: 'PUT',
-        body: { task_id: taskId, answers },
+        body: { task_id: taskId, answers, answer_sources: answerSources ?? {} },
         signal,
       }
     );
@@ -1065,13 +1066,14 @@ export class ApiCareRepository implements CareRepository {
   async submitQuestionnaire(
     taskId: string,
     answers: Parameters<CareRepository['submitQuestionnaire']>[1],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    answerSources?: Parameters<CareRepository['submitQuestionnaire']>[3]
   ) {
     await apiRequest<void>(
       `/api/tasks/${encodeURIComponent(taskId)}/questionnaire/submit`,
       {
         method: 'POST',
-        body: { task_id: taskId, answers },
+        body: { task_id: taskId, answers, answer_sources: answerSources ?? {} },
         signal,
       }
     );

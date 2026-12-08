@@ -255,6 +255,7 @@ export function mapQuestionnaireDto(dto: QuestionnaireDto): QuestionnaireSnapsho
       displayOrder: question.sort_no,
       unit: question.unit ?? undefined,
       options,
+      assistAllowed: question.assist_allowed ?? false,
       validationRule: {
         min: typeof validation.min === 'number' ? validation.min : undefined,
         max: typeof validation.max === 'number' ? validation.max : undefined,
@@ -286,6 +287,7 @@ export function mapQuestionnaireDto(dto: QuestionnaireDto): QuestionnaireSnapsho
     selectedOptionValues: answer.selected_option_values ?? [],
     displayValue: answer.display_value ?? undefined,
     clinicalScore: answer.clinical_score ?? undefined,
+    valueSource: answer.value_source ?? undefined,
   }));
   return {
     taskId: id(dto.task_id),
@@ -308,6 +310,14 @@ export function mapQuestionnaireDto(dto: QuestionnaireDto): QuestionnaireSnapsho
     })),
     submittedAt: dto.submitted_at ?? undefined,
     updatedAt: dto.updated_at ?? undefined,
+    submitterType: dto.submitter_type ?? undefined,
+    assistance: dto.assistance
+      ? {
+          status: dto.assistance.status,
+          helperName: dto.assistance.helper_name ?? undefined,
+          scope: dto.assistance.scope ?? [],
+        }
+      : undefined,
   };
 }
 

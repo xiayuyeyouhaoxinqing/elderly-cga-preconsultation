@@ -6,6 +6,7 @@ import type {
   AssessmentConsent,
   AssistanceAuthorization,
   AssistanceAuthorizationInput,
+  AnswerSourceMap,
   CareTask,
   ConsentProgress,
   InteractionSession,
@@ -364,12 +365,14 @@ export interface CareRepository {
   saveQuestionnaireDraft(
     taskId: string,
     answers: Record<string, PrototypeAnswerValue>,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    answerSources?: AnswerSourceMap
   ): Promise<void>;
   submitQuestionnaire(
     taskId: string,
     answers: Record<string, PrototypeAnswerValue>,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    answerSources?: AnswerSourceMap
   ): Promise<void>;
   getQuestionnaire(
     taskId: string,

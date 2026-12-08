@@ -16,7 +16,12 @@ import { useQuestionnaireReadingStore } from '@/lib/stores/useQuestionnaireReadi
 import { runtimeConfig } from '@/lib/runtime/config';
 import { useTaskStore } from '@/lib/stores/useTaskStore';
 import { getVisibleQuestions, prototypeQuestions } from '@/lib/mock/assessment';
-import type { PrototypeAnswerValue, QuestionnaireSnapshot } from '@/lib/types';
+import type {
+  AnswerSourceMap,
+  PrototypeAnswerValue,
+  QuestionnaireAssistanceSnapshot,
+  QuestionnaireSnapshot,
+} from '@/lib/types';
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -49,6 +54,9 @@ export default function PatientFormPage() {
   const [submitError, setSubmitError] = useState('');
   const [questionnaire, setQuestionnaire] = useState<QuestionnaireSnapshot | null>(null);
   const [questionnaireLoading, setQuestionnaireLoading] = useState(apiMode);
+  const [assistance, setAssistance] = useState<QuestionnaireAssistanceSnapshot | null>(null);
+  const [assistMode, setAssistMode] = useState(false);
+  const [answerSources, setAnswerSources] = useState<AnswerSourceMap>({});
 
   useEffect(() => {
     restorePreferences();
@@ -88,13 +96,32 @@ export default function PatientFormPage() {
   }, [apiMode, task, taskId, saveFormAnswer, updateTask]);
 
   useEffect(() => {
+    if (!apiMode) return;
+    const controller = new AbortController();
+    void careRepository
+      .getAssistanceAuthorization(taskId, controller.signal)
+      .then((authorization) => {
+        if (controller.signal.aborted) return;
+        setAssistance({
+          status: authorization.status,
+          helperName: authorization.helperName ?? undefined,
+          scope: authorization.scope ?? [],
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAssistance(null);
+      });
+    return () => controller.abort();
+  }, [apiMode, taskId]);
+
+  useEffect(() => {
     if (apiMode && !questionnaire) return;
     if (!Object.keys(answers).length) return;
     const controller = new AbortController();
     const timer = globalThis.setTimeout(() => {
       setDraftStatus('saving');
       void careRepository
-        .saveQuestionnaireDraft(taskId, answers, controller.signal)
+        .saveQuestionnaireDraft(taskId, answers, controller.signal, answerSources)
         .then(() => setDraftStatus('saved'))
         .catch(() => {
           if (!controller.signal.aborted) setDraftStatus('error');
@@ -104,7 +131,7 @@ export default function PatientFormPage() {
       globalThis.clearTimeout(timer);
       controller.abort();
     };
-  }, [answers, apiMode, questionnaire, taskId]);
+  }, [answers, answerSources, apiMode, questionnaire, taskId]);
 
   const visibleQuestions = useMemo(
     () => {
@@ -147,6 +174,12 @@ export default function PatientFormPage() {
       ? answeredCount
       : Math.min(answeredCount + 1, requiredQuestions.length);
     saveFormAnswer(taskId, questionId, value);
+    if (apiMode) {
+      setAnswerSources((current) => ({
+        ...current,
+        [questionId]: assistMode ? 'assistance' : 'self',
+      }));
+    }
     setErrors((current) => {
       const next = { ...current };
       delete next[questionId];
@@ -219,7 +252,12 @@ export default function PatientFormPage() {
               .map((question) => [question.id, answers[question.id]])
           )
         : answers;
-      await careRepository.submitQuestionnaire(taskId, backendAnswers);
+      await careRepository.submitQuestionnaire(
+        taskId,
+        backendAnswers,
+        undefined,
+        assistMode ? answerSources : undefined
+      );
       submitForm(taskId, requiredQuestions.length);
       if (task?.consentRequired) {
         updateTask(taskId, { taskStatus: 'in_progress' });
@@ -345,20 +383,56 @@ export default function PatientFormPage() {
               高对比
             </Button>
           </div>
+          {apiMode && assistance?.status === 'active' && (
+            <div className="rounded-2xl border border-[#efc9ae] bg-[#fff6ef] p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-black">
+                    本次由 {assistance.helperName ?? '家属'} 协助回答
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-foreground-muted">
+                    开启后新填写的内容会记为“协助人代答”；需要本人完成的题目会在下方提示。
+                  </p>
+                </div>
+                <label className="flex shrink-0 items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5"
+                    checked={assistMode}
+                    onChange={(event) => setAssistMode(event.target.checked)}
+                  />
+                  协助人代答
+                </label>
+              </div>
+            </div>
+          )}
           {submitError && (
             <div className="questionnaire-reading-note questionnaire-submit-error rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               {submitError}
             </div>
           )}
-          {currentQuestions.map((question) => (
-            <QuestionCard
-              key={question.id}
-              question={question}
-              value={answers[question.id]}
-              onChange={(value) => handleAnswer(question.id, value)}
-              error={errors[question.id]}
-            />
-          ))}
+          {currentQuestions.map((question) => {
+            if (assistMode && question.assistAllowed === false) {
+              return (
+                <Card key={question.id} padding="md" className="border-dashed">
+                  <p className="text-xs text-foreground-muted">{question.sectionName}</p>
+                  <p className="mt-1 font-medium">{question.questionText}</p>
+                  <p className="mt-2 text-sm text-amber-700">
+                    此题需本人作答或由医务人员现场评估，请关闭“协助人代答”后填写。
+                  </p>
+                </Card>
+              );
+            }
+            return (
+              <QuestionCard
+                key={question.id}
+                question={question}
+                value={answers[question.id]}
+                onChange={(value) => handleAnswer(question.id, value)}
+                error={errors[question.id]}
+              />
+            );
+          })}
         </div>
 
         <div className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-[430px] border-t border-border bg-surface/95 p-4 shadow-[0_-10px_28px_rgba(94,67,48,.08)] backdrop-blur safe-area-pb min-[520px]:bottom-4 min-[520px]:rounded-b-[34px]">

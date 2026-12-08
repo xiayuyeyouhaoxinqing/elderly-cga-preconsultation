@@ -173,6 +173,9 @@ export default function NurseReviewPage() {
           <div className="flex gap-2">
             <IntegrationStatus compact />
             <Badge variant="info">{reviewQuestions.length}项答案</Badge>
+            {questionnaire?.submitterType === 'patient_assisted' && (
+              <Badge variant="warning" size="sm">含协助人代答</Badge>
+            )}
             <Badge variant={differences.length ? 'warning' : 'success'}>{differences.length}项差异</Badge>
           </div>
         </div>
@@ -205,6 +208,10 @@ export default function NurseReviewPage() {
           const nurse = effectiveNurseAnswers[question.id] ?? '';
           const different = source !== nurse;
           const sourceMessages = aiAnswers?.find((answer) => answer.questionId === question.id)?.sourceMessageIds;
+          const valueSource = questionnaire?.answers.find(
+            (answer) => answer.questionId === question.id
+          )?.valueSource;
+          const assisted = valueSource === 'assistance_input';
           return (
             <Card key={question.id} padding="lg" className={different ? 'border-amber-300' : ''}>
               <div className="flex items-start justify-between gap-3 mb-4">
@@ -219,7 +226,11 @@ export default function NurseReviewPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="rounded-xl bg-surface-secondary p-4">
                   <p className="text-xs text-foreground-muted">
-                    {task.collectionMode === 'ai_dialogue' ? 'AI结构化答案' : '患者提交答案'}
+                    {task.collectionMode === 'ai_dialogue'
+                      ? 'AI结构化答案'
+                      : assisted
+                        ? '患者提交答案 · 协助人代答'
+                        : '患者提交答案'}
                   </p>
                   <p className="font-medium mt-2">{source || '未采集'}</p>
                   {sourceMessages?.length && (
