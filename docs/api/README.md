@@ -221,6 +221,28 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 会创建新的 `patient_self` 版本，历史提交仍保留用于审计。护士最终 `confirmed` 后任务
 进入 `completed`，问卷状态变为 `confirmed`。
 
+#### 代答来源
+
+草稿与提交请求体都可带可选的 `answer_sources`，逐题标记 `self` 或 `assistance`：
+
+```json
+{
+  "task_id": "T30",
+  "answers": { "sleep": "难入睡" },
+  "answer_sources": { "sleep": "assistance" }
+}
+```
+
+未列出的题目按本人作答处理。标记为 `assistance` 的题目必须满足三个条件，否则整单
+拒绝、不做静默降级：本次就诊存在生效中的协助授权（否则 403）、门诊未结束（否则 401）、
+题目在授权范围内且不是认知/谵妄/现场测量类项目（否则 422 并列出题目名称）。
+
+代答成功时 `assessment_answer.value_source` 写 `assistance_input`，
+`assessment_submission.submitter_type` 写 `patient_assisted` 并记录
+`assistance_authorization_id`。查询问卷时，`answers[].value_source`、
+`submitter_type` 以及 `assistance`（`status`/`helper_name`/`scope`）用于页面展示来源，
+`questions[].assist_allowed` 表示该题在当前授权下能否代答，前端据此置灰。
+
 ---
 
 ### 1.4 取消任务
