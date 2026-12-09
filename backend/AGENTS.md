@@ -71,7 +71,7 @@ This file provides guidance to AI coding agents (Claude Code, Codex, and others)
 - `app/models/education.py` — 宣教方案、版本与内容单元 3 表
 - `app/models/nursing_plan.py` — 患者画像快照、护理计划与计划明细 3 表
 - Alembic 初始迁移：`26533d4669bd_initial_domain_model_batch_a.py`
-- 当前迁移头：`20261209_preconsultation.py`
+- 当前迁移头：`20261209_merge_intake_return.py`
 
 预问诊独立记录在 `preconsultation_revision`。字段与来源、每次保存及职工核验均追加版本。
 不得覆盖原版。写入按就诊、任务顺序加锁，并校验版本号及请求编号。
