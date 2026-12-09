@@ -187,6 +187,11 @@ const scaleSectionMap: Record<string, string> = {
   '5': 'fall',
 };
 
+export function getScalePreviewQuestions(scaleId: string): AssessmentQuestion[] {
+  // 预览列出所有候选条目，不按空白答案隐藏条件题。
+  return prototypeQuestions.filter((question) => question.sectionId === scaleSectionMap[scaleId]);
+}
+
 export function getVisibleQuestions(
   answers: Record<string, unknown>,
   scaleIds?: string[]

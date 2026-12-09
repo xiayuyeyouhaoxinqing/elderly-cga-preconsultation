@@ -13,7 +13,7 @@ from app.api.dependencies import require_staff
 from app.models.base import get_db
 from app.models.staff_account import StaffAccount
 from app.schemas.response import ApiResponse, ok
-from app.schemas.scale import AssessmentScaleDto
+from app.schemas.scale import AssessmentScaleDto, ScalePreviewDto
 from app.services import scale_service
 
 router = APIRouter(prefix="/api/scales", tags=["scales"])
@@ -37,3 +37,14 @@ def list_published_scales(
         - 已发布量表列表
     """
     return ok(scale_service.list_published_scales(db, keyword=keyword))
+
+
+@router.get("/{scale_id}/preview", response_model=ApiResponse[ScalePreviewDto], summary="预览当前已发布量表版本")
+def preview_published_scale(
+    scale_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    _: Annotated[StaffAccount, Depends(require_staff)],
+    version_code: Annotated[str, Query(min_length=1, max_length=64)],
+) -> dict:
+    """仅职工可读；版本已失效时拒绝预览，避免悄悄切换内容。"""
+    return ok(scale_service.preview_published_scale(db, scale_id, version_code))

@@ -33,6 +33,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 后端联调适配架构
 
+- `/nurse/scales/[scaleId]/[versionCode]` 为量表只读预览页，经 `previewScale`
+  Repository 加载所选生效版本。选项仅显示标签，API失败保留错误及重试入口，禁止用Mock补齐。
+  演示预览使用独立提示，不把原型题目宣称为正式量表内容。
+
 - 预问诊表单位于患者 `preconsultation/[taskId]` 与职工任务 `[id]/preconsultation`。
   通过 Repository 保存版本、来源和核验记录。API 模式以服务端快照恢复，冲突需重新读取，
   网络重试沿用请求编号。当前提供显式保存草稿，页面显示未保存修改。
