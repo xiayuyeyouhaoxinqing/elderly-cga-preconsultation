@@ -1,5 +1,16 @@
 # API接口文档
 
+## 任务8：已发布量表只读预览
+
+`GET /api/scales/{scale_id}/preview?version_code={version_code}` 使用职工 HttpOnly 会话。
+`version_code` 必填，长度1至64；与列表所选版本保持一致。只有当前生效且已发布、未删除的版本可查，
+草稿、过期、未来生效、已删除或已被替代的版本统一返回404，未登录返回401。
+
+响应沿用 `ApiResponse`，`data` 包含量表基本信息、`version_id`、`version_code`、
+`question_count`（非派生条目数）及 `sections`。分组内的 `questions` 按配置顺序展示，
+每项包含文字、题型、必填/派生标记、单位和 `options[].label`。预览没有填写或写入操作。
+页面路径为 `/nurse/scales/[scaleId]/[versionCode]`，版本失效后返回列表重新选择。
+
 ## 基本信息
 
 - **Base URL**: `http://localhost:8000`

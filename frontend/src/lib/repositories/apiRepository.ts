@@ -1,6 +1,7 @@
 import type {
   AssessmentConsentDto,
   AssessmentScaleDto,
+  ScalePreviewDto,
   AssistanceAuthorizationDto,
   BackendTaskDto,
   CreateTaskResponse,
@@ -26,6 +27,7 @@ import type {
 } from '@/lib/api/contracts';
 import { apiRequest } from '@/lib/api/httpClient';
 import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/preconsultation';
+import type { ScalePreview } from '@/lib/types/scalePreview';
 import { useTaskStore } from '@/lib/stores/useTaskStore';
 import {
   mapCreateTaskRequest,
@@ -554,6 +556,25 @@ export class ApiCareRepository implements CareRepository {
       signal,
     });
     return response.map(mapAssessmentScale);
+  }
+
+  async previewScale(scaleId: string, versionCode: string, signal?: AbortSignal): Promise<ScalePreview> {
+    const dto = await apiRequest<ScalePreviewDto>(
+      `/api/scales/${encodeURIComponent(scaleId)}/preview?${new URLSearchParams({ version_code: versionCode })}`,
+      { signal }
+    );
+    return {
+      ...mapAssessmentScale(dto), versionId: String(dto.version_id),
+      sections: dto.sections.map((section) => ({
+        id: section.id === null ? null : String(section.id), name: section.name,
+        conditional: section.conditional,
+        questions: section.questions.map((question) => ({
+          id: String(question.id), text: question.text, questionType: question.question_type,
+          required: question.required, derived: question.derived, unit: question.unit ?? undefined,
+          options: question.options,
+        })),
+      })),
+    };
   }
 
   async listEducationMaterials(signal?: AbortSignal) {

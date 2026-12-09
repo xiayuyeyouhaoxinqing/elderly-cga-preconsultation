@@ -156,6 +156,24 @@ export interface AssessmentScaleDto {
   description?: string;
 }
 
+export interface ScalePreviewDto extends AssessmentScaleDto {
+  version_id: ApiId;
+  sections: {
+    id: ApiId | null;
+    name: string;
+    conditional: boolean;
+    questions: {
+      id: ApiId;
+      text: string;
+      question_type: string;
+      required: boolean;
+      derived: boolean;
+      unit?: string | null;
+      options: { label: string }[];
+    }[];
+  }[];
+}
+
 export interface EducationMaterialConfigDto {
   id: ApiId;
   version_id: ApiId;

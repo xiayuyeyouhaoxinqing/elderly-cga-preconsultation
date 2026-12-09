@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import NurseLayout from '@/components/layout/NurseLayout';
 import { careRepository } from '@/lib/repositories';
 import { isRequestCancelled } from '@/lib/api/httpClient';
@@ -78,7 +79,12 @@ export default function PublishedScalesPage() {
                         {[scale.scaleName, scale.scaleCode, scale.scaleType, scale.versionCode ?? '未提供', scale.questionCount ?? '未提供'].map((value, index) => (
                           <td role="cell" key={columns[index]} className="min-w-0 py-2 break-words first:col-span-2 first:font-semibold lg:p-3">
                             {index > 0 && <span aria-hidden="true" className="block text-sm text-foreground-muted lg:hidden">{columns[index]}</span>}
-                            {value}
+                            {index === 0 && scale.versionCode ? (
+                              <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+                                href={`/nurse/scales/${encodeURIComponent(scale.id)}/${encodeURIComponent(scale.versionCode)}`}>
+                                {value}<span className="sr-only">，查看题目预览</span>
+                              </Link>
+                            ) : value}
                           </td>
                         ))}
                       </tr>
