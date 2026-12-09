@@ -19,6 +19,7 @@ from app.models.assessment_execution import (
     AssessmentAnswer,
     AssessmentAnswerOption,
     AssessmentInstance,
+    AssessmentReview,
     AssessmentScore,
     AssessmentSubmission,
 )
@@ -94,6 +95,7 @@ def _tables():
         AssessmentAnswer.__table__,
         AssessmentAnswerOption.__table__,
         AssessmentScore.__table__,
+        AssessmentReview.__table__,
     ]
 
 
@@ -399,12 +401,24 @@ def test_assisted_answers_validate_scope_and_persist_source(monkeypatch):
         assert data["assistance"]["helper_name"] == "合成家属"
         sources = {item["question_code"]: item["value_source"] for item in data["answers"]}
         assert sources == {"sleep": "assistance_input", "self_care_ability": "patient_input"}
+        # 退回后只编辑本人答案，未编辑的代答来源、授权和选项应复制到新提交。
+        with Session(engine) as db:
+            task = db.get(CareTask, 30)
+            task.task_status = "in_progress"
+            db.commit()
+        resumed = _draft(client, {"self_care_ability": "none"}, {})
+        assert resumed.status_code == 200, resumed.text
+        assert resumed.json()["data"]["submitter_type"] == "patient_assisted"
+        sources = {item["question_code"]: item["value_source"]
+                   for item in resumed.json()["data"]["answers"]}
+        assert sources["sleep"] == "assistance_input"
+
 
     with Session(engine) as db:
         submission = db.scalar(
             select(AssessmentSubmission).where(
                 AssessmentSubmission.assessment_instance_id == 100
-            )
+            ).order_by(AssessmentSubmission.id.desc()).limit(1)
         )
         assert submission.submitter_type == "patient_assisted"
         assert submission.assistance_authorization_id == 70

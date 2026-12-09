@@ -116,6 +116,7 @@ class AssessmentSubmission(BusinessBaseMixin, Base):
     __table_args__ = (
         Index("idx_submission_instance_type", "assessment_instance_id", "submission_type", "deleted"),
         Index("idx_submission_session", "interaction_session_id"),
+        Index("idx_submission_assistance", "assistance_authorization_id"),
         Index("idx_submission_status", "submission_status", "deleted"),
     )
 
@@ -240,6 +241,7 @@ class AssessmentReview(BusinessBaseMixin, Base):
     reviewer_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     review_status: Mapped[str] = mapped_column(String(32), nullable=False)
     supplementary_inquiry: Mapped[str | None] = mapped_column(Text, nullable=True)
+    return_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     correction_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

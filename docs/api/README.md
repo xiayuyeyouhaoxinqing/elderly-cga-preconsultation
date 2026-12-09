@@ -169,6 +169,23 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 供职工核对当前协助情况。本次变更只登记授权与来源边界，协助人代为作答的提交来源仍按
 `assessment_submission.submitter_type` 后续接入。
 
+### 预问诊信息
+
+`GET /api/tasks/{task_ref}/preconsultation` 读取最新快照及历史版本，允许本次就诊患者或责任职工访问。
+`PUT` 到同一路径保存草稿或提交患者自述。请求含 `expected_revision`、`request_id`、
+`action=draft|submit`、`content` 和 `sources`。字段包括 `chief_complaint`、
+`current_illness`、`medical_history`、`allergies`、`medications`、`care_support`。
+每项最多 4000 字，仅发送本次修改的字段，未修改内容及来源继承。提交时主诉必填。
+
+`sources` 按同名字段指定 `patient` 或 `assistance`，服务端核对协助授权并生成来源证据。
+病史使用 history 范围，用药和过敏使用 medication，照护使用 care_need。
+患者采集沿用本次任务的知情同意控制。关闭就诊后患者不能访问旧记录。
+
+`POST /api/tasks/{task_ref}/preconsultation/review` 由责任职工提交
+`expected_revision`、`request_id`、`action=confirm|return` 和 `note`。
+退回说明必填，职工核验不修改患者原始自述。所有写入追加版本，过期版本返回 409，
+同请求编号及内容可安全重试，同编号不同内容返回 409。
+
 ### 1.3 传统问卷评估
 
 传统问卷任务创建后直接对患者可见，不创建 AI 交互会话，也不经过首问准备流程。
@@ -185,6 +202,8 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 返回题目分组、题型、必填/派生标记、校验规则、选项标签与值、患者当前草稿或最新
 提交、规则计分和风险解释。`selected_options` 中的编码仅用于提交和审计，页面应优先
 展示 `selected_option_labels`、`selected_option_values` 或 `display_value`。
+患者和当前责任医护查询时仅在补录阶段收到 `status=returned` 及 `return_reason`。
+历史退回未填写独立原因时，该字段为 `null`。职工内部问诊摘要不会通过问卷响应返回。
 
 #### 保存草稿
 
@@ -205,6 +224,7 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 `answers` 的键支持题目编码或题目数字 ID；单选使用选项编码，多选使用编码数组，
 数字/日期/布尔/文本分别使用对应 JSON 类型。重复保存会更新同一份可编辑草稿；把
 已有题目值传为空字符串、`null` 或空数组会清除该题及其选项快照。
+退回后首次保存或提交会用原患者提交的结构化答案和选项建立新的患者版本，再应用本次编辑。
 
 #### 正式提交
 
@@ -216,6 +236,16 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 数值/日期范围不合法时拒绝提交；成功后保存分数和风险结果，任务进入
 `pending_review`，患者端变为只读。重复提交直接返回当前已提交结果，不产生新的患者
 提交版本。
+
+#### 职工复核与退回
+
+**接口** `POST /api/tasks/{task_ref}/review`
+
+责任医护可复核处于待复核状态的传统问卷。退回时提交 `status=returned` 和
+`return_reason`，原因去除首尾空白后必须非空，最多 1000 字。内部摘要另传
+`supplementary_inquiry`。前端以查询问卷返回的 `submission_id` 填入
+`expected_submission_id`，如患者已重新提交，服务端返回 409，职工需刷新后再操作。
+退回、草稿及再次提交分别保留复核记录、原提交与新患者提交。
 
 护士复核状态为 `returned` 时，任务回到 `in_progress`，患者可以继续填写；再次提交
 会创建新的 `patient_self` 版本，历史提交仍保留用于审计。护士最终 `confirmed` 后任务

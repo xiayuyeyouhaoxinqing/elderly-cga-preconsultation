@@ -9,6 +9,7 @@ import { PatientAssessmentConsent } from '@/components/patient/PatientAssessment
 import { PatientAssistanceAuthorization } from '@/components/patient/PatientAssistanceAuthorization';
 import { isPatientTaskReadOnly } from '@/lib/patient/taskGroups';
 import { useVerifiedPatientTasks } from '@/lib/patient/useVerifiedPatientTasks';
+import Link from 'next/link';
 
 const contentIcons = ['document', 'user', 'warning', 'shield'] as const;
 const contentTones = [
@@ -74,6 +75,12 @@ export default function PatientTaskDetailPage() {
       onBack={() => router.push('/patient/tasks')}
     >
       <div className="space-y-4 px-[18px] pb-8 pt-4">
+        {task.encounterStatus?.startsWith('门诊') && (
+          <Link href={`/patient/preconsultation/${task.id}`}
+            className="patient-outline-button flex min-h-12 w-full items-center justify-center">
+            填写或查看预问诊信息
+          </Link>
+        )}
         <section className="patient-card overflow-hidden p-4">
           <div className="flex items-center gap-3">
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff7658] to-[#ff4f31] text-white">

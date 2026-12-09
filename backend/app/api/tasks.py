@@ -39,17 +39,43 @@ from app.schemas.questionnaire import (
     QuestionnaireAnswersRequest,
     QuestionnaireDto,
 )
+from app.schemas.preconsultation import PreconsultationDto, PreconsultationReview, PreconsultationWrite
 from app.schemas.response import ApiResponse, ok
 from app.schemas.task import BackendTaskDto, CreateTaskRequest, CreateTaskResponse
 from app.services import (
     assessment_consent_service,
     assistance_authorization_service,
+    preconsultation_service,
     questionnaire_service,
     task_service,
 )
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
 DbSession = Annotated[Session, Depends(get_db)]
+
+
+@router.get("/{task_ref}/preconsultation", response_model=ApiResponse[PreconsultationDto])
+def get_preconsultation(
+    task_ref: str, db: DbSession,
+    access: Annotated[StaffAccount | tuple[Patient, PatientEncounter], Depends(require_staff_or_assessment_patient)],
+) -> dict:
+    return ok(preconsultation_service.get_preconsultation(db, task_ref, access))
+
+
+@router.put("/{task_ref}/preconsultation", response_model=ApiResponse[PreconsultationDto])
+def save_preconsultation(
+    task_ref: str, req: PreconsultationWrite, db: DbSession,
+    access: Annotated[tuple[Patient, PatientEncounter], Depends(require_assessment_patient)],
+) -> dict:
+    return ok(preconsultation_service.write_preconsultation(db, task_ref, req, access))
+
+
+@router.post("/{task_ref}/preconsultation/review", response_model=ApiResponse[PreconsultationDto])
+def review_preconsultation(
+    task_ref: str, req: PreconsultationReview, db: DbSession,
+    staff: Annotated[StaffAccount, Depends(require_staff)],
+) -> dict:
+    return ok(preconsultation_service.write_preconsultation(db, task_ref, req, staff))
 
 
 @router.post("", response_model=ApiResponse[CreateTaskResponse], summary="创建评估任务")
