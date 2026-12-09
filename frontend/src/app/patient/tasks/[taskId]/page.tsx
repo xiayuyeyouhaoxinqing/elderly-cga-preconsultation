@@ -1,11 +1,15 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
+import { useState } from 'react';
 import PatientLayout from '@/components/layout/PatientLayout';
 import { PatientIcon } from '@/components/patient/PatientIcon';
 import { PatientState } from '@/components/patient/PatientState';
+import { PatientAssessmentConsent } from '@/components/patient/PatientAssessmentConsent';
+import { PatientAssistanceAuthorization } from '@/components/patient/PatientAssistanceAuthorization';
 import { isPatientTaskReadOnly } from '@/lib/patient/taskGroups';
-import { useTaskStore } from '@/lib/stores/useTaskStore';
+import { useVerifiedPatientTasks } from '@/lib/patient/useVerifiedPatientTasks';
+import Link from 'next/link';
 
 const contentIcons = ['document', 'user', 'warning', 'shield'] as const;
 const contentTones = [
@@ -18,9 +22,17 @@ const contentTones = [
 export default function PatientTaskDetailPage() {
   const { taskId } = useParams<{ taskId: string }>();
   const router = useRouter();
-  const task = useTaskStore((state) =>
-    state.tasks.find((item) => item.id === taskId)
-  );
+  const { tasks, loading, loadError } = useVerifiedPatientTasks();
+  const [agreedJustNow, setAgreedJustNow] = useState(false);
+  const task = tasks.find((item) => item.id === taskId);
+
+  if (loading) {
+    return (
+      <PatientLayout title="任务详情" showBack>
+        <p role="status" className="p-5">正在核验并加载任务…</p>
+      </PatientLayout>
+    );
+  }
 
   if (!task) {
     return (
@@ -28,8 +40,8 @@ export default function PatientTaskDetailPage() {
         <div className="p-[18px]">
           <PatientState
             kind="empty-tasks"
-            title="任务不存在或已经失效"
-            description="请返回任务中心查看最新护理任务。"
+            title={loadError ? '任务加载失败' : '任务不存在或已经失效'}
+            description={loadError || '请返回任务中心查看最新护理任务。'}
           />
           <button
             className="patient-primary-button mt-4 w-full"
@@ -63,6 +75,12 @@ export default function PatientTaskDetailPage() {
       onBack={() => router.push('/patient/tasks')}
     >
       <div className="space-y-4 px-[18px] pb-8 pt-4">
+        {task.encounterStatus?.startsWith('门诊') && (
+          <Link href={`/patient/preconsultation/${task.id}`}
+            className="patient-outline-button flex min-h-12 w-full items-center justify-center">
+            填写或查看预问诊信息
+          </Link>
+        )}
         <section className="patient-card overflow-hidden p-4">
           <div className="flex items-center gap-3">
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff7658] to-[#ff4f31] text-white">
@@ -205,13 +223,25 @@ export default function PatientTaskDetailPage() {
               </button>
             )}
           </div>
+        ) : (task.assessmentConsentStatus === 'pending' ||
+            task.assessmentConsentStatus === 'declined') && !agreedJustNow ? (
+          <PatientAssessmentConsent
+            key={task.id}
+            taskId={task.id}
+            onAgree={() => setAgreedJustNow(true)}
+          />
         ) : (
-          <button
-            className="patient-primary-button w-full"
-            onClick={() => router.push(startPath)}
-          >
-            {task.taskStatus === 'in_progress' ? '从上次位置继续' : '开始评估'}
-          </button>
+          <div className="space-y-4">
+            {(task.assessmentConsentStatus === 'agreed' || agreedJustNow) && (
+              <PatientAssistanceAuthorization key={`${task.id}-assistance`} taskId={task.id} />
+            )}
+            <button
+              className="patient-primary-button w-full"
+              onClick={() => router.push(startPath)}
+            >
+              {task.taskStatus === 'in_progress' ? '从上次位置继续' : '开始评估'}
+            </button>
+          </div>
         )}
       </div>
     </PatientLayout>

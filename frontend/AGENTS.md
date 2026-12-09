@@ -28,7 +28,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `src/lib/mock` 是原型题库、量表、患者、任务和对话演示数据的唯一来源；新增量表题目时必须同步任务量表与题目分组映射。
 - 原型中的 AI 流式输出、语音、二维码、人脸识别和条款播报均为前端模拟，不得描述为真实生产能力。
 
+- 患者端传统问卷在进度下方提供独立的大字和高对比设置。样式限于填写区域，
+  阅读偏好仅在当前浏览器保存两个布尔值，Mock 与 API 模式共用该入口。
+
 ## 后端联调适配架构
+
+- 预问诊表单位于患者 `preconsultation/[taskId]` 与职工任务 `[id]/preconsultation`。
+  通过 Repository 保存版本、来源和核验记录。API 模式以服务端快照恢复，冲突需重新读取，
+  网络重试沿用请求编号。当前提供显式保存草稿，页面显示未保存修改。
 
 - `src/lib/runtime/config.ts` 统一读取 `NEXT_PUBLIC_DATA_MODE`、API 地址和请求超时；默认必须保持 `mock`，确保后端未启动时原型仍可演示。
 - 页面不得直接调用后端传输 API。普通命令统一通过 `src/lib/repositories`，其中 `MockCareRepository` 与 `ApiCareRepository` 实现相同接口。
@@ -85,6 +92,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `PUT /api/tasks/{task_ref}/questionnaire/draft` 和
   `POST /api/tasks/{task_ref}/questionnaire/submit`。页面必须以服务端题目/提交状态为准，
   正式提交后只读，退回后允许继续填写，不能用 `prototypeQuestions` 补齐 API 数据。
+- API 模式传统问卷以服务端草稿为起点，按题目 ID 发送本页编辑。向患者只展示
+  `returnReason`，医护复核通过 `expectedSubmissionId` 校验本次提交版本。
 - 传统问卷患者进度只统计必填且非派生题；派生题只读展示。医护复核页展示患者答案真实标签、
   计分和风险解释，不渲染 AI 证据或虚构的人机差异。API 与 Mock Repository 保持同一问卷
   接口，后端返回的选项编码仅用于请求和审计，用户界面优先展示标签/值。

@@ -145,7 +145,10 @@ export function mapTaskDto(dto: BackendTaskDto): CareTask {
     encounterStatus: dto.encounter_status,
     taskType:
       dto.task_type === 'assessment'
-        ? '入院评估任务包'
+        ? dto.assessment_scene === 'outpatient' ||
+          dto.encounter_status === '门诊评估中' || dto.encounter_status === '门诊评估结束'
+          ? '门诊评估任务'
+          : '入院评估任务包'
         : dto.task_type ?? '入院评估任务包',
     collectionMode: toCollectionMode(dto.collection_mode),
     taskStatus: dto.task_status,
@@ -167,6 +170,10 @@ export function mapTaskDto(dto: BackendTaskDto): CareTask {
     relationshipToPatient: dto.relationship_to_patient,
     assessmentScene: dto.assessment_scene,
     consentRequired: dto.consent_required,
+    assessmentConsentStatus: dto.assessment_consent_status ?? undefined,
+    assistanceAuthorizationStatus: dto.assistance_authorization_status ?? undefined,
+    assistanceHelperName: dto.assistance_helper_name ?? undefined,
+    assistanceScope: dto.assistance_scope ?? undefined,
     educationTopics: dto.education_topics,
     plannedStartTime: dto.planned_start_time,
     notes: dto.notes,
@@ -248,6 +255,7 @@ export function mapQuestionnaireDto(dto: QuestionnaireDto): QuestionnaireSnapsho
       displayOrder: question.sort_no,
       unit: question.unit ?? undefined,
       options,
+      assistAllowed: question.assist_allowed ?? false,
       validationRule: {
         min: typeof validation.min === 'number' ? validation.min : undefined,
         max: typeof validation.max === 'number' ? validation.max : undefined,
@@ -279,6 +287,7 @@ export function mapQuestionnaireDto(dto: QuestionnaireDto): QuestionnaireSnapsho
     selectedOptionValues: answer.selected_option_values ?? [],
     displayValue: answer.display_value ?? undefined,
     clinicalScore: answer.clinical_score ?? undefined,
+    valueSource: answer.value_source ?? undefined,
   }));
   return {
     taskId: id(dto.task_id),
@@ -288,7 +297,7 @@ export function mapQuestionnaireDto(dto: QuestionnaireDto): QuestionnaireSnapsho
     answers,
     answerValues: Object.fromEntries(
       dto.answers.map((answer) => [
-        answer.question_code,
+        id(answer.question_id),
         mapQuestionnaireValue(answer),
       ])
     ),
@@ -299,8 +308,18 @@ export function mapQuestionnaireDto(dto: QuestionnaireDto): QuestionnaireSnapsho
       riskLevel: score.risk_level ?? undefined,
       resultSummary: score.result_summary ?? undefined,
     })),
+    submissionId: dto.submission_id == null ? undefined : id(dto.submission_id),
+    returnReason: dto.return_reason ?? undefined,
     submittedAt: dto.submitted_at ?? undefined,
     updatedAt: dto.updated_at ?? undefined,
+    submitterType: dto.submitter_type ?? undefined,
+    assistance: dto.assistance
+      ? {
+          status: dto.assistance.status,
+          helperName: dto.assistance.helper_name ?? undefined,
+          scope: dto.assistance.scope ?? [],
+        }
+      : undefined,
   };
 }
 
@@ -374,6 +393,15 @@ function calculateAge(birthday?: string): number {
   return Math.max(age, 0);
 }
 
+const encounterStatuses: Record<string, PatientEncounter['encounterStatus']> = {
+  待入院: 'pending_admission',
+  在院: 'in_hospital',
+  取消: 'cancelled',
+  已出院: 'discharged',
+  门诊评估中: 'outpatient_active',
+  门诊评估结束: 'outpatient_closed',
+};
+
 export function mapInHospitalPatient(dto: InHospitalPatientDto): {
   patient: Patient;
   encounter: PatientEncounter;
@@ -419,7 +447,9 @@ export function mapInHospitalPatient(dto: InHospitalPatientDto): {
       id: id(dto.encounter.id),
       patientId,
       encounterNo: dto.encounter.encounter_no,
-      inpatientNo: dto.encounter.inpatient_no ?? dto.encounter.encounter_no,
+      inpatientNo: dto.encounter.inpatient_no ?? (
+        dto.encounter.encounter_status.startsWith('门诊') ? '' : dto.encounter.encounter_no
+      ),
       departmentCode: dto.encounter.department_code,
       department: dto.encounter.department_name ?? '',
       ward: dto.encounter.ward_name ?? '',
@@ -428,14 +458,7 @@ export function mapInHospitalPatient(dto: InHospitalPatientDto): {
       dischargeDate: dto.encounter.discharge_time,
       diagnosis: diagnosisText,
       diagnosisSnapshot: diagnosis,
-      encounterStatus:
-        dto.encounter.encounter_status === '待入院'
-          ? 'pending_admission'
-          : dto.encounter.encounter_status === '在院'
-            ? 'in_hospital'
-            : dto.encounter.encounter_status === '取消'
-              ? 'cancelled'
-              : 'discharged',
+      encounterStatus: encounterStatuses[dto.encounter.encounter_status] ?? 'discharged',
       admissionSource: dto.encounter.admission_source,
       nursingLevel: dto.encounter.nursing_level,
       insuranceType: dto.encounter.insurance_type,

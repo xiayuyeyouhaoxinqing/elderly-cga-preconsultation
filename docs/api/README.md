@@ -143,6 +143,49 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 
 该接口只允许责任护士重试 `preparation.status=failed` 的原任务，不会重复创建任务。
 
+### 门诊评估电子确认
+
+`GET /api/tasks/{task_ref}/assessment-consent` 返回本次任务已绑定的文书原文、版本、记录 ID 和决定状态。当前就诊的患者本人可使用 `PUT` 向同一路径提交 `record_id`、`version` 和 `decision`（`agree` 或 `decline`）。
+
+重复提交同一个决定返回原结果。版本或决定冲突返回 409。未同意时，患者的问卷读取、保存草稿及提交均返回 403，责任职工也无法确认复核。任务详情中的 `assessment_consent_status` 表示待确认、同意或拒绝。
+
+### 门诊评估协助授权
+
+本人同意门诊评估后，可通过 `PUT /api/tasks/{task_ref}/assistance-authorization` 登记协助人：
+请求体包含 `helper_name`、`helper_relation`、可选 `helper_phone`、`scope` 列表，以及必须为
+`true` 的 `confirmed_by_patient`。关系只接受配偶、子女、父母、兄弟姐妹、其他亲属和照护者；
+`scope` 仅接受 `history`、`medication`、`care_need`、`adl`、`iadl`、`environment`、`sensory`、
+`continence`、`sleep`、`nutrition`、`pain_self`。
+
+认知、谵妄与现场操作项目不在可协助范围内，服务端直接返回 422，不依赖前端隐藏。联系方式只保存
+末四位掩码。同一就诊已有生效授权时，再次 `PUT` 会先撤销旧记录再登记新记录，历史不覆盖。
+
+`GET` 同一路径由患者本人或该任务责任护士读取，返回 `status`（`none`/`active`/`revoked`）、
+协助人、范围以及 `scope_options`、`relation_options`、`non_assistable` 说明。
+`POST /api/tasks/{task_ref}/assistance-authorization/revoke` 由患者本人或责任护士撤销，可带
+`reason`；没有生效授权时返回 409。门诊结束后患者授权写入返回 401。
+
+任务详情中的 `assistance_authorization_status`、`assistance_helper_name`、`assistance_scope`
+供职工核对当前协助情况。本次变更只登记授权与来源边界，协助人代为作答的提交来源仍按
+`assessment_submission.submitter_type` 后续接入。
+
+### 预问诊信息
+
+`GET /api/tasks/{task_ref}/preconsultation` 读取最新快照及历史版本，允许本次就诊患者或责任职工访问。
+`PUT` 到同一路径保存草稿或提交患者自述。请求含 `expected_revision`、`request_id`、
+`action=draft|submit`、`content` 和 `sources`。字段包括 `chief_complaint`、
+`current_illness`、`medical_history`、`allergies`、`medications`、`care_support`。
+每项最多 4000 字，仅发送本次修改的字段，未修改内容及来源继承。提交时主诉必填。
+
+`sources` 按同名字段指定 `patient` 或 `assistance`，服务端核对协助授权并生成来源证据。
+病史使用 history 范围，用药和过敏使用 medication，照护使用 care_need。
+患者采集沿用本次任务的知情同意控制。关闭就诊后患者不能访问旧记录。
+
+`POST /api/tasks/{task_ref}/preconsultation/review` 由责任职工提交
+`expected_revision`、`request_id`、`action=confirm|return` 和 `note`。
+退回说明必填，职工核验不修改患者原始自述。所有写入追加版本，过期版本返回 409，
+同请求编号及内容可安全重试，同编号不同内容返回 409。
+
 ### 1.3 传统问卷评估
 
 传统问卷任务创建后直接对患者可见，不创建 AI 交互会话，也不经过首问准备流程。
@@ -159,6 +202,8 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 返回题目分组、题型、必填/派生标记、校验规则、选项标签与值、患者当前草稿或最新
 提交、规则计分和风险解释。`selected_options` 中的编码仅用于提交和审计，页面应优先
 展示 `selected_option_labels`、`selected_option_values` 或 `display_value`。
+患者和当前责任医护查询时仅在补录阶段收到 `status=returned` 及 `return_reason`。
+历史退回未填写独立原因时，该字段为 `null`。职工内部问诊摘要不会通过问卷响应返回。
 
 #### 保存草稿
 
@@ -179,6 +224,7 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 `answers` 的键支持题目编码或题目数字 ID；单选使用选项编码，多选使用编码数组，
 数字/日期/布尔/文本分别使用对应 JSON 类型。重复保存会更新同一份可编辑草稿；把
 已有题目值传为空字符串、`null` 或空数组会清除该题及其选项快照。
+退回后首次保存或提交会用原患者提交的结构化答案和选项建立新的患者版本，再应用本次编辑。
 
 #### 正式提交
 
@@ -191,9 +237,41 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 `pending_review`，患者端变为只读。重复提交直接返回当前已提交结果，不产生新的患者
 提交版本。
 
+#### 职工复核与退回
+
+**接口** `POST /api/tasks/{task_ref}/review`
+
+责任医护可复核处于待复核状态的传统问卷。退回时提交 `status=returned` 和
+`return_reason`，原因去除首尾空白后必须非空，最多 1000 字。内部摘要另传
+`supplementary_inquiry`。前端以查询问卷返回的 `submission_id` 填入
+`expected_submission_id`，如患者已重新提交，服务端返回 409，职工需刷新后再操作。
+退回、草稿及再次提交分别保留复核记录、原提交与新患者提交。
+
 护士复核状态为 `returned` 时，任务回到 `in_progress`，患者可以继续填写；再次提交
 会创建新的 `patient_self` 版本，历史提交仍保留用于审计。护士最终 `confirmed` 后任务
 进入 `completed`，问卷状态变为 `confirmed`。
+
+#### 代答来源
+
+草稿与提交请求体都可带可选的 `answer_sources`，逐题标记 `self` 或 `assistance`：
+
+```json
+{
+  "task_id": "T30",
+  "answers": { "sleep": "难入睡" },
+  "answer_sources": { "sleep": "assistance" }
+}
+```
+
+未列出的题目按本人作答处理。标记为 `assistance` 的题目必须满足三个条件，否则整单
+拒绝、不做静默降级：本次就诊存在生效中的协助授权（否则 403）、门诊未结束（否则 401）、
+题目在授权范围内且不是认知/谵妄/现场测量类项目（否则 422 并列出题目名称）。
+
+代答成功时 `assessment_answer.value_source` 写 `assistance_input`，
+`assessment_submission.submitter_type` 写 `patient_assisted` 并记录
+`assistance_authorization_id`。查询问卷时，`answers[].value_source`、
+`submitter_type` 以及 `assistance`（`status`/`helper_name`/`scope`）用于页面展示来源，
+`questions[].assist_allowed` 表示该题在当前授权下能否代答，前端据此置灰。
 
 ---
 

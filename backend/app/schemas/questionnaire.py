@@ -45,6 +45,7 @@ class QuestionnaireQuestionDto(BaseModel):
     validation_rule: dict[str, Any] | None = None
     sort_no: int = 0
     options: list[QuestionnaireOptionDto] = Field(default_factory=list)
+    assist_allowed: bool = False
 
 
 class QuestionnaireAnswerDto(BaseModel):
@@ -62,6 +63,7 @@ class QuestionnaireAnswerDto(BaseModel):
     selected_option_values: list[str] = Field(default_factory=list)
     display_value: str | None = None
     clinical_score: float | None = None
+    value_source: str | None = None
 
 
 class QuestionnaireScoreDto(BaseModel):
@@ -72,6 +74,14 @@ class QuestionnaireScoreDto(BaseModel):
     total_score: float | None = None
     risk_level: str | None = None
     result_summary: str | None = None
+
+
+class QuestionnaireAssistanceDto(BaseModel):
+    """本次任务绑定的协助授权摘要，供页面展示来源提示。"""
+
+    status: Literal["none", "active", "revoked"]
+    helper_name: str | None = None
+    scope: list[str] = Field(default_factory=list)
 
 
 class QuestionnaireDto(BaseModel):
@@ -90,8 +100,12 @@ class QuestionnaireDto(BaseModel):
     questions: list[QuestionnaireQuestionDto] = Field(default_factory=list)
     answers: list[QuestionnaireAnswerDto] = Field(default_factory=list)
     scores: list[QuestionnaireScoreDto] = Field(default_factory=list)
+    submission_id: int | None = None
+    return_reason: str | None = None
     submitted_at: datetime | None = None
     updated_at: datetime | None = None
+    submitter_type: str | None = None
+    assistance: QuestionnaireAssistanceDto | None = None
 
 
 class QuestionnaireAnswersRequest(BaseModel):
@@ -105,3 +119,4 @@ class QuestionnaireAnswersRequest(BaseModel):
 
     task_id: str
     answers: dict[str, Any] = Field(default_factory=dict)
+    answer_sources: dict[str, Literal["self", "assistance"]] = Field(default_factory=dict)

@@ -41,7 +41,7 @@ export default function QuestionCard({
   const renderInput = () => {
     if (question.derived) {
       return (
-        <div className="rounded-xl border border-dashed border-border bg-surface-secondary px-4 py-3 text-sm text-foreground-muted">
+        <div className="rounded-xl border border-dashed border-border bg-surface-secondary px-4 py-3 questionnaire-question-note text-sm text-foreground-muted">
           此项由系统根据前序答案计算，提交后自动生成
         </div>
       );
@@ -54,6 +54,7 @@ export default function QuestionCard({
               <button
                 key={option.id ?? option.optionCode}
                 type="button"
+                aria-pressed={value === option.optionCode}
                 onClick={() => onChange(option.optionCode)}
                 className={`min-h-[54px] w-full rounded-2xl border-2 p-4 text-left transition-all duration-200 ${
                   value === option.optionCode
@@ -62,10 +63,10 @@ export default function QuestionCard({
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center space-x-3">
                       <div
-                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
+                        className={`h-5 w-5 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors ${
                           value === option.optionCode
                             ? 'border-primary bg-primary'
                             : 'border-border'
@@ -75,12 +76,12 @@ export default function QuestionCard({
                           <div className="w-2.5 h-2.5 bg-white rounded-full" />
                         )}
                       </div>
-                      <span className="text-sm font-medium text-foreground">
+                      <span className="questionnaire-question-option wrap-anywhere text-sm font-medium text-foreground">
                         {option.optionLabel}
                       </span>
                     </div>
                     {option.description && (
-                      <p className="text-xs text-foreground-muted mt-2 ml-8">
+                      <p className="questionnaire-question-note mt-2 ml-8 text-xs text-foreground-muted">
                         {option.description}
                       </p>
                     )}
@@ -106,6 +107,7 @@ export default function QuestionCard({
                 <button
                   key={option.id ?? option.optionCode}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => {
                     const newValues = isSelected
                       ? selectedValues.filter((v) => v !== option.optionCode)
@@ -119,10 +121,10 @@ export default function QuestionCard({
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <div className="flex-1">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center space-x-3">
                         <div
-                          className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+                          className={`h-5 w-5 shrink-0 rounded border-2 flex items-center justify-center transition-colors ${
                             isSelected
                               ? 'border-primary bg-primary'
                               : 'border-border'
@@ -132,12 +134,12 @@ export default function QuestionCard({
                             <CheckCircleIcon className="w-4 h-4 text-white" />
                           )}
                         </div>
-                        <span className="text-sm font-medium text-foreground">
+                        <span className="questionnaire-question-option wrap-anywhere text-sm font-medium text-foreground">
                           {option.optionLabel}
                         </span>
                       </div>
                       {option.description && (
-                        <p className="text-xs text-foreground-muted mt-2 ml-8">
+                        <p className="questionnaire-question-note mt-2 ml-8 text-xs text-foreground-muted">
                           {option.description}
                         </p>
                       )}
@@ -178,13 +180,13 @@ export default function QuestionCard({
               placeholder={question.placeholder || '请输入数值'}
               min={question.validationRule?.min}
               max={question.validationRule?.max}
-              className="flex-1 px-4 py-3 rounded-xl border border-border bg-surface
+              className="min-w-0 flex-1 px-4 py-3 rounded-xl border border-border bg-surface
                 text-foreground placeholder:text-foreground-placeholder
                 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent
                 transition-all duration-200"
             />
             {question.unit && (
-              <span className="text-sm text-foreground-muted">{question.unit}</span>
+              <span className="questionnaire-question-note text-sm text-foreground-muted">{question.unit}</span>
             )}
           </div>
         );
@@ -212,6 +214,7 @@ export default function QuestionCard({
               <button
                 key={option.label}
                 type="button"
+                aria-pressed={value === option.value}
                 onClick={() => onChange(option.value)}
                 className={`rounded-xl border-2 px-4 py-3 text-left ${
                   value === option.value
@@ -233,15 +236,15 @@ export default function QuestionCard({
   const CardContent = (
     <Card
       padding="none"
-      className={`patient-card p-4 ${error ? 'border-2 border-danger' : ''}`}
+      className={`questionnaire-question patient-card p-4 ${error ? 'border-2 border-danger' : ''}`}
     >
       {/* 题目编码仅用于接口和审计，不向用户展示；必填标记与题目同行，避免顶部产生空白区域 */}
       <div className="flex items-start gap-3 mb-4">
-        <h3 className="min-w-0 flex-1 text-[17px] font-bold leading-7 text-foreground">
+        <h3 className="questionnaire-question-title min-w-0 flex-1 text-[17px] font-bold leading-7 text-foreground">
           {question.questionText}
         </h3>
         {question.required && (
-          <Badge variant="danger" size="sm">
+          <Badge variant="danger" size="sm" className="questionnaire-question-note">
             必填
           </Badge>
         )}
@@ -249,7 +252,7 @@ export default function QuestionCard({
 
       {/* 题目描述 */}
       {question.description && (
-        <p className="text-sm text-foreground-muted mb-4 leading-relaxed">
+        <p className="questionnaire-question-note text-sm text-foreground-muted mb-4 leading-relaxed">
           {question.description}
         </p>
       )}
@@ -261,7 +264,7 @@ export default function QuestionCard({
       {error && (
         <div className="flex items-center space-x-2 text-danger mt-3">
           <ExclamationCircleIcon className="w-4 h-4 flex-shrink-0" />
-          <span className="text-sm">{error}</span>
+          <span className="questionnaire-question-note text-sm">{error}</span>
         </div>
       )}
     </Card>

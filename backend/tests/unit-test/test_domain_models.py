@@ -5,6 +5,8 @@ from app.managers.dialog_history_manager import DialogHistoryManager
 from app.models import Base, InteractionMessage
 
 EXPECTED_TABLES = {
+    "preconsultation_revision",
+    "patient_assistance_authorization",
     "patient",
     "patient_encounter",
     "care_task",

@@ -66,6 +66,7 @@ export type InHospitalPatientDto = PatientRecordDto;
 export interface PatientLoginRequest {
   id_card_no: string;
   phone: string;
+  encounter_kind?: 'inpatient' | 'outpatient';
 }
 
 export interface PatientLoginResponse {
@@ -271,6 +272,10 @@ export interface BackendTaskDto {
   relationship_to_patient?: string;
   assessment_scene?: AssessmentScene;
   consent_required?: boolean;
+  assessment_consent_status?: 'pending' | 'agreed' | 'declined' | null;
+  assistance_authorization_status?: 'none' | 'active' | 'revoked' | null;
+  assistance_helper_name?: string | null;
+  assistance_scope?: string[] | null;
   education_topics?: string[];
   planned_start_time?: string;
   notes?: string;
@@ -384,6 +389,7 @@ export interface QuestionnaireQuestionDto {
   validation_rule?: Record<string, unknown> | null;
   sort_no: number;
   options?: QuestionnaireOptionDto[];
+  assist_allowed?: boolean;
 }
 
 export interface QuestionnaireAnswerDto {
@@ -399,6 +405,13 @@ export interface QuestionnaireAnswerDto {
   selected_option_values?: string[];
   display_value?: string | null;
   clinical_score?: number | null;
+  value_source?: string | null;
+}
+
+export interface QuestionnaireAssistanceDto {
+  status: 'none' | 'active' | 'revoked';
+  helper_name?: string | null;
+  scope: string[];
 }
 
 export interface QuestionnaireScoreDto {
@@ -407,6 +420,34 @@ export interface QuestionnaireScoreDto {
   total_score?: number | null;
   risk_level?: string | null;
   result_summary?: string | null;
+}
+
+export interface AssessmentConsentDto {
+  record_id: ApiId;
+  title: string;
+  version: string;
+  full_text: string;
+  status: 'pending' | 'agreed' | 'declined';
+  decided_at: string | null;
+}
+
+export interface AssistanceScopeOptionDto {
+  code: string;
+  label: string;
+}
+
+export interface AssistanceAuthorizationDto {
+  status: 'none' | 'active' | 'revoked';
+  helper_name: string | null;
+  helper_relation: string | null;
+  helper_contact_masked: string | null;
+  scope: string[];
+  authorized_at: string | null;
+  revoked_at: string | null;
+  revoke_reason: string | null;
+  scope_options: AssistanceScopeOptionDto[];
+  relation_options: string[];
+  non_assistable: AssistanceScopeOptionDto[];
 }
 
 export interface QuestionnaireDto {
@@ -422,8 +463,12 @@ export interface QuestionnaireDto {
   questions: QuestionnaireQuestionDto[];
   answers: QuestionnaireAnswerDto[];
   scores: QuestionnaireScoreDto[];
+  submission_id?: ApiId | null;
+  return_reason?: string | null;
   submitted_at?: string | null;
   updated_at?: string | null;
+  submitter_type?: string | null;
+  assistance?: QuestionnaireAssistanceDto | null;
 }
 
 export interface SendDialogMessageRequest {

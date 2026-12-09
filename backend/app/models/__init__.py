@@ -35,7 +35,7 @@ from app.models.nursing_plan import (
     NursingPlanItem,
     PatientProfileSnapshot,
 )
-from app.models.patient_task import CareTask, Patient, PatientEncounter
+from app.models.patient_assistance import PatientAssistanceAuthorization
 from app.models.patient_portal import (
     ConsentAuthorization,
     ConsentClause,
@@ -54,6 +54,7 @@ from app.models.patient_portal import (
     PatientNotification,
     WardGuide,
 )
+from app.models.patient_task import CareTask, Patient, PatientEncounter
 from app.models.quality_review import (
     QualityReview,
     QualityReviewDimension,
@@ -61,8 +62,10 @@ from app.models.quality_review import (
     QualityReviewTemplate,
 )
 from app.models.staff_account import StaffAccount
+from app.models.preconsultation import PreconsultationRevision
 
 __all__ = [
+    "PreconsultationRevision",
     "AssessmentActionDefinition",
     "AssessmentAnswer",
     "AssessmentAnswerOption",
@@ -79,29 +82,6 @@ __all__ = [
     "Base",
     "BusinessBaseMixin",
     "CareTask",
-    "DialogueScript",
-    "EducationProgram",
-    "EducationProgramVersion",
-    "EducationUnit",
-    "InteractionEvent",
-    "InteractionMessage",
-    "InteractionMessageFeedback",
-    "InteractionRule",
-    "InteractionSession",
-    "NursingPlan",
-    "NursingPlanItem",
-    "Patient",
-    "PatientEncounter",
-    "PatientAssistantMessage",
-    "PatientAssistantSession",
-    "PatientNotification",
-    "PatientProfileSnapshot",
-    "QualityReview",
-    "QualityReviewDimension",
-    "QualityReviewScore",
-    "QualityReviewTemplate",
-    "StaffAccount",
-    "WardGuide",
     "ConsentAuthorization",
     "ConsentClause",
     "ConsentClauseRecord",
@@ -114,6 +94,30 @@ __all__ = [
     "ContentDeliveryItem",
     "ContentDeliverySession",
     "ContentPlaybackEvent",
+    "DialogueScript",
+    "EducationProgram",
+    "EducationProgramVersion",
+    "EducationUnit",
+    "InteractionEvent",
+    "InteractionMessage",
+    "InteractionMessageFeedback",
+    "InteractionRule",
+    "InteractionSession",
+    "NursingPlan",
+    "NursingPlanItem",
+    "Patient",
+    "PatientAssistanceAuthorization",
+    "PatientAssistantMessage",
+    "PatientAssistantSession",
+    "PatientEncounter",
+    "PatientNotification",
+    "PatientProfileSnapshot",
+    "QualityReview",
+    "QualityReviewDimension",
+    "QualityReviewScore",
+    "QualityReviewTemplate",
+    "StaffAccount",
+    "WardGuide",
     "get_db",
     "init_db",
 ]

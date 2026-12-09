@@ -52,6 +52,8 @@ export interface PatientEncounter {
   encounterStatus:
     | 'pending_admission'
     | 'in_hospital'
+    | 'outpatient_active'
+    | 'outpatient_closed'
     | 'discharged'
     | 'cancelled';
   admissionSource?: string;
@@ -71,7 +73,7 @@ export type TaskStatus =
 // 采集模式
 export type CollectionMode = 'traditional_form' | 'ai_dialogue';
 export type ParticipantType = 'patient' | 'family' | 'agent';
-export type AssessmentScene = 'admission' | 'reassessment' | 'transfer' | 'discharge';
+export type AssessmentScene = 'admission' | 'reassessment' | 'transfer' | 'discharge' | 'outpatient';
 export type PrototypeAnswerValue = string | string[] | number | boolean | null;
 
 export interface TaskScaleProgress {
@@ -112,6 +114,45 @@ export interface TaskPreparation {
 }
 
 // 护理任务
+export type AssessmentConsentStatus = 'pending' | 'agreed' | 'declined';
+
+export interface AssessmentConsent {
+  recordId: string;
+  title: string;
+  version: string;
+  fullText: string;
+  status: AssessmentConsentStatus;
+  decidedAt?: string;
+}
+
+export type AssistanceAuthorizationStatus = 'none' | 'active' | 'revoked';
+
+export interface AssistanceScopeOption {
+  code: string;
+  label: string;
+}
+
+export interface AssistanceAuthorization {
+  status: AssistanceAuthorizationStatus;
+  helperName?: string;
+  helperRelation?: string;
+  helperContactMasked?: string;
+  scope: string[];
+  authorizedAt?: string;
+  revokedAt?: string;
+  revokeReason?: string;
+  scopeOptions: AssistanceScopeOption[];
+  relationOptions: string[];
+  nonAssistable: AssistanceScopeOption[];
+}
+
+export interface AssistanceAuthorizationInput {
+  helperName: string;
+  helperRelation: string;
+  helperPhone?: string;
+  scope: string[];
+}
+
 export interface CareTask {
   id: string;
   taskNo: string;
@@ -145,6 +186,10 @@ export interface CareTask {
   relationshipToPatient?: string;
   assessmentScene?: AssessmentScene;
   consentRequired?: boolean;
+  assessmentConsentStatus?: AssessmentConsentStatus;
+  assistanceAuthorizationStatus?: AssistanceAuthorizationStatus;
+  assistanceHelperName?: string;
+  assistanceScope?: string[];
   educationTopics?: string[];
   plannedStartTime?: string;
   notes?: string;
@@ -244,6 +289,7 @@ export interface AssessmentQuestion {
   unit?: string;
   options?: AssessmentOption[];
   validationRule?: QuestionValidationRule;
+  assistAllowed?: boolean;
   conditionalLogic?: {
     showIf: QuestionDisplayCondition[];
   };
@@ -274,6 +320,7 @@ export interface QuestionnaireAnswer {
   selectedOptionValues: string[];
   displayValue?: string;
   clinicalScore?: number;
+  valueSource?: string;
 }
 
 export interface QuestionnaireScore {
@@ -299,8 +346,23 @@ export interface QuestionnaireSnapshot {
   answers: QuestionnaireAnswer[];
   answerValues: Record<string, PrototypeAnswerValue>;
   scores: QuestionnaireScore[];
+  submissionId?: string;
+  returnReason?: string;
   submittedAt?: string;
   updatedAt?: string;
+  submitterType?: string;
+  assistance?: QuestionnaireAssistanceSnapshot;
+}
+
+// 问卷逐题作答来源：self 本人作答，assistance 协助人代答
+export type AnswerSource = 'self' | 'assistance';
+
+export type AnswerSourceMap = Record<string, AnswerSource>;
+
+export interface QuestionnaireAssistanceSnapshot {
+  status: 'none' | 'active' | 'revoked';
+  helperName?: string;
+  scope: string[];
 }
 
 // CICARE 阶段
@@ -517,6 +579,8 @@ export interface AssessmentReview {
   finalAnswers: Record<string, string>;
   correctionReasons: Record<string, string>;
   supplementaryInquiry?: string;
+  returnReason?: string;
+  expectedSubmissionId?: string;
   status: 'draft' | 'returned' | 'confirmed';
   reviewedAt?: string;
 }

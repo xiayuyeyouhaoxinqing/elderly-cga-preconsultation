@@ -1,5 +1,11 @@
 # PostgreSQL 集成测试
 
+预问诊联调使用一次性本地 PostgreSQL 和 Redis。配置 `APP_DATABASE__*` 与 `APP_REDIS__*`，
+数据库名以 `cga_week2_test` 开头，服务地址使用 `127.0.0.1`，Redis 使用独立端口。
+执行 `uv run alembic upgrade head` 后设置 `TEST_WEEK2_LIVE_SERVICES=1`，
+运行 `uv run pytest tests/integ-test/test_preconsultation_live.py -q`。
+该用例写入合成记录，验证核验退回、授权来源、并发保存和重复请求。
+
 前置条件：
 
 - Docker 容器 `medical-evaluate-postgres` 正常运行。
@@ -20,6 +26,13 @@ uv run pytest tests/integ-test -v
 ```
 
 CRUD 测试使用外层事务回滚，不保留测试数据。迁移测试创建独立临时数据库，结束后自动删除。
+
+门诊电子确认联调使用一次性 PostgreSQL 和 Redis。将应用的
+`APP_DATABASE__*` 与 `APP_REDIS__*` 指向 `127.0.0.1`，数据库名以
+`cga_week2_test` 开头，Redis 使用独立端口。迁移后设置
+`TEST_WEEK2_LIVE_SERVICES=1`，运行
+`uv run pytest tests/integ-test/test_outpatient_assessment_consent.py -q`。
+该用例写入合成身份、评估任务和测试文书。
 
 Schedule Agent 与 Dialog Agent 还需要本机 Redis：
 

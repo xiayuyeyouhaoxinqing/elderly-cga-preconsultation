@@ -20,6 +20,7 @@ from app.models.assessment_execution import (
     AssessmentAnswer,
     AssessmentAnswerOption,
     AssessmentInstance,
+    AssessmentReview,
     AssessmentScore,
     AssessmentSubmission,
 )
@@ -31,30 +32,36 @@ from app.models.assessment_template import (
     AssessmentScaleVersion,
     AssessmentSection,
 )
-from app.models.patient_task import CareTask
+from app.models.patient_assistance import PatientAssistanceAuthorization
+from app.models.patient_task import CareTask, PatientEncounter
+from app.schemas.patient import OUTPATIENT_ACTIVE
 from app.schemas.questionnaire import (
     QuestionnaireAnswerDto,
     QuestionnaireAnswersRequest,
+    QuestionnaireAssistanceDto,
     QuestionnaireDto,
     QuestionnaireOptionDto,
     QuestionnaireQuestionDto,
     QuestionnaireScoreDto,
 )
+from app.services import assistance_authorization_service
 from app.services.assessment_progress_service import valid_assessment_answer_condition
+from app.services.assist_scope_policy import evaluate as evaluate_assist_scope
 
 _EMPTY_SUBMISSION_STATUSES = {"draft", "in_progress"}
 _FINAL_SUBMISSION_STATUSES = {"submitted", "completed", "confirmed"}
+_ASSISTED_SOURCE = "assistance"
+_SELF_SOURCE = "self"
 logger = logging.getLogger(__name__)
 
 
-def _resolve_task(db: Session, task_ref: str) -> CareTask:
+def _resolve_task(db: Session, task_ref: str, *, for_update: bool = False) -> CareTask:
     """按任务主键或业务编号加载任务。"""
     conditions = [CareTask.task_no == task_ref]
     if task_ref.isdigit():
         conditions.append(CareTask.id == int(task_ref))
-    task = db.scalar(
-        select(CareTask).where(or_(*conditions), CareTask.deleted == 0)
-    )
+    query = select(CareTask).where(or_(*conditions), CareTask.deleted == 0)
+    task = db.scalar(query.with_for_update() if for_update else query)
     if task is None:
         raise AppError(ErrorCode.ERR_TASK_003)
     return task
@@ -95,6 +102,17 @@ def _assert_request_task_id(task: CareTask, request_task_id: str) -> None:
     """防止请求体任务编号与路径任务不一致。"""
     if request_task_id not in {str(task.id), task.task_no}:
         raise AppError(ErrorCode.ERR_COMMON_001, "请求任务编号与路径不一致")
+
+
+def _lock_patient_encounter(db: Session, encounter_id: int) -> None:
+    """在写入事务内重新校验就诊，防止已结束门诊的在途保存。"""
+    status = db.scalar(
+        select(PatientEncounter.encounter_status)
+        .where(PatientEncounter.id == encounter_id, PatientEncounter.deleted == 0)
+        .with_for_update()
+    )
+    if status not in {"在院", OUTPATIENT_ACTIVE}:
+        raise AppError(ErrorCode.ERR_PATIENT_009, "本次就诊已结束，请重新核验", 401)
 
 
 def _load_instance_rows(
@@ -289,6 +307,7 @@ def _answer_dto(
         ],
         display_value=_display_value(answer, options),
         clinical_score=_to_float(answer.clinical_score) if answer else None,
+        value_source=answer.value_source if answer else None,
     )
 
 
@@ -299,8 +318,14 @@ def _question_dto(
     question: AssessmentQuestion,
     section: AssessmentSection | None,
     options: dict[int, list[AssessmentOption]],
+    granted_scope: list[str] | None = None,
 ) -> QuestionnaireQuestionDto:
     """将量表题目转换为问卷页面所需 DTO。"""
+    assist_verdict = evaluate_assist_scope(
+        scale_code=scale.scale_code,
+        question_code=question.question_code,
+        granted_scope=granted_scope or [],
+    )
     return QuestionnaireQuestionDto(
         id=question.id,
         scale_id=scale.id,
@@ -333,12 +358,15 @@ def _question_dto(
             )
             for option in options.get(question.id, [])
         ],
+        assist_allowed=assist_verdict.allowed,
     )
 
 
 def _status(
     task: CareTask,
     submissions: dict[int, AssessmentSubmission],
+    *,
+    returned: bool = False,
 ) -> str:
     """根据任务和患者提交状态生成问卷状态。"""
     if task.task_status == "completed":
@@ -346,7 +374,7 @@ def _status(
     if task.task_status == "pending_review":
         return "submitted"
     if task.task_status == "in_progress":
-        if any(
+        if returned or any(
             submission.submission_status in _FINAL_SUBMISSION_STATUSES
             for submission in submissions.values()
         ):
@@ -472,9 +500,13 @@ def _build_dto(db: Session, task: CareTask) -> QuestionnaireDto:
     submissions = _latest_submissions(db, [row[0].id for row in instance_rows])
     answers = _latest_answers(db, [submission.id for submission in submissions.values()])
     answer_options = _answer_options(db, list(answers.values()) and [answer.id for answer in answers.values()] or [])
+    assist_status, helper_name, assist_scope = (
+        assistance_authorization_service.authorization_summary(db, task.encounter_id)
+    )
+    granted_scope = assist_scope if assist_status == "active" else []
 
     questions_dto = [
-        _question_dto(instance, scale, version, question, section, options)
+        _question_dto(instance, scale, version, question, section, options, granted_scope)
         for instance, scale, version, question, section in question_rows
     ]
     answers_dto = [
@@ -489,10 +521,25 @@ def _build_dto(db: Session, task: CareTask) -> QuestionnaireDto:
         for _, _, _, question, _ in question_rows
         if question.id in answers
     ]
+    latest_return = None
+    if task.task_status == "in_progress":
+        latest_return = db.scalar(
+            select(AssessmentReview)
+            .join(AssessmentInstance, AssessmentInstance.id == AssessmentReview.assessment_instance_id)
+            .where(
+                AssessmentInstance.task_id == task.id,
+                AssessmentInstance.deleted == 0,
+                AssessmentReview.review_status == "returned",
+                AssessmentReview.deleted == 0,
+            )
+            .order_by(AssessmentReview.id.desc())
+            .limit(1)
+        )
+    status = _status(task, submissions, returned=latest_return is not None)
     scores: list[QuestionnaireScoreDto] = []
     for instance, scale, version in instance_rows:
         submission = submissions.get(instance.id)
-        if submission is None or submission.total_score is None:
+        if status not in {"submitted", "confirmed"} or submission is None or submission.total_score is None:
             continue
         scores.append(
             QuestionnaireScoreDto(
@@ -504,16 +551,30 @@ def _build_dto(db: Session, task: CareTask) -> QuestionnaireDto:
             )
         )
     latest_submission = max(submissions.values(), key=lambda item: item.id, default=None)
+    # 问卷快照面向整份任务：任一量表使用代答即标记为协助提交。
+    submitter_type = (
+        "patient_assisted"
+        if any(item.submitter_type == "patient_assisted" for item in submissions.values())
+        else (latest_submission.submitter_type if latest_submission else None)
+    )
     return QuestionnaireDto(
         task_id=task.id,
         task_no=task.task_no,
         collection_mode="traditional_form",
-        status=_status(task, submissions),
+        status=status,
         questions=questions_dto,
         answers=answers_dto,
         scores=scores,
+        submission_id=latest_submission.id if latest_submission else None,
+        return_reason=latest_return.return_reason if latest_return else None,
         submitted_at=latest_submission.submitted_at if latest_submission else None,
         updated_at=latest_submission.update_time if latest_submission else task.update_time,
+        submitter_type=submitter_type,
+        assistance=QuestionnaireAssistanceDto(
+            status=assist_status,
+            helper_name=helper_name,
+            scope=assist_scope,
+        ),
     )
 
 
@@ -652,6 +713,7 @@ def _upsert_answer(
     parsed: dict[str, Any] | None,
     option_map: dict[str, AssessmentOption],
     actor: str,
+    value_source: str = "patient_input",
 ) -> None:
     """将归一化答案写入一条提交。"""
     answer = db.scalar(
@@ -676,7 +738,7 @@ def _upsert_answer(
             submission_id=submission.id,
             question_id=question.id,
             answer_type=parsed["answer_type"],
-            value_source="patient_input",
+            value_source=value_source,
             creator=actor,
         )
         db.add(answer)
@@ -687,7 +749,7 @@ def _upsert_answer(
     answer.answer_boolean = parsed.get("answer_boolean")
     answer.answer_date = parsed.get("answer_date")
     answer.clinical_score = parsed.get("clinical_score")
-    answer.value_source = "patient_input"
+    answer.value_source = value_source
     answer.extraction_confidence = None
     answer.source_message_ids = None
     answer.updator = actor
@@ -738,8 +800,6 @@ def _submission_for_instance(
     )
     if latest is not None and latest.submission_status in _EMPTY_SUBMISSION_STATUSES:
         return latest
-    if latest is not None and task.task_status in {"pending_review", "completed"}:
-        return latest
     submission = AssessmentSubmission(
         submission_no=f"SUB-{uuid.uuid4().hex[:16].upper()}",
         assessment_instance_id=instance.id,
@@ -754,7 +814,137 @@ def _submission_for_instance(
     )
     db.add(submission)
     db.flush()
+    if latest is not None and latest.submission_status in _FINAL_SUBMISSION_STATUSES:
+        submission.submitter_type = latest.submitter_type
+        submission.assistance_authorization_id = latest.assistance_authorization_id
+        _copy_patient_answers(db, latest.id, submission.id, actor=actor)
     return submission
+
+
+def _require_assistance_authorization(
+    db: Session,
+    task: CareTask,
+    encounter_status: str | None,
+) -> PatientAssistanceAuthorization:
+    """代答前必须存在本次就诊的生效授权，且门诊未结束。"""
+    if encounter_status is not None and encounter_status != OUTPATIENT_ACTIVE:
+        raise AppError(
+            ErrorCode.ERR_PATIENT_009,
+            "本次门诊评估已结束，不能再登记代答答案",
+            401,
+        )
+    record = db.scalar(
+        select(PatientAssistanceAuthorization)
+        .where(
+            PatientAssistanceAuthorization.encounter_id == task.encounter_id,
+            PatientAssistanceAuthorization.status == "active",
+            PatientAssistanceAuthorization.deleted == 0,
+        )
+        .order_by(PatientAssistanceAuthorization.id.desc())
+        .limit(1)
+    )
+    if record is None:
+        raise AppError(
+            ErrorCode.ERR_COMMON_002,
+            "本次就诊没有生效中的协助授权，只能由本人作答",
+            403,
+        )
+    return record
+
+
+def _resolve_answer_sources(
+    db: Session,
+    task: CareTask,
+    request: QuestionnaireAnswersRequest,
+    question_rows: list[
+        tuple[
+            AssessmentInstance,
+            AssessmentScale,
+            AssessmentScaleVersion,
+            AssessmentQuestion,
+            AssessmentSection | None,
+        ]
+    ],
+    by_code: dict[str, tuple[AssessmentInstance, AssessmentQuestion]],
+    by_id: dict[int, tuple[AssessmentInstance, AssessmentQuestion]],
+    encounter_status: str | None,
+) -> tuple[set[int], PatientAssistanceAuthorization | None]:
+    """解析逐题来源，并对代答答案做授权与范围校验。"""
+    unknown = [key for key in request.answer_sources if key not in request.answers]
+    if unknown:
+        raise AppError(
+            ErrorCode.ERR_COMMON_001,
+            "来源标记与答案不一致: " + ",".join(unknown),
+            422,
+        )
+    assist_question_ids: set[int] = set()
+    for raw_key, source in request.answer_sources.items():
+        resolved = by_code.get(raw_key)
+        if resolved is None and raw_key.isdigit():
+            resolved = by_id.get(int(raw_key))
+        if resolved is None:
+            raise AppError(ErrorCode.ERR_COMMON_001, f"题目不存在: {raw_key}")
+        if source == _ASSISTED_SOURCE:
+            assist_question_ids.add(resolved[1].id)
+
+    if not assist_question_ids:
+        return assist_question_ids, None
+
+    authorization = _require_assistance_authorization(db, task, encounter_status)
+    granted_scope = list(authorization.assist_scope or [])
+    violations: list[str] = []
+    for _, scale, _, question, _ in question_rows:
+        if question.id not in assist_question_ids:
+            continue
+        verdict = evaluate_assist_scope(
+            scale_code=scale.scale_code,
+            question_code=question.question_code,
+            granted_scope=granted_scope,
+        )
+        if not verdict.allowed:
+            violations.append(f"“{question.question_name}”{verdict.reason}")
+    if violations:
+        raise AppError(
+            ErrorCode.ERR_COMMON_001,
+            "以下题目不能由协助人代答：" + "；".join(violations),
+            422,
+        )
+    return assist_question_ids, authorization
+
+
+def _copy_patient_answers(db: Session, source_id: int, target_id: int, *, actor: str) -> None:
+    """复制原提交的结构化答案，补录草稿各自拥有独立的答案和选项记录。"""
+    originals = _latest_answers(db, [source_id])
+    options = _answer_options(db, [answer.id for answer in originals.values()])
+    copied = {}
+    for original in originals.values():
+        answer = AssessmentAnswer(
+            submission_id=target_id, question_id=original.question_id,
+            answer_type=original.answer_type, answer_text=original.answer_text,
+            answer_number=original.answer_number, answer_boolean=original.answer_boolean,
+            answer_date=original.answer_date, answer_time=original.answer_time,
+            answer_datetime=original.answer_datetime, answer_unit=original.answer_unit,
+            clinical_score=original.clinical_score, value_source=original.value_source,
+            source_message_ids=original.source_message_ids,
+            extraction_confidence=original.extraction_confidence,
+            abnormal_flag=original.abnormal_flag, risk_tags=original.risk_tags,
+            creator=actor, updator=actor,
+        )
+        db.add(answer)
+        copied[original.id] = answer
+    db.flush()
+    for original_id, answer in copied.items():
+        for option in options.get(original_id, []):
+            db.add(AssessmentAnswerOption(
+                assessment_answer_id=answer.id, option_id=option.option_id,
+                option_code_snapshot=option.option_code_snapshot,
+                option_label_snapshot=option.option_label_snapshot,
+                clinical_score=option.clinical_score,
+                extra_text=option.extra_text, extra_number=option.extra_number,
+                extra_unit=option.extra_unit, selected_flag=option.selected_flag,
+                creator=actor, updator=actor,
+            ))
+    db.flush()
 
 
 def _save_answers(
@@ -763,11 +953,21 @@ def _save_answers(
     request: QuestionnaireAnswersRequest,
     *,
     actor: str,
+    encounter_status: str | None = None,
 ) -> tuple[list[tuple[AssessmentInstance, AssessmentScale, AssessmentScaleVersion, AssessmentSubmission]], list[int]]:
     """保存草稿答案并返回提交实例与缺失题目。"""
     instance_rows = _load_instance_rows(db, task.id)
     question_rows = _load_question_rows(db, instance_rows)
     by_code, by_id = _question_maps(question_rows)
+    assist_question_ids, authorization = _resolve_answer_sources(
+        db,
+        task,
+        request,
+        question_rows,
+        by_code,
+        by_id,
+        encounter_status,
+    )
     options = _load_options(db, [row[3].id for row in question_rows])
     submissions_by_instance: dict[int, AssessmentSubmission] = {}
     for instance, _, version in instance_rows:
@@ -807,8 +1007,26 @@ def _save_answers(
             parsed=parsed,
             option_map=option_map,
             actor=actor,
+            value_source=(
+                "assistance_input"
+                if question.id in assist_question_ids
+                else "patient_input"
+            ),
         )
 
+    if assist_question_ids:
+        instance_by_question = {
+            question.id: instance for instance, _, _, question, _ in question_rows
+        }
+        for question_id in assist_question_ids:
+            submission = submissions_by_instance[instance_by_question[question_id].id]
+            submission.submitter_type = "patient_assisted"
+            submission.assistance_authorization_id = authorization.id if authorization else None
+            submission.updator = actor
+
+
+
+    db.flush()
     missing: list[int] = []
     for instance, _, version in instance_rows:
         submission = submissions_by_instance[instance.id]
@@ -844,16 +1062,25 @@ def save_draft(
     *,
     patient_id: int,
     encounter_id: int,
+    encounter_status: str | None = None,
 ) -> QuestionnaireDto:
     """保存患者问卷草稿。"""
-    task = _resolve_task(db, task_ref)
+    # 与预问诊写入统一采用就诊、任务的加锁顺序。
+    _lock_patient_encounter(db, encounter_id)
+    task = _resolve_task(db, task_ref, for_update=True)
     _assert_task_access(task, patient_id=patient_id, encounter_id=encounter_id)
     _assert_traditional_task(task)
     _assert_request_task_id(task, request.task_id)
     if task.task_status in {"pending_review", "completed"}:
         raise AppError(ErrorCode.ERR_COMMON_003, "问卷已提交，当前不可修改", http_status=409)
     try:
-        _save_answers(db, task, request, actor=f"patient:{patient_id}")
+        _save_answers(
+            db,
+            task,
+            request,
+            actor=f"patient:{patient_id}",
+            encounter_status=encounter_status,
+        )
         now = datetime.now(UTC)
         if task.started_at is None:
             task.started_at = now
@@ -873,9 +1100,12 @@ def submit_questionnaire(
     *,
     patient_id: int,
     encounter_id: int,
+    encounter_status: str | None = None,
 ) -> QuestionnaireDto:
     """校验并正式提交患者传统问卷。"""
-    task = _resolve_task(db, task_ref)
+    # 与预问诊写入统一采用就诊、任务的加锁顺序。
+    _lock_patient_encounter(db, encounter_id)
+    task = _resolve_task(db, task_ref, for_update=True)
     _assert_task_access(task, patient_id=patient_id, encounter_id=encounter_id)
     _assert_traditional_task(task)
     _assert_request_task_id(task, request.task_id)
@@ -887,6 +1117,7 @@ def submit_questionnaire(
             task,
             request,
             actor=f"patient:{patient_id}",
+            encounter_status=encounter_status,
         )
         if missing:
             db.rollback()

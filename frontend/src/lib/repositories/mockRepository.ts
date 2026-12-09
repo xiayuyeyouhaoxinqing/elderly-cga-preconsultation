@@ -1,4 +1,7 @@
 import {
+  intakeFields, type IntakeReview, type IntakeWrite, type Preconsultation,
+} from '@/lib/types/preconsultation';
+import {
   mockEncounters,
   mockPatients,
   mockScales,
@@ -8,6 +11,8 @@ import { getVisibleQuestions } from '@/lib/mock/assessment';
 import type {
   AssessmentScaleConfigDetail,
   AssessmentScaleConfigSummary,
+  AssistanceAuthorization,
+  AssistanceAuthorizationInput,
   CareTask,
   EducationMaterialConfig,
   InteractionRuleConfig,
@@ -311,12 +316,12 @@ function buildMockTask(input: CreateTaskInput): CareTask {
     sessionId: `SESSION-${id}`,
     patientId: input.patient.id,
     encounterId: input.encounter.id,
-    encounterNo: input.encounter.inpatientNo,
+    encounterNo: input.encounter.encounterNo,
     patientName: input.patient.name,
     bedNo: input.encounter.bedNo,
     department: input.encounter.department,
     wardName: input.encounter.ward,
-    taskType: '入院评估任务包',
+    taskType: input.assessmentScene === 'outpatient' ? '门诊评估任务' : '入院评估任务包',
     collectionMode: input.collectionMode,
     taskStatus: 'pending',
     assignedNurseId: input.nurseId,
@@ -442,7 +447,184 @@ function buildMockRecordFromInput(
   return { patient, encounter };
 }
 
+const mockAssistanceScopeOptions = [
+  { code: 'history', label: '病史、主诉补充与就诊经过' },
+  { code: 'medication', label: '用药、过敏及药盒等来源核对' },
+  { code: 'care_need', label: '照护安排、居住与家庭支持' },
+  { code: 'adl', label: 'B.1 基本日常生活活动能力（近况回忆）' },
+  { code: 'iadl', label: 'B.2 工具性日常生活活动能力' },
+  { code: 'environment', label: 'B.9 居家环境筛查' },
+  { code: 'sensory', label: 'B.4 至 B.7 视力听力陈述与助听设备情况' },
+  { code: 'continence', label: 'B.11 尿失禁问卷简表' },
+  { code: 'sleep', label: 'B.13 阿森斯失眠量表' },
+  { code: 'nutrition', label: 'B.18 与 B.19 营养风险及微营养评定' },
+  { code: 'pain_self', label: 'B.14 慢性疼痛数字评分（他人仅可代为读出问题）' },
+];
+
+const mockNonAssistableOptions = [
+  { code: 'cognitive', label: 'B.8 简易智力评估与画钟：必须本人现场完成' },
+  { code: 'delirium', label: 'B.21 谵妄意识模糊评估：由医务人员观察判断' },
+  { code: 'performance', label: 'B.3 简易体能状况：平衡、步速、起坐等现场测试' },
+  { code: 'professional', label: 'B.12、B.15、B.16、B.17、B.20：需专业观察或现场操作' },
+];
+
+const mockRelationOptions = ['配偶', '子女', '父母', '兄弟姐妹', '其他亲属', '照护者'];
+
+const mockAssistanceState: Record<string, AssistanceAuthorization> = {};
+
+function blankAssistanceAuthorization(): AssistanceAuthorization {
+  return {
+    status: 'none',
+    scope: [],
+    scopeOptions: mockAssistanceScopeOptions,
+    relationOptions: mockRelationOptions,
+    nonAssistable: mockNonAssistableOptions,
+  };
+}
+
+function maskDemoPhone(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const digits = value.replace(/\D/g, '');
+  if (!digits) return undefined;
+  return digits.length <= 4
+    ? '*'.repeat(digits.length)
+    : `${'*'.repeat(digits.length - 4)}${digits.slice(-4)}`;
+}
+
 export class MockCareRepository implements CareRepository {
+  private readonly intakes = new Map<string, Preconsultation>();
+  private readonly intakeRequests = new Map<string, string>();
+
+  async getPreconsultation(taskId: string): Promise<Preconsultation> {
+    await wait();
+    return structuredClone(this.intakes.get(taskId) ?? {
+      task_id: taskId, revision: 0, status: 'draft', content: {}, sources: {}, note: null, history: [],
+    });
+  }
+
+  async savePreconsultation(taskId: string, request: IntakeWrite) {
+    const current = await this.getPreconsultation(taskId);
+    const key = `${taskId}:${request.request_id}`;
+    if (this.intakeRequests.has(key)) {
+      if (this.intakeRequests.get(key) !== JSON.stringify(request)) throw new Error('请求编号已用于其他内容');
+      return current;
+    }
+    if (current.revision !== request.expected_revision) throw new Error('记录已更新，请重新读取后再保存');
+    if (current.status === 'submitted' || current.status === 'confirmed') throw new Error('已提交的记录需退回后才能修改');
+    const content = { ...current.content, ...request.content };
+    if (request.action === 'submit' && !content.chief_complaint?.trim()) throw new Error('请填写本次就诊的主诉');
+    const authorization = await this.getAssistanceAuthorization(taskId);
+    const replay = this.intakeRequests.get(key);
+    if (replay !== undefined) {
+      if (replay !== JSON.stringify(request)) throw new Error('请求编号已用于其他内容');
+      return this.getPreconsultation(taskId);
+    }
+    if ((this.intakes.get(taskId)?.revision ?? 0) !== current.revision) throw new Error('记录已更新，请重新读取后再保存');
+    const sources = { ...current.sources };
+    for (const field of intakeFields) {
+      if (request.content[field.key] === undefined) continue;
+      const source = request.sources[field.key] ?? 'patient';
+      if (source === 'assistance' && (authorization.status !== 'active' || !authorization.scope.includes(field.scope))) {
+        throw new Error('协助授权无效或未覆盖本次填写范围');
+      }
+      sources[field.key] = {
+        source, recorded_at: new Date().toISOString(), authorization_id: null,
+        helper_name: source === 'assistance' ? authorization.helperName ?? null : null,
+        helper_relation: source === 'assistance' ? authorization.helperRelation ?? null : null,
+      };
+    }
+    const revision = {
+      revision: current.revision + 1, content, sources,
+      status: request.action === 'submit' ? 'submitted' as const : 'draft' as const,
+      note: request.action === 'draft' ? current.note : null,
+      recorded_at: new Date().toISOString(), actor_name: '演示患者',
+    };
+    const result = { ...revision, task_id: taskId, history: [revision, ...current.history] };
+    this.intakes.set(taskId, result);
+    this.intakeRequests.set(key, JSON.stringify(request));
+    return structuredClone(result);
+  }
+
+  async reviewPreconsultation(taskId: string, request: IntakeReview) {
+    const current = await this.getPreconsultation(taskId);
+    const key = `${taskId}:${request.request_id}`;
+    if (this.intakeRequests.has(key)) {
+      if (this.intakeRequests.get(key) !== JSON.stringify(request)) throw new Error('请求编号已用于其他内容');
+      return current;
+    }
+    if (current.revision !== request.expected_revision || current.status !== 'submitted') throw new Error('请重新读取待核验记录');
+    if (request.action === 'return' && !request.note.trim()) throw new Error('请填写给患者的补充要求');
+    const revision = {
+      revision: current.revision + 1, content: current.content, sources: current.sources,
+      status: request.action === 'confirm' ? 'confirmed' as const : 'returned' as const,
+      note: request.note.trim() || null, actor_name: '演示职工', recorded_at: new Date().toISOString(),
+    };
+    const result = { ...revision, task_id: taskId, history: [revision, ...current.history] };
+    this.intakes.set(taskId, result);
+    this.intakeRequests.set(key, JSON.stringify(request));
+    return structuredClone(result);
+  }
+  async getAssessmentConsent(): ReturnType<CareRepository['getAssessmentConsent']> {
+    throw new Error('当前演示任务未绑定同意文书');
+  }
+
+  async decideAssessmentConsent(): ReturnType<CareRepository['decideAssessmentConsent']> {
+    throw new Error('当前演示任务未绑定同意文书');
+  }
+
+  async getAssistanceAuthorization(
+    taskId: string,
+    signal?: AbortSignal
+  ): Promise<AssistanceAuthorization> {
+    await wait(signal);
+    return { ...(mockAssistanceState[taskId] ?? blankAssistanceAuthorization()) };
+  }
+
+  async authorizeAssistance(
+    taskId: string,
+    input: AssistanceAuthorizationInput
+  ): Promise<AssistanceAuthorization> {
+    const scope = mockAssistanceScopeOptions
+      .filter((option) => input.scope.includes(option.code))
+      .map((option) => option.code);
+    if (scope.length === 0) throw new Error('请至少选择一项可以协助的内容');
+    if (!mockRelationOptions.includes(input.helperRelation)) {
+      throw new Error('请选择机构确认的协助人关系');
+    }
+    const previous = mockAssistanceState[taskId];
+    const authorization: AssistanceAuthorization = {
+      ...blankAssistanceAuthorization(),
+      status: 'active',
+      helperName: input.helperName.trim(),
+      helperRelation: input.helperRelation,
+      helperContactMasked: maskDemoPhone(input.helperPhone),
+      scope,
+      authorizedAt: new Date().toISOString(),
+      revokedAt: previous?.revokedAt,
+      revokeReason: previous?.revokeReason,
+    };
+    mockAssistanceState[taskId] = authorization;
+    return { ...authorization };
+  }
+
+  async revokeAssistance(
+    taskId: string,
+    reason?: string
+  ): Promise<AssistanceAuthorization> {
+    const previous = mockAssistanceState[taskId];
+    if (!previous || previous.status !== 'active') {
+      throw new Error('当前就诊没有生效中的协助授权');
+    }
+    const authorization: AssistanceAuthorization = {
+      ...previous,
+      status: 'revoked',
+      revokedAt: new Date().toISOString(),
+      revokeReason: reason || '本人撤销授权',
+    };
+    mockAssistanceState[taskId] = authorization;
+    return { ...authorization };
+  }
+
   async listPatients(
     filters: PatientListFilters = {},
     signal?: AbortSignal
@@ -458,12 +640,13 @@ export class MockCareRepository implements CareRepository {
       在院: 'in_hospital',
       已出院: 'discharged',
       取消: 'cancelled',
+      门诊评估中: 'outpatient_active',
+      门诊评估结束: 'outpatient_closed',
     };
-    return mockPatients.flatMap((patient) => {
-      const encounter = mockEncounters.find(
-        (item) => item.patientId === patient.id
-      );
-      if (!encounter) return [];
+    return mockEncounters.flatMap((encounter) => {
+      if (filters.patientId && encounter.patientId !== filters.patientId) return [];
+      const patient = mockPatients.find((item) => item.id === encounter.patientId);
+      if (!patient) return [];
       const searchable = [
         patient.name,
         patient.patientNo,
@@ -498,6 +681,38 @@ export class MockCareRepository implements CareRepository {
     signal?: AbortSignal
   ): Promise<PatientWithEncounter[]> {
     return this.listPatients({ status: '在院' }, signal);
+  }
+
+  async registerOutpatient(patientId: string, departmentName: string) {
+    await wait();
+    const patient = mockPatients.find((item) => item.id === patientId);
+    if (!patient) throw new Error('患者不存在');
+    if (mockEncounters.some((item) => item.patientId === patientId && item.encounterStatus === 'outpatient_active')) {
+      throw new Error('已有进行中的门诊评估');
+    }
+    const encounter: PatientWithEncounter['encounter'] = {
+      id: `OP-${crypto.randomUUID()}`,
+      encounterNo: `OP-${Date.now()}`,
+      patientId,
+      inpatientNo: '',
+      department: departmentName,
+      ward: '',
+      bedNo: '',
+      admissionDate: new Date().toISOString(),
+      diagnosis: '',
+      encounterStatus: 'outpatient_active',
+    };
+    mockEncounters.push(encounter);
+    return buildMockPatientRecord(patient, encounter);
+  }
+
+  async closeOutpatient(encounterId: string) {
+    await wait();
+    const encounter = mockEncounters.find((item) => item.id === encounterId);
+    if (encounter?.encounterStatus === 'outpatient_closed') return;
+    if (encounter?.encounterStatus !== 'outpatient_active') throw new Error('门诊评估不存在');
+    encounter.encounterStatus = 'outpatient_closed';
+    encounter.dischargeDate = new Date().toISOString();
   }
 
   async getPatient(
@@ -863,6 +1078,9 @@ export class MockCareRepository implements CareRepository {
 
   async createTask(input: CreateTaskInput, signal?: AbortSignal) {
     await wait(signal);
+    if (mockEncounters.some((item) => item.id === input.encounter.id && item.encounterStatus === 'outpatient_closed')) {
+      throw new Error('该门诊评估已结束');
+    }
     return buildMockTask(input);
   }
 
@@ -982,7 +1200,8 @@ export class MockCareRepository implements CareRepository {
   async saveQuestionnaireDraft(
     _taskId: string,
     _answers: Parameters<CareRepository['saveQuestionnaireDraft']>[1],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    _answerSources?: Parameters<CareRepository['saveQuestionnaireDraft']>[3]
   ) {
     await wait(signal);
   }
@@ -990,7 +1209,8 @@ export class MockCareRepository implements CareRepository {
   async submitQuestionnaire(
     _taskId: string,
     _answers: Parameters<CareRepository['submitQuestionnaire']>[1],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    _answerSources?: Parameters<CareRepository['submitQuestionnaire']>[3]
   ) {
     await wait(signal);
   }

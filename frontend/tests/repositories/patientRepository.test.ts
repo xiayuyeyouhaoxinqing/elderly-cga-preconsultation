@@ -50,6 +50,212 @@ describe('patient management repository', () => {
     vi.unstubAllGlobals();
   });
 
+  it('预问诊以患者会话写入版本及来源，职工核验提交独立请求', async () => {
+    const snapshot = {
+      task_id: 91, revision: 2, status: 'submitted', content: { chief_complaint: '测试主诉' },
+      sources: {}, note: null, history: [],
+    };
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(okResponse(snapshot)));
+    vi.stubGlobal('fetch', fetchMock);
+    const repository = new ApiCareRepository();
+    const write = {
+      expected_revision: 1, request_id: 'test-intake-write', action: 'submit' as const,
+      content: { chief_complaint: '测试主诉' }, sources: { chief_complaint: 'patient' as const },
+    };
+    expect((await repository.getPreconsultation('91')).task_id).toBe('91');
+    await repository.savePreconsultation('91', write);
+    await repository.reviewPreconsultation('91', {
+      expected_revision: 2, request_id: 'test-intake-review', action: 'return', note: '请补充时间',
+    });
+    const [saveUrl, saveRequest] = fetchMock.mock.calls[1];
+    expect(new URL(String(saveUrl)).pathname).toBe('/api/tasks/91/preconsultation');
+    expect(saveRequest).toMatchObject({ method: 'PUT', credentials: 'include' });
+    expect(JSON.parse(String(saveRequest.body))).toEqual(write);
+    const [reviewUrl, reviewRequest] = fetchMock.mock.calls[2];
+    expect(new URL(String(reviewUrl)).pathname).toBe('/api/tasks/91/preconsultation/review');
+    expect(JSON.parse(String(reviewRequest.body))).toMatchObject({ expected_revision: 2, note: '请补充时间' });
+  });
+
+  it('演示预问诊保留患者原稿，退回后能修改并拒绝过期保存', async () => {
+    const repository = new MockCareRepository();
+    const saved = await repository.savePreconsultation('test-intake', {
+      expected_revision: 0, request_id: 'intake-initial', action: 'submit',
+      content: { chief_complaint: '原主诉' }, sources: {},
+    });
+    const returned = await repository.reviewPreconsultation('test-intake', {
+      expected_revision: saved.revision, request_id: 'intake-return', action: 'return', note: '请补充',
+    });
+    const revised = await repository.savePreconsultation('test-intake', {
+      expected_revision: returned.revision, request_id: 'intake-revision', action: 'draft',
+      content: { chief_complaint: '补充后主诉' }, sources: {},
+    });
+    expect(revised.history.at(-1)?.content.chief_complaint).toBe('原主诉');
+    expect(revised.note).toBe('请补充');
+    await expect(repository.savePreconsultation('test-intake', {
+      expected_revision: 1, request_id: 'intake-stale', action: 'draft', content: {}, sources: {},
+    })).rejects.toThrow('记录已更新');
+  });
+
+  it('使用患者会话读取并提交已绑定的门诊同意文书', async () => {
+    const doc = {
+      record_id: 19,
+      title: '合成文书',
+      version: 'v1',
+      full_text: '合成测试原文',
+      status: 'pending',
+      decided_at: null,
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(okResponse(doc))
+      .mockResolvedValueOnce(okResponse({ ...doc, status: 'declined' }));
+    vi.stubGlobal('fetch', fetchMock);
+    const repository = new ApiCareRepository();
+    const current = await repository.getAssessmentConsent('29');
+    expect(current).toMatchObject({ recordId: '19', version: 'v1', fullText: doc.full_text });
+    const updated = await repository.decideAssessmentConsent('29', current, 'decline');
+    expect(updated.status).toBe('declined');
+    expect(new URL(String(fetchMock.mock.calls[0][0])).pathname).toBe('/api/tasks/29/assessment-consent');
+    const [, request] = fetchMock.mock.calls[1];
+    expect(request).toMatchObject({ method: 'PUT', credentials: 'include' });
+    expect(JSON.parse(String(request.body))).toEqual({ record_id: '19', version: 'v1', decision: 'decline' });
+  });
+
+  it('读取和保存门诊协助授权，联系方式只展示掩码', async () => {
+    const blank = {
+      status: 'none',
+      helper_name: null,
+      helper_relation: null,
+      helper_contact_masked: null,
+      scope: [],
+      authorized_at: null,
+      revoked_at: null,
+      revoke_reason: null,
+      scope_options: [{ code: 'history', label: '病史、主诉补充与就诊经过' }],
+      relation_options: ['配偶', '子女'],
+      non_assistable: [{ code: 'cognitive', label: 'B.8 简易智力评估与画钟：必须本人现场完成' }],
+    };
+    const active = {
+      ...blank,
+      status: 'active',
+      helper_name: '合成家属',
+      helper_relation: '子女',
+      helper_contact_masked: '*******1234',
+      scope: ['history'],
+      authorized_at: '2026-11-26T01:00:00Z',
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(okResponse(blank))
+      .mockResolvedValueOnce(okResponse(active))
+      .mockResolvedValueOnce(okResponse({
+        ...active, status: 'revoked', revoke_reason: '家属临时离开',
+      }));
+    vi.stubGlobal('fetch', fetchMock);
+    const repository = new ApiCareRepository();
+
+    const snapshot = await repository.getAssistanceAuthorization('29');
+    expect(snapshot).toMatchObject({ status: 'none', scope: [] });
+    expect(snapshot.scopeOptions[0]).toEqual({ code: 'history', label: '病史、主诉补充与就诊经过' });
+
+    const authorized = await repository.authorizeAssistance('29', {
+      helperName: '合成家属',
+      helperRelation: '子女',
+      helperPhone: '13800001234',
+      scope: ['history'],
+    });
+    expect(authorized).toMatchObject({
+      status: 'active', helperName: '合成家属', helperContactMasked: '*******1234',
+    });
+    const [, request] = fetchMock.mock.calls[1];
+    expect(request).toMatchObject({ method: 'PUT', credentials: 'include' });
+    expect(JSON.parse(String(request.body))).toEqual({
+      helper_name: '合成家属',
+      helper_relation: '子女',
+      helper_phone: '13800001234',
+      scope: ['history'],
+      confirmed_by_patient: true,
+    });
+
+    const revoked = await repository.revokeAssistance('29', '家属临时离开');
+    expect(revoked).toMatchObject({ status: 'revoked', revokeReason: '家属临时离开' });
+    expect(new URL(String(fetchMock.mock.calls[2][0])).pathname)
+      .toBe('/api/tasks/29/assistance-authorization/revoke');
+  });
+
+  it('问卷提交携带逐题代答来源并回显来源字段', async () => {
+    const dto = {
+      task_id: 29,
+      task_no: 'T29',
+      collection_mode: 'traditional_form',
+      status: 'submitted',
+      questions: [],
+      answers: [
+        {
+          question_id: 1,
+          question_code: 'sleep',
+          answer_type: 'text',
+          answer_text: '难入睡',
+          selected_options: [],
+          selected_option_labels: [],
+          selected_option_values: [],
+          display_value: '难入睡',
+          value_source: 'assistance_input',
+        },
+      ],
+      scores: [],
+      submitted_at: null,
+      updated_at: null,
+      submitter_type: 'patient_assisted',
+      assistance: { status: 'active', helper_name: '合成家属', scope: ['sleep'] },
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(okResponse(null))
+      .mockResolvedValueOnce(okResponse(dto));
+    vi.stubGlobal('fetch', fetchMock);
+    const repository = new ApiCareRepository();
+
+    await repository.submitQuestionnaire(
+      '29',
+      { 1: '难入睡' },
+      undefined,
+      { 1: 'assistance' }
+    );
+    const [, request] = fetchMock.mock.calls[0];
+    expect(JSON.parse(String(request.body))).toEqual({
+      task_id: '29',
+      answers: { 1: '难入睡' },
+      answer_sources: { 1: 'assistance' },
+    });
+
+    const snapshot = await repository.getQuestionnaire('29');
+    expect(snapshot.submitterType).toBe('patient_assisted');
+    expect(snapshot.answers[0].valueSource).toBe('assistance_input');
+    expect(snapshot.assistance).toEqual({
+      status: 'active',
+      helperName: '合成家属',
+      scope: ['sleep'],
+    });
+  });
+
+  it('演示模式保存协助授权并拒绝空范围', async () => {
+    const repository = new MockCareRepository();
+    const blank = await repository.getAssistanceAuthorization('mock-task-1');
+    expect(blank.status).toBe('none');
+    const active = await repository.authorizeAssistance('mock-task-1', {
+      helperName: '演示家属',
+      helperRelation: '子女',
+      helperPhone: '13800001234',
+      scope: ['history', 'adl'],
+    });
+    expect(active).toMatchObject({ status: 'active', helperName: '演示家属', scope: ['history', 'adl'] });
+    expect(active.helperContactMasked).toMatch(/^[*]+1234$/);
+    await expect(repository.authorizeAssistance('mock-task-2', {
+      helperName: '演示家属', helperRelation: '子女', scope: [],
+    })).rejects.toThrow('请至少选择一项可以协助的内容');
+    const revoked = await repository.revokeAssistance('mock-task-1');
+    expect(revoked.status).toBe('revoked');
+    expect(revoked.revokeReason).toBe('本人撤销授权');
+  });
+
   it('完整映射患者、住院、安全信息和任务摘要', () => {
     const record = mapPatientRecord({
       patient: {
@@ -179,6 +385,57 @@ describe('patient management repository', () => {
       reason: '需要护士协助',
       client_invocation_id: 'patient-handoff:click-1',
     });
+  });
+
+  it('按患者查询门诊、登记和结束评估，保留就诊编号', async () => {
+    const dto = {
+      patient: { id: 9, patient_no: 'P0009', patient_name: '测试患者' },
+      encounter: {
+        id: 20,
+        patient_id: 9,
+        encounter_no: 'MZ0020',
+        inpatient_no: null,
+        encounter_status: '门诊评估中',
+        department_name: '老年医学科',
+      },
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(okResponse([dto]))
+      .mockResolvedValueOnce(okResponse(dto))
+      .mockResolvedValueOnce(okResponse(null));
+    vi.stubGlobal('fetch', fetchMock);
+    const repository = new ApiCareRepository();
+
+    const [listed] = await repository.listPatients({
+      patientId: '9',
+      status: '门诊评估中',
+    });
+    const registered = await repository.registerOutpatient('9', '老年医学科');
+    await repository.closeOutpatient('20');
+
+    expect(listed.encounter).toMatchObject({
+      id: '20',
+      encounterNo: 'MZ0020',
+      inpatientNo: '',
+      encounterStatus: 'outpatient_active',
+    });
+    expect(registered).toEqual(listed);
+    const listUrl = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(listUrl.searchParams.get('patient_id')).toBe('9');
+    expect(listUrl.searchParams.get('status')).toBe('门诊评估中');
+    const [registerUrl, registerRequest] = fetchMock.mock.calls[1];
+    expect(new URL(String(registerUrl)).pathname).toBe(
+      '/api/patients/9/outpatient-encounters'
+    );
+    expect(JSON.parse(String(registerRequest.body))).toEqual({
+      department_name: '老年医学科',
+    });
+    const [closeUrl, closeRequest] = fetchMock.mock.calls[2];
+    expect(new URL(String(closeUrl)).pathname).toBe(
+      '/api/patients/outpatient-encounters/20/close'
+    );
+    expect(closeRequest.method).toBe('POST');
   });
 
   it('Mock 模式支持患者列表、新增、详情和编辑闭环', async () => {

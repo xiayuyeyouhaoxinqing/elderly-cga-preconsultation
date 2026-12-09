@@ -1,5 +1,7 @@
 import type {
+  AssessmentConsentDto,
   AssessmentScaleDto,
+  AssistanceAuthorizationDto,
   BackendTaskDto,
   CreateTaskResponse,
   DialogHistoryResponse,
@@ -23,6 +25,7 @@ import type {
   StaffLoginResponse,
 } from '@/lib/api/contracts';
 import { apiRequest } from '@/lib/api/httpClient';
+import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/preconsultation';
 import { useTaskStore } from '@/lib/stores/useTaskStore';
 import {
   mapCreateTaskRequest,
@@ -41,7 +44,10 @@ import {
 } from '@/lib/api/mappers';
 import type {
   AssessmentScale,
+  AssessmentConsent,
   AssessmentScaleConfigSummary,
+  AssistanceAuthorization,
+  AssistanceAuthorizationInput,
   CareTask,
   EducationMaterialConfig,
   InteractionRuleConfig,
@@ -63,6 +69,35 @@ import type {
   PatientWithEncounter,
   StaffLoginInput,
 } from '@/lib/repositories/types';
+
+function mapAssessmentConsent(dto: AssessmentConsentDto): AssessmentConsent {
+  return {
+    recordId: String(dto.record_id),
+    title: dto.title,
+    version: dto.version,
+    fullText: dto.full_text,
+    status: dto.status,
+    decidedAt: dto.decided_at ?? undefined,
+  };
+}
+
+function mapAssistanceAuthorization(
+  dto: AssistanceAuthorizationDto
+): AssistanceAuthorization {
+  return {
+    status: dto.status,
+    helperName: dto.helper_name ?? undefined,
+    helperRelation: dto.helper_relation ?? undefined,
+    helperContactMasked: dto.helper_contact_masked ?? undefined,
+    scope: dto.scope ?? [],
+    authorizedAt: dto.authorized_at ?? undefined,
+    revokedAt: dto.revoked_at ?? undefined,
+    revokeReason: dto.revoke_reason ?? undefined,
+    scopeOptions: dto.scope_options ?? [],
+    relationOptions: dto.relation_options ?? [],
+    nonAssistable: dto.non_assistable ?? [],
+  };
+}
 
 function mapEducationMaterial(
   item: EducationMaterialConfigDto
@@ -342,7 +377,7 @@ function buildTaskFallback(
     bedNo: input.encounter.bedNo,
     department: input.encounter.department,
     wardName: input.encounter.ward,
-    taskType: '入院评估任务包',
+    taskType: input.assessmentScene === 'outpatient' ? '门诊评估任务' : '入院评估任务包',
     collectionMode: input.collectionMode,
     taskStatus: response.status ?? 'pending',
     assignedNurseId: input.nurseId,
@@ -365,11 +400,81 @@ function buildTaskFallback(
 }
 
 export class ApiCareRepository implements CareRepository {
+  async getPreconsultation(taskId: string, signal?: AbortSignal) {
+    const result = await apiRequest<Omit<Preconsultation, 'task_id'> & { task_id: number }>(
+      `/api/tasks/${encodeURIComponent(taskId)}/preconsultation`, { signal }
+    );
+    return { ...result, task_id: String(result.task_id) };
+  }
+
+  async savePreconsultation(taskId: string, input: IntakeWrite) {
+    const result = await apiRequest<Omit<Preconsultation, 'task_id'> & { task_id: number }>(
+      `/api/tasks/${encodeURIComponent(taskId)}/preconsultation`, { method: 'PUT', body: input }
+    );
+    return { ...result, task_id: String(result.task_id) };
+  }
+
+  async reviewPreconsultation(taskId: string, input: IntakeReview) {
+    const result = await apiRequest<Omit<Preconsultation, 'task_id'> & { task_id: number }>(
+      `/api/tasks/${encodeURIComponent(taskId)}/preconsultation/review`, { method: 'POST', body: input }
+    );
+    return { ...result, task_id: String(result.task_id) };
+  }
+  async getAssessmentConsent(taskId: string, signal?: AbortSignal) {
+    const response = await apiRequest<AssessmentConsentDto>(
+      `/api/tasks/${encodeURIComponent(taskId)}/assessment-consent`, { signal }
+    );
+    return mapAssessmentConsent(response);
+  }
+
+  async decideAssessmentConsent(
+    taskId: string, consent: AssessmentConsent, decision: 'agree' | 'decline'
+  ) {
+    const response = await apiRequest<AssessmentConsentDto>(
+      `/api/tasks/${encodeURIComponent(taskId)}/assessment-consent`,
+      { method: 'PUT', body: { record_id: consent.recordId, version: consent.version, decision } }
+    );
+    return mapAssessmentConsent(response);
+  }
+
+  async getAssistanceAuthorization(taskId: string, signal?: AbortSignal) {
+    const response = await apiRequest<AssistanceAuthorizationDto>(
+      `/api/tasks/${encodeURIComponent(taskId)}/assistance-authorization`, { signal }
+    );
+    return mapAssistanceAuthorization(response);
+  }
+
+  async authorizeAssistance(taskId: string, input: AssistanceAuthorizationInput) {
+    const response = await apiRequest<AssistanceAuthorizationDto>(
+      `/api/tasks/${encodeURIComponent(taskId)}/assistance-authorization`,
+      {
+        method: 'PUT',
+        body: {
+          helper_name: input.helperName,
+          helper_relation: input.helperRelation,
+          helper_phone: input.helperPhone || null,
+          scope: input.scope,
+          confirmed_by_patient: true,
+        },
+      }
+    );
+    return mapAssistanceAuthorization(response);
+  }
+
+  async revokeAssistance(taskId: string, reason?: string) {
+    const response = await apiRequest<AssistanceAuthorizationDto>(
+      `/api/tasks/${encodeURIComponent(taskId)}/assistance-authorization/revoke`,
+      { method: 'POST', body: { reason: reason || null } }
+    );
+    return mapAssistanceAuthorization(response);
+  }
+
   async listPatients(
     filters: PatientListFilters = {},
     signal?: AbortSignal
   ): Promise<PatientWithEncounter[]> {
     const query = new URLSearchParams();
+    if (filters.patientId) query.set('patient_id', filters.patientId);
     if (filters.keyword) query.set('keyword', filters.keyword);
     if (filters.status !== undefined) query.set('status', filters.status);
     if (filters.departmentName) {
@@ -400,6 +505,21 @@ export class ApiCareRepository implements CareRepository {
       { signal }
     );
     return mapPatientRecord(response);
+  }
+
+  async registerOutpatient(patientId: string, departmentName: string) {
+    const record = await apiRequest<PatientRecordDto>(
+      `/api/patients/${encodeURIComponent(patientId)}/outpatient-encounters`,
+      { method: 'POST', body: { department_name: departmentName } }
+    );
+    return mapPatientRecord(record);
+  }
+
+  async closeOutpatient(encounterId: string) {
+    await apiRequest<null>(
+      `/api/patients/outpatient-encounters/${encodeURIComponent(encounterId)}/close`,
+      { method: 'POST' }
+    );
   }
 
   async createPatient(input: PatientRecordInput, signal?: AbortSignal) {
@@ -550,6 +670,7 @@ export class ApiCareRepository implements CareRepository {
         body: {
           id_card_no: input.idCardNo,
           phone: input.phone,
+          encounter_kind: input.encounterKind,
         },
         signal,
       }
@@ -950,13 +1071,14 @@ export class ApiCareRepository implements CareRepository {
   async saveQuestionnaireDraft(
     taskId: string,
     answers: Parameters<CareRepository['saveQuestionnaireDraft']>[1],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    answerSources?: Parameters<CareRepository['saveQuestionnaireDraft']>[3]
   ) {
     await apiRequest<void>(
       `/api/tasks/${encodeURIComponent(taskId)}/questionnaire/draft`,
       {
         method: 'PUT',
-        body: { task_id: taskId, answers },
+        body: { task_id: taskId, answers, answer_sources: answerSources ?? {} },
         signal,
       }
     );
@@ -965,13 +1087,14 @@ export class ApiCareRepository implements CareRepository {
   async submitQuestionnaire(
     taskId: string,
     answers: Parameters<CareRepository['submitQuestionnaire']>[1],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    answerSources?: Parameters<CareRepository['submitQuestionnaire']>[3]
   ) {
     await apiRequest<void>(
       `/api/tasks/${encodeURIComponent(taskId)}/questionnaire/submit`,
       {
         method: 'POST',
-        body: { task_id: taskId, answers },
+        body: { task_id: taskId, answers, answer_sources: answerSources ?? {} },
         signal,
       }
     );
@@ -1167,6 +1290,8 @@ export class ApiCareRepository implements CareRepository {
           final_answers: review.finalAnswers,
           correction_reasons: review.correctionReasons,
           supplementary_inquiry: review.supplementaryInquiry,
+          return_reason: review.returnReason,
+          expected_submission_id: review.expectedSubmissionId,
           status: review.status,
         },
         signal,
