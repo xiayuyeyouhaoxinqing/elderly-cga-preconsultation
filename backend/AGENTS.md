@@ -78,6 +78,11 @@ This file provides guidance to AI coding agents (Claude Code, Codex, and others)
 
 
 ## 项目架构
+
+已发布量表只读预览入口为 `GET /api/scales/{scale_id}/preview?version_code=...`。
+必须与列表采用相同生效时间窗与当前版本选择口径，并要求职工会话。
+版本失效返回404，禁止静默切换到新版本或返回配置草稿。
+
 ```text
 medical-evaluate/
 ├── config.yaml                # Main application configuration

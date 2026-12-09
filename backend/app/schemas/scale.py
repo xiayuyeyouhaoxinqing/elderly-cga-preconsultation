@@ -19,3 +19,29 @@ class AssessmentScaleDto(BaseModel):
     question_count: int = Field(..., description="非衍生题目数（供前端显示）")
     version_code: str = Field(..., description="当前生效版本号")
     description: str | None = Field(default=None, description="量表描述")
+
+
+class ScalePreviewOptionDto(BaseModel):
+    label: str
+
+
+class ScalePreviewQuestionDto(BaseModel):
+    id: int
+    text: str
+    question_type: str
+    required: bool
+    derived: bool
+    unit: str | None = None
+    options: list[ScalePreviewOptionDto]
+
+
+class ScalePreviewSectionDto(BaseModel):
+    id: int | None
+    name: str
+    conditional: bool = False
+    questions: list[ScalePreviewQuestionDto]
+
+
+class ScalePreviewDto(AssessmentScaleDto):
+    version_id: int
+    sections: list[ScalePreviewSectionDto]

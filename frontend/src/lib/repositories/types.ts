@@ -2,6 +2,7 @@ import type {
   SseEnvelope,
 } from '@/lib/api/contracts';
 import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/preconsultation';
+import type { ScalePreview } from '@/lib/types/scalePreview';
 import type {
   AssessmentScale,
   AssessmentConsent,
@@ -236,6 +237,7 @@ export interface CareRepository {
     signal?: AbortSignal
   ): Promise<PatientWithEncounter>;
   listScales(signal?: AbortSignal, filters?: { keyword?: string }): Promise<AssessmentScale[]>;
+  previewScale(scaleId: string, versionCode: string, signal?: AbortSignal): Promise<ScalePreview>;
   listEducationMaterials(
     signal?: AbortSignal
   ): Promise<EducationMaterialConfig[]>;

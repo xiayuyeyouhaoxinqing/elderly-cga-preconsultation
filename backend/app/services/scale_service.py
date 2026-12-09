@@ -10,12 +10,20 @@ from datetime import UTC, datetime
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.errors.codes import ErrorCode
+from app.errors.handlers import AppError
+
 from app.models.assessment_template import (
     AssessmentQuestion,
+    AssessmentOption,
     AssessmentScale,
     AssessmentScaleVersion,
+    AssessmentSection,
 )
-from app.schemas.scale import AssessmentScaleDto
+from app.schemas.scale import (
+    AssessmentScaleDto, ScalePreviewDto, ScalePreviewSectionDto, ScalePreviewQuestionDto,
+    ScalePreviewOptionDto,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -102,3 +110,60 @@ def list_published_scales(db: Session, keyword: str | None = None) -> list[Asses
 
     logger.info(f"查询已发布量表: 共 {len(result)} 个")
     return result
+
+
+def preview_published_scale(db: Session, scale_id: int, version_code: str) -> ScalePreviewDto:
+    """读取当前生效版本的题目，禁止预览草稿及过期版本。"""
+    now = datetime.now(UTC)
+    current_id = select(func.max(AssessmentScaleVersion.id)).where(
+        AssessmentScaleVersion.scale_id == scale_id,
+        AssessmentScaleVersion.publish_status == "已发布",
+        AssessmentScaleVersion.deleted == 0,
+        or_(AssessmentScaleVersion.effective_time.is_(None), AssessmentScaleVersion.effective_time <= now),
+        or_(AssessmentScaleVersion.expire_time.is_(None), AssessmentScaleVersion.expire_time > now),
+    ).scalar_subquery()
+    row = db.execute(select(AssessmentScale, AssessmentScaleVersion).join(
+        AssessmentScaleVersion, AssessmentScaleVersion.scale_id == AssessmentScale.id,
+    ).where(
+        AssessmentScale.id == scale_id, AssessmentScale.deleted == 0,
+        AssessmentScaleVersion.id == current_id, AssessmentScaleVersion.version_code == version_code,
+    )).first()
+    if row is None:
+        raise AppError(ErrorCode.ERR_COMMON_002, "量表版本不存在或已失效，请返回列表重新选择", 404)
+    scale, version = row
+    sections = list(db.scalars(select(AssessmentSection).where(
+        AssessmentSection.scale_version_id == version.id, AssessmentSection.deleted == 0,
+    ).order_by(AssessmentSection.sort_no, AssessmentSection.id)))
+    questions = list(db.scalars(select(AssessmentQuestion).where(
+        AssessmentQuestion.scale_version_id == version.id, AssessmentQuestion.deleted == 0,
+    ).order_by(AssessmentQuestion.sort_no, AssessmentQuestion.id)))
+    option_rows = list(db.scalars(select(AssessmentOption).join(
+        AssessmentQuestion, AssessmentQuestion.id == AssessmentOption.question_id,
+    ).where(
+        AssessmentQuestion.scale_version_id == version.id, AssessmentQuestion.deleted == 0,
+        AssessmentOption.deleted == 0,
+    ).order_by(AssessmentOption.sort_no, AssessmentOption.id)))
+    options: dict[int, list[ScalePreviewOptionDto]] = {}
+    for option in option_rows:
+        options.setdefault(option.question_id, []).append(ScalePreviewOptionDto(label=option.option_label))
+    groups = {section.id: ScalePreviewSectionDto(
+        id=section.id, name=section.section_name, conditional=bool(section.display_condition), questions=[],
+    ) for section in sections}
+    ungrouped = ScalePreviewSectionDto(id=None, name="未分组", questions=[])
+    for question in questions:
+        # 已删除或其他版本的分组不能泄漏标题，残存题目明确归入未分组。
+        group = groups.get(question.section_id, ungrouped)
+        group.questions.append(ScalePreviewQuestionDto(
+            id=question.id, text=question.nurse_text or question.original_text or question.question_name,
+            question_type=question.question_type, required=question.required, derived=question.derived,
+            unit=question.unit, options=options.get(question.id, []),
+        ))
+    result_sections = list(groups.values())
+    if ungrouped.questions:
+        result_sections.append(ungrouped)
+    return ScalePreviewDto(
+        id=scale.id, scale_code=scale.scale_code, scale_name=scale.scale_name, scale_type=scale.scale_type,
+        question_count=sum(not question.derived for question in questions),
+        version_code=version.version_code, version_id=version.id, description=scale.clinical_purpose,
+        sections=result_sections,
+    )

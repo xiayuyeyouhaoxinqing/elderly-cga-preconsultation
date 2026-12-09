@@ -7,7 +7,8 @@ import {
   mockScales,
   mockTasks,
 } from '@/lib/mock/data';
-import { getVisibleQuestions } from '@/lib/mock/assessment';
+import { getVisibleQuestions, getScalePreviewQuestions } from '@/lib/mock/assessment';
+import type { ScalePreview } from '@/lib/types/scalePreview';
 import type {
   AssessmentScaleConfigDetail,
   AssessmentScaleConfigSummary,
@@ -795,9 +796,31 @@ export class MockCareRepository implements CareRepository {
   async listScales(signal?: AbortSignal, filters?: { keyword?: string }) {
     await wait(signal);
     const keyword = filters?.keyword?.trim().toLocaleLowerCase();
-    return structuredClone(keyword
+    const selected = keyword
       ? mockScales.filter((scale) => scale.scaleName.toLocaleLowerCase().includes(keyword))
-      : mockScales);
+      : mockScales;
+    return structuredClone(selected.map((scale) => ({
+      ...scale, versionCode: '1.0',
+      questionCount: getScalePreviewQuestions(scale.id).filter((question) => !question.derived).length,
+    })));
+  }
+
+  async previewScale(scaleId: string, versionCode: string, signal?: AbortSignal): Promise<ScalePreview> {
+    await wait(signal);
+    const scale = mockScales.find((item) => item.id === scaleId);
+    if (!scale || versionCode !== '1.0') throw new Error('量表版本不存在或已失效，请返回列表重新选择');
+    const questions = getScalePreviewQuestions(scaleId);
+    return structuredClone({
+      ...scale, versionCode: '1.0', versionId: scale.id,
+      questionCount: questions.filter((question) => !question.derived).length,
+      sections: [{ id: 'demo', name: '演示条目', conditional: false,
+        questions: questions.map((question) => ({
+          id: question.id, text: question.questionText, questionType: question.questionType,
+          required: question.required, derived: question.derived, unit: question.unit,
+          options: (question.options ?? []).map((option) => ({ label: option.optionLabel })),
+        })),
+      }],
+    });
   }
 
   async listEducationMaterials(signal?: AbortSignal) {
