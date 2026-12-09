@@ -12,8 +12,8 @@ from alembic import command
 DEFAULT_DATABASE_URL = (
     "postgresql://medical:medical_dev_password@localhost:15432/medical_evaluate"
 )
-EXPECTED_REVISION = "20261208_assisted_answer_source"
-EXPECTED_TABLE_COUNT = 49
+EXPECTED_REVISION = "20261209_preconsultation"
+EXPECTED_TABLE_COUNT = 51
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 

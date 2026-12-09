@@ -1,4 +1,7 @@
 import {
+  intakeFields, type IntakeReview, type IntakeWrite, type Preconsultation,
+} from '@/lib/types/preconsultation';
+import {
   mockEncounters,
   mockPatients,
   mockScales,
@@ -489,6 +492,78 @@ function maskDemoPhone(value: string | undefined): string | undefined {
 }
 
 export class MockCareRepository implements CareRepository {
+  private readonly intakes = new Map<string, Preconsultation>();
+  private readonly intakeRequests = new Map<string, string>();
+
+  async getPreconsultation(taskId: string): Promise<Preconsultation> {
+    await wait();
+    return structuredClone(this.intakes.get(taskId) ?? {
+      task_id: taskId, revision: 0, status: 'draft', content: {}, sources: {}, note: null, history: [],
+    });
+  }
+
+  async savePreconsultation(taskId: string, request: IntakeWrite) {
+    const current = await this.getPreconsultation(taskId);
+    const key = `${taskId}:${request.request_id}`;
+    if (this.intakeRequests.has(key)) {
+      if (this.intakeRequests.get(key) !== JSON.stringify(request)) throw new Error('请求编号已用于其他内容');
+      return current;
+    }
+    if (current.revision !== request.expected_revision) throw new Error('记录已更新，请重新读取后再保存');
+    if (current.status === 'submitted' || current.status === 'confirmed') throw new Error('已提交的记录需退回后才能修改');
+    const content = { ...current.content, ...request.content };
+    if (request.action === 'submit' && !content.chief_complaint?.trim()) throw new Error('请填写本次就诊的主诉');
+    const authorization = await this.getAssistanceAuthorization(taskId);
+    const replay = this.intakeRequests.get(key);
+    if (replay !== undefined) {
+      if (replay !== JSON.stringify(request)) throw new Error('请求编号已用于其他内容');
+      return this.getPreconsultation(taskId);
+    }
+    if ((this.intakes.get(taskId)?.revision ?? 0) !== current.revision) throw new Error('记录已更新，请重新读取后再保存');
+    const sources = { ...current.sources };
+    for (const field of intakeFields) {
+      if (request.content[field.key] === undefined) continue;
+      const source = request.sources[field.key] ?? 'patient';
+      if (source === 'assistance' && (authorization.status !== 'active' || !authorization.scope.includes(field.scope))) {
+        throw new Error('协助授权无效或未覆盖本次填写范围');
+      }
+      sources[field.key] = {
+        source, recorded_at: new Date().toISOString(), authorization_id: null,
+        helper_name: source === 'assistance' ? authorization.helperName ?? null : null,
+        helper_relation: source === 'assistance' ? authorization.helperRelation ?? null : null,
+      };
+    }
+    const revision = {
+      revision: current.revision + 1, content, sources,
+      status: request.action === 'submit' ? 'submitted' as const : 'draft' as const,
+      note: request.action === 'draft' ? current.note : null,
+      recorded_at: new Date().toISOString(), actor_name: '演示患者',
+    };
+    const result = { ...revision, task_id: taskId, history: [revision, ...current.history] };
+    this.intakes.set(taskId, result);
+    this.intakeRequests.set(key, JSON.stringify(request));
+    return structuredClone(result);
+  }
+
+  async reviewPreconsultation(taskId: string, request: IntakeReview) {
+    const current = await this.getPreconsultation(taskId);
+    const key = `${taskId}:${request.request_id}`;
+    if (this.intakeRequests.has(key)) {
+      if (this.intakeRequests.get(key) !== JSON.stringify(request)) throw new Error('请求编号已用于其他内容');
+      return current;
+    }
+    if (current.revision !== request.expected_revision || current.status !== 'submitted') throw new Error('请重新读取待核验记录');
+    if (request.action === 'return' && !request.note.trim()) throw new Error('请填写给患者的补充要求');
+    const revision = {
+      revision: current.revision + 1, content: current.content, sources: current.sources,
+      status: request.action === 'confirm' ? 'confirmed' as const : 'returned' as const,
+      note: request.note.trim() || null, actor_name: '演示职工', recorded_at: new Date().toISOString(),
+    };
+    const result = { ...revision, task_id: taskId, history: [revision, ...current.history] };
+    this.intakes.set(taskId, result);
+    this.intakeRequests.set(key, JSON.stringify(request));
+    return structuredClone(result);
+  }
   async getAssessmentConsent(): ReturnType<CareRepository['getAssessmentConsent']> {
     throw new Error('当前演示任务未绑定同意文书');
   }
