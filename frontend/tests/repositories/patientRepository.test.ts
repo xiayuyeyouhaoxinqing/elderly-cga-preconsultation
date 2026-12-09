@@ -50,6 +50,52 @@ describe('patient management repository', () => {
     vi.unstubAllGlobals();
   });
 
+  it('预问诊以患者会话写入版本及来源，职工核验提交独立请求', async () => {
+    const snapshot = {
+      task_id: 91, revision: 2, status: 'submitted', content: { chief_complaint: '测试主诉' },
+      sources: {}, note: null, history: [],
+    };
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(okResponse(snapshot)));
+    vi.stubGlobal('fetch', fetchMock);
+    const repository = new ApiCareRepository();
+    const write = {
+      expected_revision: 1, request_id: 'test-intake-write', action: 'submit' as const,
+      content: { chief_complaint: '测试主诉' }, sources: { chief_complaint: 'patient' as const },
+    };
+    expect((await repository.getPreconsultation('91')).task_id).toBe('91');
+    await repository.savePreconsultation('91', write);
+    await repository.reviewPreconsultation('91', {
+      expected_revision: 2, request_id: 'test-intake-review', action: 'return', note: '请补充时间',
+    });
+    const [saveUrl, saveRequest] = fetchMock.mock.calls[1];
+    expect(new URL(String(saveUrl)).pathname).toBe('/api/tasks/91/preconsultation');
+    expect(saveRequest).toMatchObject({ method: 'PUT', credentials: 'include' });
+    expect(JSON.parse(String(saveRequest.body))).toEqual(write);
+    const [reviewUrl, reviewRequest] = fetchMock.mock.calls[2];
+    expect(new URL(String(reviewUrl)).pathname).toBe('/api/tasks/91/preconsultation/review');
+    expect(JSON.parse(String(reviewRequest.body))).toMatchObject({ expected_revision: 2, note: '请补充时间' });
+  });
+
+  it('演示预问诊保留患者原稿，退回后能修改并拒绝过期保存', async () => {
+    const repository = new MockCareRepository();
+    const saved = await repository.savePreconsultation('test-intake', {
+      expected_revision: 0, request_id: 'intake-initial', action: 'submit',
+      content: { chief_complaint: '原主诉' }, sources: {},
+    });
+    const returned = await repository.reviewPreconsultation('test-intake', {
+      expected_revision: saved.revision, request_id: 'intake-return', action: 'return', note: '请补充',
+    });
+    const revised = await repository.savePreconsultation('test-intake', {
+      expected_revision: returned.revision, request_id: 'intake-revision', action: 'draft',
+      content: { chief_complaint: '补充后主诉' }, sources: {},
+    });
+    expect(revised.history.at(-1)?.content.chief_complaint).toBe('原主诉');
+    expect(revised.note).toBe('请补充');
+    await expect(repository.savePreconsultation('test-intake', {
+      expected_revision: 1, request_id: 'intake-stale', action: 'draft', content: {}, sources: {},
+    })).rejects.toThrow('记录已更新');
+  });
+
   it('使用患者会话读取并提交已绑定的门诊同意文书', async () => {
     const doc = {
       record_id: 19,

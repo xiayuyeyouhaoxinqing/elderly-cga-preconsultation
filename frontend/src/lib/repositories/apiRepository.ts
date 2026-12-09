@@ -25,6 +25,7 @@ import type {
   StaffLoginResponse,
 } from '@/lib/api/contracts';
 import { apiRequest } from '@/lib/api/httpClient';
+import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/preconsultation';
 import { useTaskStore } from '@/lib/stores/useTaskStore';
 import {
   mapCreateTaskRequest,
@@ -399,6 +400,26 @@ function buildTaskFallback(
 }
 
 export class ApiCareRepository implements CareRepository {
+  async getPreconsultation(taskId: string, signal?: AbortSignal) {
+    const result = await apiRequest<Omit<Preconsultation, 'task_id'> & { task_id: number }>(
+      `/api/tasks/${encodeURIComponent(taskId)}/preconsultation`, { signal }
+    );
+    return { ...result, task_id: String(result.task_id) };
+  }
+
+  async savePreconsultation(taskId: string, input: IntakeWrite) {
+    const result = await apiRequest<Omit<Preconsultation, 'task_id'> & { task_id: number }>(
+      `/api/tasks/${encodeURIComponent(taskId)}/preconsultation`, { method: 'PUT', body: input }
+    );
+    return { ...result, task_id: String(result.task_id) };
+  }
+
+  async reviewPreconsultation(taskId: string, input: IntakeReview) {
+    const result = await apiRequest<Omit<Preconsultation, 'task_id'> & { task_id: number }>(
+      `/api/tasks/${encodeURIComponent(taskId)}/preconsultation/review`, { method: 'POST', body: input }
+    );
+    return { ...result, task_id: String(result.task_id) };
+  }
   async getAssessmentConsent(taskId: string, signal?: AbortSignal) {
     const response = await apiRequest<AssessmentConsentDto>(
       `/api/tasks/${encodeURIComponent(taskId)}/assessment-consent`, { signal }

@@ -62,8 +62,10 @@ from app.models.quality_review import (
     QualityReviewTemplate,
 )
 from app.models.staff_account import StaffAccount
+from app.models.preconsultation import PreconsultationRevision
 
 __all__ = [
+    "PreconsultationRevision",
     "AssessmentActionDefinition",
     "AssessmentAnswer",
     "AssessmentAnswerOption",

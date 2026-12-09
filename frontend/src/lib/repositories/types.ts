@@ -1,6 +1,7 @@
 import type {
   SseEnvelope,
 } from '@/lib/api/contracts';
+import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/preconsultation';
 import type {
   AssessmentScale,
   AssessmentConsent,
@@ -211,6 +212,9 @@ export interface SendMessageInput {
 }
 
 export interface CareRepository {
+  getPreconsultation(taskId: string, signal?: AbortSignal): Promise<Preconsultation>;
+  savePreconsultation(taskId: string, input: IntakeWrite): Promise<Preconsultation>;
+  reviewPreconsultation(taskId: string, input: IntakeReview): Promise<Preconsultation>;
   listPatients(
     filters?: PatientListFilters,
     signal?: AbortSignal

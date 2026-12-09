@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import NurseLayout from '@/components/layout/NurseLayout';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/shared/Card';
 import { Button } from '@/components/shared/Button';
@@ -242,6 +243,12 @@ export default function TaskDetailPage() {
                 <CardTitle>任务信息</CardTitle>
               </CardHeader>
               <CardContent>
+                {task.encounterStatus?.startsWith('门诊') && (
+                  <Link href={`/nurse/tasks/${task.id}/preconsultation`}
+                    className="mb-4 inline-flex min-h-11 items-center text-primary underline underline-offset-4">
+                    查看与核验预问诊信息
+                  </Link>
+                )}
                 <div className="space-y-4">
                   {task.assessmentConsentStatus && (
                     <div>

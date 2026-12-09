@@ -169,6 +169,23 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 供职工核对当前协助情况。本次变更只登记授权与来源边界，协助人代为作答的提交来源仍按
 `assessment_submission.submitter_type` 后续接入。
 
+### 预问诊信息
+
+`GET /api/tasks/{task_ref}/preconsultation` 读取最新快照及历史版本，允许本次就诊患者或责任职工访问。
+`PUT` 到同一路径保存草稿或提交患者自述。请求含 `expected_revision`、`request_id`、
+`action=draft|submit`、`content` 和 `sources`。字段包括 `chief_complaint`、
+`current_illness`、`medical_history`、`allergies`、`medications`、`care_support`。
+每项最多 4000 字，仅发送本次修改的字段，未修改内容及来源继承。提交时主诉必填。
+
+`sources` 按同名字段指定 `patient` 或 `assistance`，服务端核对协助授权并生成来源证据。
+病史使用 history 范围，用药和过敏使用 medication，照护使用 care_need。
+患者采集沿用本次任务的知情同意控制。关闭就诊后患者不能访问旧记录。
+
+`POST /api/tasks/{task_ref}/preconsultation/review` 由责任职工提交
+`expected_revision`、`request_id`、`action=confirm|return` 和 `note`。
+退回说明必填，职工核验不修改患者原始自述。所有写入追加版本，过期版本返回 409，
+同请求编号及内容可安全重试，同编号不同内容返回 409。
+
 ### 1.3 传统问卷评估
 
 传统问卷任务创建后直接对患者可见，不创建 AI 交互会话，也不经过首问准备流程。
