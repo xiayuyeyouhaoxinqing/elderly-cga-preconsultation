@@ -363,6 +363,89 @@ export interface QuestionnaireAssistanceSnapshot {
   scope: string[];
 }
 
+// 门诊评估报告：只读快照，用于打印归档
+export interface AssessmentReportPatient {
+  patientName?: string;
+  sex?: string;
+  age?: number;
+  departmentName?: string;
+  bedNo?: string;
+  inpatientNo?: string;
+  encounterNo?: string;
+}
+
+export interface AssessmentReportAssistance {
+  status: 'none' | 'active' | 'revoked';
+  helperName?: string;
+  helperRelation?: string;
+  scope: string[];
+  scopeLabels: string[];
+  authorizedAt?: string;
+  revokedAt?: string;
+}
+
+export interface AssessmentReportSourceStat {
+  selfCount: number;
+  assistanceCount: number;
+  nurseCount: number;
+  aiCount: number;
+  otherCount: number;
+  unansweredCount: number;
+  assistanceRatio?: number;
+}
+
+export interface AssessmentReportItem {
+  questionCode: string;
+  questionText: string;
+  displayValue?: string;
+  unit?: string;
+  valueSource?: string;
+  valueSourceLabel: string;
+  assistAllowed: boolean;
+  abnormalFlag: boolean;
+}
+
+export interface AssessmentReportSection {
+  sectionName?: string;
+  items: AssessmentReportItem[];
+}
+
+export interface AssessmentReportScale {
+  scaleId: string;
+  scaleName: string;
+  totalScore?: number;
+  riskLevel?: string;
+  resultSummary?: string;
+  answeredCount: number;
+  totalCount: number;
+  sourceStat: AssessmentReportSourceStat;
+  sections: AssessmentReportSection[];
+}
+
+export interface AssessmentReportCaution {
+  scaleName: string;
+  questionText: string;
+  reason: string;
+  answered: boolean;
+  displayValue?: string;
+}
+
+export interface AssessmentReport {
+  taskId: string;
+  taskNo: string;
+  reportTitle: string;
+  status: QuestionnaireStatus;
+  collectionMode: string;
+  patient: AssessmentReportPatient;
+  submittedAt?: string;
+  submitterType?: string;
+  assistance: AssessmentReportAssistance;
+  scales: AssessmentReportScale[];
+  overallStat: AssessmentReportSourceStat;
+  cautions: AssessmentReportCaution[];
+  generatedAt: string;
+}
+
 // CICARE 阶段
 export type CicareStage =
   | 'connect'

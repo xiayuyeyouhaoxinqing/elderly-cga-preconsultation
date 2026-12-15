@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   mapCreateTaskRequest,
+  mapAssessmentReport,
   mapMessageRating,
   mapExtractedField,
   mapPatientPortal,
@@ -257,5 +258,131 @@ describe('API mappers', () => {
     });
     expect(questionnaire.answerValues.fall_history).toBe(false);
     expect(questionnaire.answers[0].displayValue).toBe('否');
+  });
+
+  it('映射门诊评估报告来源统计与代答占比', () => {
+    const report = mapAssessmentReport({
+      task_id: 30,
+      task_no: 'T30',
+      report_title: '门诊综合评估报告',
+      status: 'submitted',
+      collection_mode: 'traditional_form',
+      patient: {
+        patient_name: '合成患者',
+        sex: '女',
+        age: 78,
+        department_name: '老年医学科',
+        bed_no: '12',
+        inpatient_no: 'ZY0001',
+        encounter_no: 'E20',
+      },
+      submitted_at: '2026-12-15T02:10:00Z',
+      submitter_type: 'patient_assisted',
+      assistance: {
+        status: 'active',
+        helper_name: '合成家属',
+        helper_relation: '子女',
+        scope: ['sleep'],
+        scope_labels: ['B.13 阿森斯失眠量表'],
+        authorized_at: '2026-12-15T01:00:00Z',
+        revoked_at: null,
+      },
+      scales: [
+        {
+          scale_id: 1,
+          scale_name: '入院评估单',
+          total_score: 3,
+          risk_level: '低风险',
+          result_summary: '可自理',
+          answered_count: 2,
+          total_count: 3,
+          source_stat: {
+            self_count: 1,
+            assistance_count: 1,
+            nurse_count: 0,
+            ai_count: 0,
+            other_count: 0,
+            unanswered_count: 1,
+            assistance_ratio: 0.5,
+          },
+          sections: [
+            {
+              section_name: '护理评估',
+              items: [
+                {
+                  question_code: 'sleep',
+                  question_text: '睡眠',
+                  display_value: '难入睡',
+                  unit: null,
+                  value_source: 'assistance_input',
+                  value_source_label: '协助人代答',
+                  assist_allowed: true,
+                  abnormal_flag: false,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      overall_stat: {
+        self_count: 1,
+        assistance_count: 1,
+        nurse_count: 0,
+        ai_count: 0,
+        other_count: 0,
+        unanswered_count: 1,
+        assistance_ratio: 0.5,
+      },
+      cautions: [
+        {
+          scale_name: '入院评估单',
+          question_text: '意识状态',
+          reason: '该题需本人现场作答或由医务人员测量',
+          answered: true,
+          display_value: '清楚',
+        },
+      ],
+      generated_at: '2026-12-15T02:20:00Z',
+    });
+
+    expect(report.taskId).toBe('30');
+    expect(report.patient).toMatchObject({ patientName: '合成患者', age: 78 });
+    expect(report.assistance.scopeLabels).toEqual(['B.13 阿森斯失眠量表']);
+    expect(report.overallStat.assistanceRatio).toBe(0.5);
+    expect(report.scales[0].sourceStat.assistanceRatio).toBe(0.5);
+    expect(report.scales[0].sections[0].items[0]).toMatchObject({
+      questionCode: 'sleep',
+      displayValue: '难入睡',
+      valueSourceLabel: '协助人代答',
+    });
+    expect(report.cautions[0].reason).toBe('该题需本人现场作答或由医务人员测量');
+  });
+
+  it('报告缺省占比时映射为空值而不是 0', () => {
+    const report = mapAssessmentReport({
+      task_id: 31,
+      task_no: 'T31',
+      report_title: '门诊综合评估报告',
+      status: 'not_started',
+      collection_mode: 'traditional_form',
+      patient: {},
+      assistance: { status: 'none', scope: [], scope_labels: [] },
+      scales: [],
+      overall_stat: {
+        self_count: 0,
+        assistance_count: 0,
+        nurse_count: 0,
+        ai_count: 0,
+        other_count: 0,
+        unanswered_count: 2,
+        assistance_ratio: null,
+      },
+      cautions: [],
+      generated_at: '2026-12-15T02:20:00Z',
+    });
+
+    expect(report.overallStat.assistanceRatio).toBeUndefined();
+    expect(report.assistance.status).toBe('none');
+    expect(report.patient.patientName).toBeUndefined();
   });
 });

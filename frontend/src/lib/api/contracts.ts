@@ -469,6 +469,93 @@ export interface QuestionnaireDto {
   assistance?: QuestionnaireAssistanceDto | null;
 }
 
+export interface AssessmentReportPatientDto {
+  patient_name?: string | null;
+  sex?: string | null;
+  age?: number | null;
+  department_name?: string | null;
+  bed_no?: string | null;
+  inpatient_no?: string | null;
+  encounter_no?: string | null;
+}
+
+export interface AssessmentReportAssistanceDto {
+  status: 'none' | 'active' | 'revoked';
+  helper_name?: string | null;
+  helper_relation?: string | null;
+  scope: string[];
+  scope_labels: string[];
+  authorized_at?: string | null;
+  revoked_at?: string | null;
+}
+
+export interface AssessmentReportSourceStatDto {
+  self_count: number;
+  assistance_count: number;
+  nurse_count: number;
+  ai_count: number;
+  other_count: number;
+  unanswered_count: number;
+  assistance_ratio?: number | null;
+}
+
+export interface AssessmentReportItemDto {
+  question_code: string;
+  question_text: string;
+  display_value?: string | null;
+  unit?: string | null;
+  value_source?: string | null;
+  value_source_label: string;
+  assist_allowed: boolean;
+  abnormal_flag: boolean;
+}
+
+export interface AssessmentReportSectionDto {
+  section_name?: string | null;
+  items: AssessmentReportItemDto[];
+}
+
+export interface AssessmentReportScaleDto {
+  scale_id: ApiId;
+  scale_name: string;
+  total_score?: number | null;
+  risk_level?: string | null;
+  result_summary?: string | null;
+  answered_count: number;
+  total_count: number;
+  source_stat: AssessmentReportSourceStatDto;
+  sections: AssessmentReportSectionDto[];
+}
+
+export interface AssessmentReportCautionDto {
+  scale_name: string;
+  question_text: string;
+  reason: string;
+  answered: boolean;
+  display_value?: string | null;
+}
+
+export interface AssessmentReportDto {
+  task_id: ApiId;
+  task_no: string;
+  report_title: string;
+  status:
+    | 'not_started'
+    | 'in_progress'
+    | 'submitted'
+    | 'returned'
+    | 'confirmed';
+  collection_mode: string;
+  patient: AssessmentReportPatientDto;
+  submitted_at?: string | null;
+  submitter_type?: string | null;
+  assistance: AssessmentReportAssistanceDto;
+  scales: AssessmentReportScaleDto[];
+  overall_stat: AssessmentReportSourceStatDto;
+  cautions: AssessmentReportCautionDto[];
+  generated_at: string;
+}
+
 export interface SendDialogMessageRequest {
   session_id: string;
   task_id: string;
