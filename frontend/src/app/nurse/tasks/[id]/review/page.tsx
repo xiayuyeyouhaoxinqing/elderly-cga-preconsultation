@@ -195,6 +195,14 @@ export default function NurseReviewPage() {
               <Badge variant="warning" size="sm">含协助人代答</Badge>
             )}
             <Badge variant={differences.length ? 'warning' : 'success'}>{differences.length}项差异</Badge>
+            {task.collectionMode === 'traditional_form' && (
+              <Link
+                href={`/nurse/tasks/${taskId}/report`}
+                className="inline-flex items-center gap-1 text-sm text-primary"
+              >
+                打印评估报告
+              </Link>
+            )}
           </div>
         </div>
       </div>

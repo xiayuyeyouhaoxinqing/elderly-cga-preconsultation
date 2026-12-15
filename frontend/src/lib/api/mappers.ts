@@ -1,5 +1,7 @@
 import type {
   ApiId,
+  AssessmentReportDto,
+  AssessmentReportSourceStatDto,
   BackendTaskDto,
   AssessmentScaleDto,
   CreateTaskRequest,
@@ -15,6 +17,8 @@ import type {
   StaffLoginResponse,
 } from '@/lib/api/contracts';
 import type {
+  AssessmentReport,
+  AssessmentReportSourceStat,
   AssessmentScale,
   AssessmentQuestion,
   AssessmentOption,
@@ -320,6 +324,83 @@ export function mapQuestionnaireDto(dto: QuestionnaireDto): QuestionnaireSnapsho
           scope: dto.assistance.scope ?? [],
         }
       : undefined,
+  };
+}
+
+function mapReportStat(stat: AssessmentReportSourceStatDto): AssessmentReportSourceStat {
+  return {
+    selfCount: stat.self_count ?? 0,
+    assistanceCount: stat.assistance_count ?? 0,
+    nurseCount: stat.nurse_count ?? 0,
+    aiCount: stat.ai_count ?? 0,
+    otherCount: stat.other_count ?? 0,
+    unansweredCount: stat.unanswered_count ?? 0,
+    assistanceRatio:
+      stat.assistance_ratio === null || stat.assistance_ratio === undefined
+        ? undefined
+        : stat.assistance_ratio,
+  };
+}
+
+export function mapAssessmentReport(dto: AssessmentReportDto): AssessmentReport {
+  return {
+    taskId: id(dto.task_id),
+    taskNo: dto.task_no,
+    reportTitle: dto.report_title,
+    status: dto.status,
+    collectionMode: dto.collection_mode,
+    patient: {
+      patientName: dto.patient.patient_name ?? undefined,
+      sex: dto.patient.sex ?? undefined,
+      age: dto.patient.age ?? undefined,
+      departmentName: dto.patient.department_name ?? undefined,
+      bedNo: dto.patient.bed_no ?? undefined,
+      inpatientNo: dto.patient.inpatient_no ?? undefined,
+      encounterNo: dto.patient.encounter_no ?? undefined,
+    },
+    submittedAt: dto.submitted_at ?? undefined,
+    submitterType: dto.submitter_type ?? undefined,
+    assistance: {
+      status: dto.assistance.status,
+      helperName: dto.assistance.helper_name ?? undefined,
+      helperRelation: dto.assistance.helper_relation ?? undefined,
+      scope: dto.assistance.scope ?? [],
+      scopeLabels: dto.assistance.scope_labels ?? [],
+      authorizedAt: dto.assistance.authorized_at ?? undefined,
+      revokedAt: dto.assistance.revoked_at ?? undefined,
+    },
+    scales: dto.scales.map((scale) => ({
+      scaleId: id(scale.scale_id),
+      scaleName: scale.scale_name,
+      totalScore: scale.total_score ?? undefined,
+      riskLevel: scale.risk_level ?? undefined,
+      resultSummary: scale.result_summary ?? undefined,
+      answeredCount: scale.answered_count ?? 0,
+      totalCount: scale.total_count ?? 0,
+      sourceStat: mapReportStat(scale.source_stat),
+      sections: scale.sections.map((section) => ({
+        sectionName: section.section_name ?? undefined,
+        items: section.items.map((item) => ({
+          questionCode: item.question_code,
+          questionText: item.question_text,
+          displayValue: item.display_value ?? undefined,
+          unit: item.unit ?? undefined,
+          valueSource: item.value_source ?? undefined,
+          valueSourceLabel: item.value_source_label,
+          assistAllowed: item.assist_allowed,
+          abnormalFlag: item.abnormal_flag,
+        })),
+      })),
+    })),
+    overallStat: mapReportStat(dto.overall_stat),
+    cautions: dto.cautions.map((caution) => ({
+      scaleName: caution.scale_name,
+      questionText: caution.question_text,
+      reason: caution.reason,
+      answered: caution.answered,
+      displayValue: caution.display_value ?? undefined,
+    })),
+    generatedAt: dto.generated_at,
   };
 }
 

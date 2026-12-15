@@ -19,6 +19,7 @@ from app.models.base import get_db
 from app.models.patient_task import Patient, PatientEncounter
 from app.models.staff_account import StaffAccount
 from app.schemas.assessment_consent import AssessmentConsentDecision, AssessmentConsentDto
+from app.schemas.assessment_report import AssessmentReportDto
 from app.schemas.assessment_review import AssessmentReviewRequest
 from app.schemas.assistance_authorization import (
     AssistanceAuthorizationDto,
@@ -44,6 +45,7 @@ from app.schemas.response import ApiResponse, ok
 from app.schemas.task import BackendTaskDto, CreateTaskRequest, CreateTaskResponse
 from app.services import (
     assessment_consent_service,
+    assessment_report_service,
     assistance_authorization_service,
     preconsultation_service,
     questionnaire_service,
@@ -310,6 +312,22 @@ def submit_questionnaire(
             encounter_id=encounter.id,
             encounter_status=encounter.encounter_status,
         )
+    )
+
+
+@router.get(
+    "/{task_ref}/assessment-report",
+    response_model=ApiResponse[AssessmentReportDto],
+    summary="生成门诊评估报告",
+)
+def get_assessment_report(
+    task_ref: str,
+    db: DbSession,
+    staff: Annotated[StaffAccount, Depends(require_staff)],
+) -> dict:
+    """汇总问卷答案、逐题来源与不可代答项，供护士打印归档。"""
+    return ok(
+        assessment_report_service.build_report(db, task_ref, staff_id=staff.id)
     )
 
 

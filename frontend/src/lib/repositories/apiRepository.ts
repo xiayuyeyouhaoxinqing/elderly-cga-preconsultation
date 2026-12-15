@@ -1,5 +1,6 @@
 import type {
   AssessmentConsentDto,
+  AssessmentReportDto,
   AssessmentScaleDto,
   ScalePreviewDto,
   AssistanceAuthorizationDto,
@@ -32,6 +33,7 @@ import { useTaskStore } from '@/lib/stores/useTaskStore';
 import {
   mapCreateTaskRequest,
   mapAssessmentScale,
+  mapAssessmentReport,
   mapDialogHistory,
   mapExtractedField,
   mapInHospitalPatient,
@@ -1127,6 +1129,14 @@ export class ApiCareRepository implements CareRepository {
       { signal }
     );
     return mapQuestionnaireDto(response);
+  }
+
+  async getAssessmentReport(taskId: string, signal?: AbortSignal) {
+    const response = await apiRequest<AssessmentReportDto>(
+      `/api/tasks/${encodeURIComponent(taskId)}/assessment-report`,
+      { signal }
+    );
+    return mapAssessmentReport(response);
   }
 
   async pauseDialogue(sessionId: string, signal?: AbortSignal) {

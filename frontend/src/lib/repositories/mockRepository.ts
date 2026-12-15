@@ -10,6 +10,7 @@ import {
 import { getVisibleQuestions, getScalePreviewQuestions } from '@/lib/mock/assessment';
 import type { ScalePreview } from '@/lib/types/scalePreview';
 import type {
+  AssessmentReport,
   AssessmentScaleConfigDetail,
   AssessmentScaleConfigSummary,
   AssistanceAuthorization,
@@ -1253,6 +1254,64 @@ export class MockCareRepository implements CareRepository {
       answers: [],
       answerValues: {},
       scores: [],
+    };
+  }
+
+  async getAssessmentReport(
+    taskId: string,
+    signal?: AbortSignal
+  ): Promise<AssessmentReport> {
+    await wait(signal);
+    const task = mockTasks.find((item) => item.id === taskId);
+    const snapshot = await this.getQuestionnaire(taskId, signal);
+    const items = snapshot.questions.map((question) => ({
+      questionCode: question.questionCode,
+      questionText: question.questionText,
+      displayValue: undefined,
+      unit: question.unit,
+      valueSource: undefined,
+      valueSourceLabel: '未标注来源',
+      assistAllowed: question.assistAllowed ?? false,
+      abnormalFlag: false,
+    }));
+    const stat = {
+      selfCount: 0,
+      assistanceCount: 0,
+      nurseCount: 0,
+      aiCount: 0,
+      otherCount: 0,
+      unansweredCount: items.length,
+      assistanceRatio: undefined,
+    };
+    return {
+      taskId,
+      taskNo: snapshot.taskNo,
+      reportTitle: '门诊综合评估报告',
+      status: snapshot.status,
+      collectionMode: task?.collectionMode ?? 'traditional_form',
+      patient: {
+        patientName: task?.patientName,
+        sex: task?.sex,
+        age: task?.age,
+        departmentName: task?.department,
+        bedNo: task?.bedNo,
+        inpatientNo: task?.inpatientNo,
+        encounterNo: task?.encounterNo,
+      },
+      assistance: { status: 'none', scope: [], scopeLabels: [] },
+      scales: [
+        {
+          scaleId: 'mock-scale',
+          scaleName: '演示量表',
+          answeredCount: 0,
+          totalCount: items.length,
+          sourceStat: stat,
+          sections: [{ sectionName: '演示小节', items }],
+        },
+      ],
+      overallStat: stat,
+      cautions: [],
+      generatedAt: new Date().toISOString(),
     };
   }
 

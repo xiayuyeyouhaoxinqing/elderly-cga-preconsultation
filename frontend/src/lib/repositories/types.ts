@@ -5,6 +5,7 @@ import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/pre
 import type { ScalePreview } from '@/lib/types/scalePreview';
 import type {
   AssessmentScale,
+  AssessmentReport,
   AssessmentConsent,
   AssistanceAuthorization,
   AssistanceAuthorizationInput,
@@ -384,6 +385,10 @@ export interface CareRepository {
     taskId: string,
     signal?: AbortSignal
   ): Promise<QuestionnaireSnapshot>;
+  getAssessmentReport(
+    taskId: string,
+    signal?: AbortSignal
+  ): Promise<AssessmentReport>;
   getAssessmentConsent(taskId: string, signal?: AbortSignal): Promise<AssessmentConsent>;
   decideAssessmentConsent(
     taskId: string, consent: AssessmentConsent, decision: 'agree' | 'decline'

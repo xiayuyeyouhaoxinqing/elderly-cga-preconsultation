@@ -284,6 +284,22 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 `submitter_type` 以及 `assistance`（`status`/`helper_name`/`scope`）用于页面展示来源，
 `questions[].assist_allowed` 表示该题在当前授权下能否代答，前端据此置灰。
 
+#### 门诊评估报告
+
+**接口**: `GET /api/tasks/{task_ref}/assessment-report`
+
+**身份**: 责任护士（非本人任务 403）。
+
+返回一份只读报告快照：抬头（患者与科室床号取自评估实例快照）、协助授权摘要
+（`scope` 与中文 `scope_labels`）、分表逐题结果（`value_source_label` 直接给出
+“本人作答 / 协助人代答 / 护士确认 / AI 抽取”）、来源统计与代答占比，以及
+“不可代答项”核对清单。
+
+代答占比 = 协助人代答 ÷（本人作答 + 协助人代答），分母只统计患者端来源；分母为 0
+时 `assistance_ratio` 为 `null`，打印页显示“—”。`collection_mode` 不是
+`traditional_form` 的任务返回 409，因为代答只存在于传统问卷模式。该接口不写库，
+可在门诊中途预览（未提交时为 0 统计）。
+
 ---
 
 ### 1.4 取消任务
