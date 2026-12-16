@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.api import scales
-from app.api.dependencies import require_staff
+from app.api.dependencies import require_scale_reader
 from app.errors.handlers import register_exception_handlers
 from app.models.assessment_template import (
     AssessmentOption, AssessmentQuestion, AssessmentScale, AssessmentScaleVersion, AssessmentSection,
@@ -91,7 +91,7 @@ def test_preview_pins_current_version_hides_inactive_content_and_requires_staff(
     register_exception_handlers(app)
     app.include_router(scales.router)
     app.dependency_overrides[get_db] = session
-    app.dependency_overrides[require_staff] = lambda: SimpleNamespace(id=1)
+    app.dependency_overrides[require_scale_reader] = lambda: SimpleNamespace(id=1)
     path = "/api/scales/1/preview"
     with TestClient(app) as client:
         response = client.get(path, params={"version_code": "current"})
@@ -124,6 +124,6 @@ def test_preview_pins_current_version_hides_inactive_content_and_requires_staff(
         def deny():
             raise HTTPException(status_code=401)
 
-        app.dependency_overrides[require_staff] = deny
+        app.dependency_overrides[require_scale_reader] = deny
         assert client.get(path, params={"version_code": "current"}).status_code == 401
     engine.dispose()

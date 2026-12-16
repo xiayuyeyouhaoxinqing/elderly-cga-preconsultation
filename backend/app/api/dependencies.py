@@ -16,6 +16,7 @@ from app.models.base import get_db
 from app.models.patient_task import Patient, PatientEncounter
 from app.models.staff_account import StaffAccount
 from app.services import patient_service, staff_service
+from app.services.staff_permissions import require_permission
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -25,7 +26,27 @@ def require_staff(
     db: DbSession,
 ) -> StaffAccount:
     """要求当前请求具备有效医护会话。"""
-    return staff_service.get_staff_context(db, request)
+    staff = staff_service.get_staff_context(db, request)
+    require_permission(staff, 'care:access')
+    return staff
+
+
+def require_scale_reader(request: Request, db: DbSession) -> StaffAccount:
+    staff = staff_service.get_staff_context(db, request)
+    require_permission(staff, 'scales:read')
+    return staff
+
+
+def require_config_reader(request: Request, db: DbSession) -> StaffAccount:
+    staff = staff_service.get_staff_context(db, request)
+    require_permission(staff, 'config:read')
+    return staff
+
+
+def require_config_writer(request: Request, db: DbSession) -> StaffAccount:
+    staff = staff_service.get_staff_context(db, request)
+    require_permission(staff, 'config:write')
+    return staff
 
 
 def require_patient(
@@ -75,7 +96,7 @@ def _staff_or_patient(
     )
     if staff_cookie:
         try:
-            return staff_service.get_staff_context(db, request)
+            return require_staff(request, db)
         except AppError as exc:
             if exc.code != ErrorCode.ERR_STAFF_002:
                 raise

@@ -32,6 +32,7 @@ from app.models.education import (
     EducationUnit,
 )
 from app.models.interaction import InteractionRule
+from app.models.assessment_execution import AssessmentInstance
 from app.schemas.system_config import (
     AssessmentActionConfigDto,
     AssessmentOptionConfigDto,
@@ -617,6 +618,16 @@ def _require_same_ids(
         )
 
 
+def _assert_scale_editable(db: Session, version: AssessmentScaleVersion, target_status: str) -> None:
+    if version.publish_status not in {'草稿', 'draft'} or target_status not in {'草稿', 'draft'}:
+        raise AppError(ErrorCode.ERR_COMMON_003, '仅草稿可编辑，审核和发布须通过独立流程', 409)
+    used = db.scalar(select(func.count(AssessmentInstance.id)).where(
+        AssessmentInstance.scale_version_id == version.id,
+    ))
+    if used:
+        raise AppError(ErrorCode.ERR_COMMON_003, '该版本已被任务使用，不能覆盖历史配置', 409)
+
+
 def update_scale_config(
     db: Session,
     scale_id: int,
@@ -625,7 +636,9 @@ def update_scale_config(
     operator: str,
 ) -> AssessmentScaleConfigDetailDto:
     """直接更新量表当前版本及其已有子配置。"""
+    db.execute(select(AssessmentScale.id).where(AssessmentScale.id == scale_id).with_for_update())
     scale, version = _current_scale_version(db, scale_id)
+    _assert_scale_editable(db, version, request.publish_status)
     if request.id != scale.id or request.version_id != version.id:
         raise AppError(ErrorCode.ERR_COMMON_001, "量表或版本编号不匹配")
     if (

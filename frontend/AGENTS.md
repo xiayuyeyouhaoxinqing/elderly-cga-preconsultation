@@ -33,6 +33,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 后端联调适配架构
 
+- 职工DTO保留staffRole与permissions，导航/配置编辑状态由`staffPermissions.ts`派生。
+  API缺失能力时拒绝显示受限入口；演示账号的角色映射仅用于Mock导航。配置管理员不加载任务、不订阅患者提醒。
+
 - 量表预览页的页内检索由 `src/lib/scalePreviewSearch.ts` 在已加载快照内执行。
   匹配题干与选项标签，保留原分组和条目编号，不修改快照，不跨版本复用检索词。
 

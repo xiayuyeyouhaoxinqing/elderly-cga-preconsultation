@@ -28,7 +28,7 @@ class StaffAccount(BusinessBaseMixin, Base):
         String(32),
         nullable=False,
         default="nurse",
-        comment="角色编码：nurse/doctor",
+        comment="角色编码：nurse/assessor/doctor/config_admin",
     )
     department_name: Mapped[str | None] = mapped_column(
         String(128),

@@ -16,6 +16,8 @@ export interface User {
   department?: string;
   avatar?: string;
   username?: string;
+  staffRole?: string;
+  permissions?: string[];
 }
 
 // 患者信息

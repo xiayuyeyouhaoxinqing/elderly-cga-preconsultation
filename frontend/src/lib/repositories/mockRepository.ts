@@ -237,6 +237,8 @@ const MOCK_STAFF_USERS: Record<
   string,
   { password: string; user: User }
 > = {
+  C001: { password: 'demo-config-only', user: { id: 'C001', username: 'C001', role: 'nurse', staffRole: 'config_admin', name: '演示配置员' } },
+  D001: { password: 'demo-doctor-only', user: { id: 'D001', username: 'D001', role: 'nurse', staffRole: 'doctor', name: '演示医生' } },
   N001: {
     password: '123456',
     user: {
