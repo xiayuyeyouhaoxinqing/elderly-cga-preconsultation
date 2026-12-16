@@ -139,6 +139,7 @@ export interface StaffDto {
   staff_no: string;
   staff_name: string;
   role_code: string;
+  permissions?: string[];
   department_name?: string;
 }
 

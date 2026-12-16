@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { canVisitStaffPath, hasStaffPermission } from '@/lib/staffPermissions';
 import { useUserStore } from '@/lib/stores/useUserStore';
 import { careRepository } from '@/lib/repositories';
 import { abortRequest, isRequestCancelled } from '@/lib/api/httpClient';
@@ -51,6 +52,9 @@ export default function NurseLayout({
   const pathname = usePathname();
   const router = useRouter();
   const { user, login, logout, isAuthenticated } = useUserStore();
+  const canCare = hasStaffPermission(user, 'care:access');
+  const allowed = canVisitStaffPath(user, pathname);
+  const visibleNavigation = navigation.filter((item) => canVisitStaffPath(user, item.href));
   const [sessionChecked, setSessionChecked] = useState(
     runtimeConfig.dataMode !== 'api'
   );
@@ -66,7 +70,7 @@ export default function NurseLayout({
   const setTasks = useTaskStore((state) => state.setTasks);
   const [dismissedRequests, setDismissedRequests] = useState<string[]>([]);
   const [resolvingRequests, setResolvingRequests] = useState<string[]>([]);
-  const activeRequests = Object.values(nurseRequests)
+  const activeRequests = Object.values(canCare ? nurseRequests : {})
     .filter(
       (request) =>
         request.status === 'requested' &&
@@ -79,7 +83,7 @@ export default function NurseLayout({
     );
   const { status: nurseAlertStatus } = useRealtimeStream({
     path: createNurseAlertsSsePath(),
-    enabled: hydrated && sessionChecked && isAuthenticated,
+    enabled: hydrated && sessionChecked && isAuthenticated && canCare,
   });
 
   useEffect(() => {
@@ -89,6 +93,7 @@ export default function NurseLayout({
       .getCurrentStaff(controller.signal)
       .then(async (currentUser) => {
         login(currentUser);
+        if (!hasStaffPermission(currentUser, 'care:access')) { setTasks([]); return; }
         try {
           const latestTasks = await careRepository.listMyTasks(
             controller.signal
@@ -112,8 +117,10 @@ export default function NurseLayout({
   useEffect(() => {
     if (hydrated && sessionChecked && !isAuthenticated) {
       router.replace('/nurse/login');
+    } else if (hydrated && sessionChecked && !allowed) {
+      router.replace('/nurse/scales');
     }
-  }, [hydrated, isAuthenticated, router, sessionChecked]);
+  }, [allowed, hydrated, isAuthenticated, router, sessionChecked]);
 
   const handleLogout = () => {
     void careRepository.logoutStaff().catch(() => undefined);
@@ -143,7 +150,7 @@ export default function NurseLayout({
     }
   };
 
-  if (!hydrated || !sessionChecked || !isAuthenticated) {
+  if (!hydrated || !sessionChecked || !isAuthenticated || !allowed) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <p className="text-sm text-foreground-muted">正在验证医护身份...</p>
@@ -164,7 +171,7 @@ export default function NurseLayout({
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <div className="flex items-center space-x-8">
-              <Link href="/nurse/dashboard" className="flex items-center space-x-2">
+              <Link href={canCare ? "/nurse/dashboard" : "/nurse/scales"} className="flex items-center space-x-2">
                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                   <span className="text-white font-bold">医</span>
                 </div>
@@ -173,7 +180,7 @@ export default function NurseLayout({
 
               {/* 导航菜单 */}
               <div className="hidden xl:flex space-x-1">
-                {navigation.map((item) => {
+                {visibleNavigation.map((item) => {
                   const isActive = pathname.startsWith(item.href);
                   return (
                     <Link
@@ -214,7 +221,7 @@ export default function NurseLayout({
 
       <div className="scrollbar-soft xl:hidden overflow-x-auto border-b border-border bg-surface">
         <div className="flex min-w-max px-3 py-2 gap-1">
-          {navigation.map((item) => {
+          {visibleNavigation.map((item) => {
             const isActive = pathname.startsWith(item.href);
             return (
               <Link

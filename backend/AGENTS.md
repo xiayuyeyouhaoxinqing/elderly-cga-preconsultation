@@ -79,6 +79,10 @@ This file provides guidance to AI coding agents (Claude Code, Codex, and others)
 
 ## 项目架构
 
+职工角色能力由 `app/services/staff_permissions.py` 维护。`require_staff` 要求临床评估权限，
+配置接口分别使用只读/维护依赖，量表列表与预览使用量表读取依赖。配置管理员不能读取患者任务。
+Cookie不缓存角色，每次按数据库当前账号复核；未知角色不得创建会话或访问职工功能。
+
 已发布量表只读预览入口为 `GET /api/scales/{scale_id}/preview?version_code=...`。
 必须与列表采用相同生效时间窗与当前版本选择口径，并要求职工会话。
 版本失效返回404，禁止静默切换到新版本或返回配置草稿。

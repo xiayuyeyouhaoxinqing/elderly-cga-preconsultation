@@ -578,6 +578,8 @@ export function mapStaffUser(response: StaffLoginResponse): User {
   return {
     id: id(response.staff.id),
     username: response.staff.staff_no,
+    staffRole: response.staff.role_code,
+    permissions: response.staff.permissions ?? [],
     role: response.staff.role_code === 'patient' ? 'patient' : 'nurse',
     name: response.staff.staff_name,
     department: response.staff.department_name,

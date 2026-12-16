@@ -19,6 +19,7 @@ class StaffDto(BaseModel):
     staff_no: str = Field(..., description="医护工号")
     staff_name: str = Field(..., description="医护姓名")
     role_code: str = Field(..., description="角色编码")
+    permissions: list[str] = Field(default_factory=list, description="当前角色具备的能力")
     department_name: str | None = Field(default=None, description="所属科室")
 
 

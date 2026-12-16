@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import require_staff
+from app.api.dependencies import require_config_reader, require_config_writer
 from app.models.base import get_db
 from app.models.staff_account import StaffAccount
 from app.schemas.response import ApiResponse, ok
@@ -28,7 +28,8 @@ from app.services import system_config_service
 
 router = APIRouter(prefix="/api/system-config", tags=["system-config"])
 DbSession = Annotated[Session, Depends(get_db)]
-CurrentStaff = Annotated[StaffAccount, Depends(require_staff)]
+CurrentStaff = Annotated[StaffAccount, Depends(require_config_reader)]
+ConfigWriter = Annotated[StaffAccount, Depends(require_config_writer)]
 
 
 @router.get(
@@ -50,7 +51,7 @@ def update_education_material(
     material_id: int,
     request: EducationMaterialUpdateRequest,
     db: DbSession,
-    staff: CurrentStaff,
+    staff: ConfigWriter,
 ) -> dict:
     """直接保存宣教材料并立即供新工具调用使用。"""
     return ok(
@@ -82,7 +83,7 @@ def update_interaction_rule(
     rule_id: int,
     request: InteractionRuleUpdateRequest,
     db: DbSession,
-    staff: CurrentStaff,
+    staff: ConfigWriter,
 ) -> dict:
     """直接保存拦截规则并刷新当前运行时缓存。"""
     return ok(
@@ -137,7 +138,7 @@ def update_scale_config(
     scale_id: int,
     request: AssessmentScaleConfigUpdateRequest,
     db: DbSession,
-    staff: CurrentStaff,
+    staff: ConfigWriter,
 ) -> dict:
     """直接更新量表及其已有配置项。"""
     return ok(
