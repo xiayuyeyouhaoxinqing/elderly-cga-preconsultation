@@ -10,6 +10,7 @@ import { isRequestCancelled } from '@/lib/api/httpClient';
 import { useUserStore } from '@/lib/stores/useUserStore';
 import { runtimeConfig } from '@/lib/runtime/config';
 import type { ScalePreview } from '@/lib/types/scalePreview';
+import { searchScalePreview } from '@/lib/scalePreviewSearch';
 
 const questionTypes: Record<string, string> = {
   single_choice: '单选', multiple_choice: '多选', text: '文字', number: '数值',
@@ -23,6 +24,9 @@ export default function ScalePreviewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [search, setSearch] = useState({ scope: '', value: '' });
+  const scope = JSON.stringify([scaleId, versionCode]);
+  const keyword = search.scope === scope ? search.value : '';
 
   useEffect(() => {
     if (user?.role !== 'nurse') return;
@@ -44,6 +48,7 @@ export default function ScalePreviewPage() {
   }, [user?.role, scaleId, versionCode, retry]);
 
   const questionCount = data?.sections.reduce((sum, section) => sum + section.questions.length, 0) ?? 0;
+  const results = searchScalePreview(data?.sections ?? [], keyword);
   return (
     <NurseLayout>
       <div className="cga-screen mx-auto max-w-5xl rounded-xl p-4 sm:p-6">
@@ -72,17 +77,33 @@ export default function ScalePreviewPage() {
                 <p className="mb-6 rounded-lg bg-primary-tint p-4 text-base leading-relaxed text-foreground">
                   {runtimeConfig.dataMode === 'mock' ? '当前为演示量表。' : '当前为已发布版本。'}本页仅供查看，条件条目的实际显示以评估流程为准。
                 </p>
+                {questionCount > 0 && <div role="search" aria-label="量表条目检索" className="mb-6 rounded-xl border border-border bg-surface p-4">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <label className="min-w-0 flex-1 basis-64 font-medium">
+                      <span className="mb-2 block">查找题目或选项</span>
+                      <input type="search" className="cga-field" maxLength={100} value={keyword}
+                        onChange={(event) => setSearch({ scope, value: event.target.value })}
+                        placeholder="输入文字即可筛选" aria-describedby="preview-search-count" />
+                    </label>
+                    <Button type="button" variant="outline" className="min-h-12" disabled={!keyword}
+                      onClick={() => setSearch({ scope, value: '' })}>清空检索</Button>
+                  </div>
+                  <p id="preview-search-count" role="status" aria-live="polite" className="mt-3 text-foreground-muted">
+                    {keyword.trim() ? `匹配 ${results.count} / ${questionCount} 项` : `显示全部 ${questionCount} 项`}，保留原分组与条目编号。
+                  </p>
+                </div>}
                 {questionCount === 0 ? <p className="rounded-xl border border-border bg-surface p-6">此版本暂无可预览题目，请联系量表管理员核对。</p>
-                  : <div className="space-y-6">{data.sections.map((section) => (
+                  : results.count === 0 ? <p className="rounded-xl border border-border bg-surface p-6">未找到匹配条目，请更换关键词或清空检索查看全部内容。</p>
+                  : <div className="space-y-6">{results.groups.map((section) => (
                     <section key={section.id ?? 'ungrouped'} className="overflow-hidden rounded-xl border border-border bg-surface">
                       <header className="border-b border-border bg-surface-secondary px-4 py-4 sm:px-6">
                         <h2 className="break-words text-xl font-semibold">{section.name}</h2>
                         {section.conditional && <p className="mt-2 leading-relaxed text-foreground-muted">条件分组，由评估流程决定是否显示。</p>}
                       </header>
-                      <ol className="divide-y divide-border">{section.questions.map((question, index) => (
-                        <li key={question.id} className="p-4 sm:px-6 sm:py-5">
+                      <ol className="divide-y divide-border">{section.questions.map((question) => (
+                        <li key={question.id} value={question.originalNumber} className="p-4 sm:px-6 sm:py-5">
                           <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground-muted">
-                            <span>第 {index + 1} 项</span>
+                            <span>第 {question.originalNumber} 项</span>
                             <span>{question.derived ? '系统计算项' : questionTypes[question.questionType] ?? '其他类型'}</span>
                             <span>{question.required ? '必填' : '选填'}</span>
                             {question.unit && <span>单位：{question.unit}</span>}

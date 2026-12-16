@@ -33,6 +33,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 后端联调适配架构
 
+- 量表预览页的页内检索由 `src/lib/scalePreviewSearch.ts` 在已加载快照内执行。
+  匹配题干与选项标签，保留原分组和条目编号，不修改快照，不跨版本复用检索词。
+
 - `/nurse/scales/[scaleId]/[versionCode]` 为量表只读预览页，经 `previewScale`
   Repository 加载所选生效版本。选项仅显示标签，API失败保留错误及重试入口，禁止用Mock补齐。
   演示预览使用独立提示，不把原型题目宣称为正式量表内容。
