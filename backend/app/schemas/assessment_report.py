@@ -73,6 +73,10 @@ class ReportScaleDto(BaseModel):
 
     scale_id: int
     scale_name: str
+    scale_version_id: int | None = None
+    version_code: str | None = None
+    version_source: str | None = None
+    version_hash: str | None = None
     total_score: float | None = None
     risk_level: str | None = None
     result_summary: str | None = None

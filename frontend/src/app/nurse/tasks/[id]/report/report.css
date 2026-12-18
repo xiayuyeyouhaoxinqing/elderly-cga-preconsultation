@@ -1,10 +1,12 @@
 .assessment-report {
   color: #111827;
+  overflow-wrap: anywhere;
 }
 
 .assessment-report table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 
 .assessment-report th,
@@ -33,7 +35,8 @@
     background: #fff !important;
   }
 
-  .assessment-report .report-no-print {
+  .assessment-report .report-no-print,
+  body:has(.assessment-report) [data-staff-print-hide] {
     display: none !important;
   }
 
@@ -48,6 +51,8 @@
   .assessment-report .report-card {
     box-shadow: none !important;
     border: 1px solid #d1d5db !important;
+    margin-top: 10px !important;
+    padding: 10px !important;
     break-inside: avoid;
     page-break-inside: avoid;
   }

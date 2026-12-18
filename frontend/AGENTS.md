@@ -39,6 +39,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `/nurse/config/scale-releases` 通过 Repository 上传JSON与流转版本。保留文件原文交给服务端校验，审核发送事件ID和内容哈希。
   自动刷新版本内容时保留用户正在填写的说明。Mock模式显示联调入口说明。
 
+- 报告版本页与医生审核页通过 `reportVersionRepository` 处理送审和签署。
+  签署版预览、Word和浏览器打印读取固定报告版本。导航及操作按钮不进入打印版。
+
 - 量表预览页的页内检索由 `src/lib/scalePreviewSearch.ts` 在已加载快照内执行。
   匹配题干与选项标签，保留原分组和条目编号，不修改快照，不跨版本复用检索词。
 

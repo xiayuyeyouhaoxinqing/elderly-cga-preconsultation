@@ -372,6 +372,8 @@ export function mapAssessmentReport(dto: AssessmentReportDto): AssessmentReport 
     scales: dto.scales.map((scale) => ({
       scaleId: id(scale.scale_id),
       scaleName: scale.scale_name,
+      versionCode: scale.version_code ?? undefined,
+      versionSource: scale.version_source ?? undefined,
       totalScore: scale.total_score ?? undefined,
       riskLevel: scale.risk_level ?? undefined,
       resultSummary: scale.result_summary ?? undefined,

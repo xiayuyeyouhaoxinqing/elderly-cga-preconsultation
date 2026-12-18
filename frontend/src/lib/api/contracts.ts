@@ -539,6 +539,10 @@ export interface AssessmentReportSectionDto {
 export interface AssessmentReportScaleDto {
   scale_id: ApiId;
   scale_name: string;
+  scale_version_id?: ApiId | null;
+  version_code?: string | null;
+  version_source?: string | null;
+  version_hash?: string | null;
   total_score?: number | null;
   risk_level?: string | null;
   result_summary?: string | null;

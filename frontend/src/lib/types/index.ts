@@ -415,6 +415,8 @@ export interface AssessmentReportSection {
 }
 
 export interface AssessmentReportScale {
+  versionCode?: string;
+  versionSource?: string;
   scaleId: string;
   scaleName: string;
   totalScore?: number;
