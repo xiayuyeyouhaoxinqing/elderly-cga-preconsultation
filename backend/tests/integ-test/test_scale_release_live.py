@@ -1,7 +1,9 @@
 """真实PostgreSQL/Redis的上传、审核、并发与不可覆写验证。"""
+import json
 import os
 from datetime import UTC, datetime
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -13,6 +15,7 @@ from app.main import create_app
 from app.models import (AssessmentScale, AssessmentScaleVersion, AssessmentScaleReleaseEvent,
                         AssessmentQuestion, StaffAccount, Patient, PatientEncounter, CareTask, AssessmentInstance)
 from app.models import base
+from app.services.patient_service import create_patient_session
 from app.utils.password import hash_password
 
 pytestmark = pytest.mark.skipif(os.getenv('TEST_WEEK2_LIVE_SERVICES') != '1', reason='需显式开启隔离服务')
@@ -160,3 +163,57 @@ def test_live_concurrent_upload_and_publication(release_context):
     with base.SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(AssessmentScaleReleaseEvent).where(
             AssessmentScaleReleaseEvent.scale_version_id==pending['id'], AssessmentScaleReleaseEvent.action=='publish')) == 1
+
+
+@pytest.mark.parametrize(("filename", "selected", "total", "interpretation"), [
+    ("b01.json", [1, 2, 2, 1, 1, 1, 3, 4, 4, 3], 40, "重度依赖"),
+    ("b02.json", [1, 3, 2, 4, 3, 3, 1, 1], 6, "轻度依赖"),
+])
+def test_live_standard_draft_to_scored_questionnaire(
+    release_context, monkeypatch, filename, selected, total, interpretation,
+):
+    from app.celery_app.tasks import nursing_plan_worker
+
+    # 只隔离与计分无关的护理计划后台派发。
+    monkeypatch.setattr(nursing_plan_worker, 'delay', lambda *_: None)
+    client, prefix, _, headers = release_context
+    filename = Path(__file__).resolve().parents[3] / 'frontend/public/scale-templates/wst888' / filename
+    payload = json.loads(filename.read_text(encoding='utf-8'))
+    payload['scale_code'] = prefix
+    draft = client.post('/api/scale-releases', json=payload, headers=headers['C']).json()['data']
+    version_path = f"/api/scale-releases/{draft['id']}"
+    pending = client.post(version_path+'/submit', json=command(draft), headers=headers['C']).json()['data']
+    published = client.post(version_path+'/publish', json=command(pending, clinical_source_confirmed=True), headers=headers['D'])
+    assert published.status_code == 200, published.text
+
+    with base.SessionLocal() as db:
+        patient = Patient(patient_no=prefix, patient_name='合成标准计分验证')
+        db.add(patient)
+        db.flush()
+        encounter = PatientEncounter(encounter_no=prefix, patient_id=patient.id,
+                                     admission_time=datetime.now(UTC), encounter_status='在院')
+        db.add(encounter)
+        db.flush()
+        patient_id, encounter_id = patient.id, encounter.id
+        db.commit()
+    task = client.post('/api/tasks', headers=headers['N'], json={
+        'patient_id': patient_id, 'encounter_id': encounter_id, 'scale_ids': [draft['scale_id']],
+        'collection_mode': 'traditional_form',
+    })
+    assert task.status_code == 200, task.text
+    task_id = str(task.json()['data']['task_id'])
+    token = create_patient_session(patient_id=patient_id, encounter_id=encounter_id)
+    cookie = {'Cookie': f'{get_app_config().security.patient_session_cookie}={token}'}
+    path = f'/api/tasks/{task_id}/questionnaire'
+    try:
+        questions = client.get(path, headers=cookie).json()['data']['questions']
+        assert len(questions) == len(selected)
+        answers = {str(q['id']): f'option_{selection}' for q, selection in zip(questions, selected)}
+        response = client.post(path+'/submit', headers=cookie, json={'task_id':task_id, 'answers':answers})
+        assert response.status_code == 200, response.text
+        score = response.json()['data']['scores'][0]
+        assert (score['total_score'], score['result_summary']) == (total, interpretation)
+        persisted = client.get(path, headers=headers['N']).json()['data']['scores'][0]
+        assert persisted == score
+    finally:
+        client.post('/api/patients/logout', headers=cookie)

@@ -1,0 +1,137 @@
+{
+  "format": "cga.scale.v1",
+  "scale_code": "cga_b02",
+  "name": "工具性日常生活活动能力量表",
+  "scale_type": "生活活动能力",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.2，PDF物理页11（印刷页9）",
+  "sections": [
+    {
+      "code": "iadl",
+      "name": "工具性日常生活活动能力（按最近1个月评估）",
+      "questions": [
+        {
+          "code": "shopping",
+          "text": "上街购物",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "独立完成所有购物需求", "score": 1},
+            {"code": "option_2", "label": "独立购买日常生活用品", "score": 0},
+            {"code": "option_3", "label": "每次上街购物都需要人陪伴", "score": 0},
+            {"code": "option_4", "label": "完全不上街购物", "score": 0}
+          ]
+        },
+        {
+          "code": "transport",
+          "text": "使用交通工具",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "能够独立乘坐公共交通工具或独自驾车", "score": 1},
+            {"code": "option_2", "label": "能够独立乘坐出租车并安排自己的行车路线，但不能乘坐公交车", "score": 1},
+            {"code": "option_3", "label": "在他人帮助或陪伴下能乘坐公共交通工具", "score": 1},
+            {"code": "option_4", "label": "仅能在他人陪伴下乘坐出租车或汽车", "score": 0},
+            {"code": "option_5", "label": "不能外出", "score": 0}
+          ]
+        },
+        {
+          "code": "cooking",
+          "text": "食物烹调",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "能独立计划、烹煮和摆设一顿适当的饭菜", "score": 1},
+            {"code": "option_2", "label": "如果备好一切佐料，会做一顿适当的饭菜", "score": 0},
+            {"code": "option_3", "label": "会将已做好的饭菜加热", "score": 0},
+            {"code": "option_4", "label": "需要别人把饭菜煮好、摆好", "score": 0}
+          ]
+        },
+        {
+          "code": "housekeeping",
+          "text": "家务维持",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "能做较繁重的家务或需偶尔协助（如搬动沙发、擦地板、擦窗户）", "score": 1},
+            {"code": "option_2", "label": "能做比较简单的家务，如：洗碗、铺床、叠被", "score": 1},
+            {"code": "option_3", "label": "能做比较简单的家务，但不能达到可被接受的整洁程度", "score": 1},
+            {"code": "option_4", "label": "所有的家务都需要别人协助", "score": 1},
+            {"code": "option_5", "label": "完全不能做家务", "score": 0}
+          ]
+        },
+        {
+          "code": "laundry",
+          "text": "洗衣服",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "自己清洗所有衣物", "score": 1},
+            {"code": "option_2", "label": "只清洗小件衣物或部分衣物需协助", "score": 1},
+            {"code": "option_3", "label": "所有衣物必须由别人洗及晾晒", "score": 0}
+          ]
+        },
+        {
+          "code": "telephone",
+          "text": "使用电话",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "独立使用电话，含查电话簿、拨号等", "score": 1},
+            {"code": "option_2", "label": "仅可拨熟悉的电话号码", "score": 1},
+            {"code": "option_3", "label": "仅会接电话，不会拨电话", "score": 1},
+            {"code": "option_4", "label": "完全不会使用电话或不适用", "score": 0}
+          ]
+        },
+        {
+          "code": "medications",
+          "text": "服用药物",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "能自己负责在正确的时间用正确的药物", "score": 1},
+            {"code": "option_2", "label": "需要提醒或少许协助", "score": 0},
+            {"code": "option_3", "label": "如果药品事先按照时间和剂量摆好，可自行服用", "score": 0},
+            {"code": "option_4", "label": "不能自己服用药物", "score": 0}
+          ]
+        },
+        {
+          "code": "finance",
+          "text": "处理财务",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "可以独立处理财务", "score": 1},
+            {"code": "option_2", "label": "可以处理日常的购买，但需要别人协助与银行的往来或大宗买卖", "score": 0},
+            {"code": "option_3", "label": "不能处理财务", "score": 0}
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "severe",
+      "minimum": 0,
+      "maximum": 2,
+      "result": "严重依赖"
+    },
+    {
+      "code": "moderate",
+      "minimum": 3,
+      "maximum": 5,
+      "result": "中度依赖"
+    },
+    {
+      "code": "mild",
+      "minimum": 6,
+      "maximum": 7,
+      "result": "轻度依赖"
+    },
+    {
+      "code": "normal",
+      "minimum": 8,
+      "maximum": 8,
+      "result": "正常"
+    }
+  ]
+}

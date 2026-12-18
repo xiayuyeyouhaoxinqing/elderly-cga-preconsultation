@@ -1,0 +1,151 @@
+{
+  "format": "cga.scale.v1",
+  "scale_code": "cga_b01",
+  "name": "基本日常生活活动能力评估量表",
+  "scale_type": "生活活动能力",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.1，PDF物理页10（印刷页8）",
+  "sections": [
+    {
+      "code": "adl",
+      "name": "基本日常生活活动能力",
+      "questions": [
+        {
+          "code": "feeding",
+          "text": "进食：指用合适的餐具将食物由容器送到口中，包括筷子（勺子或叉子）取食物、对碗（碟）的把持、咀嚼、吞咽等过程",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "可独立进食", "score": 10},
+            {"code": "option_2", "label": "需部分帮助", "score": 5},
+            {"code": "option_3", "label": "需极大帮助或完全依赖他人，或留置胃管", "score": 0}
+          ]
+        },
+        {
+          "code": "bathing",
+          "text": "洗澡：包括进出浴室、穿脱衣裤、洗浴全身等",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "准备好洗澡水后，可自己独立完成洗澡过程", "score": 5},
+            {"code": "option_2", "label": "在洗澡过程需要他人帮助", "score": 0}
+          ]
+        },
+        {
+          "code": "grooming",
+          "text": "修饰：包括洗脸、刷牙、梳头、刮脸等",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "可自己独立完成", "score": 5},
+            {"code": "option_2", "label": "需他人帮助", "score": 0}
+          ]
+        },
+        {
+          "code": "dressing",
+          "text": "穿（脱）衣：包括穿（脱）衣服、系扣子、拉拉链、穿（脱）鞋袜、系鞋带等",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "可独立完成", "score": 10},
+            {"code": "option_2", "label": "需部分帮助", "score": 5},
+            {"code": "option_3", "label": "需极大帮助或完全依赖他人", "score": 0}
+          ]
+        },
+        {
+          "code": "bowel",
+          "text": "控制大便：指受意识控制，可自主排便",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "可控制大便", "score": 10},
+            {"code": "option_2", "label": "偶尔失控，或需要他人提示", "score": 5},
+            {"code": "option_3", "label": "完全失控", "score": 0}
+          ]
+        },
+        {
+          "code": "bladder",
+          "text": "控制小便：指受意识控制，可自主排尿",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "可控制小便", "score": 10},
+            {"code": "option_2", "label": "偶尔失控，或需要他人提示", "score": 5},
+            {"code": "option_3", "label": "完全失控，或留置导尿管", "score": 0}
+          ]
+        },
+        {
+          "code": "toilet",
+          "text": "如厕：包括去厕所、解开衣裤、擦净、整理衣裤、冲水等过程",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "可独立完成", "score": 10},
+            {"code": "option_2", "label": "需部分帮助", "score": 5},
+            {"code": "option_3", "label": "需极大帮助或完全依赖他人", "score": 0}
+          ]
+        },
+        {
+          "code": "transfer",
+          "text": "床椅转移：包括从下床到坐在床旁椅，以及从坐在床旁椅到上床转移的所有动作",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "可独立完成", "score": 15},
+            {"code": "option_2", "label": "需部分帮助", "score": 10},
+            {"code": "option_3", "label": "需极大帮助", "score": 5},
+            {"code": "option_4", "label": "完全依赖他人", "score": 0}
+          ]
+        },
+        {
+          "code": "walking",
+          "text": "平地行走：指从双脚站立位，在平地行走45 m的过程",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "可独立在平地上行走45 m", "score": 15},
+            {"code": "option_2", "label": "需部分帮助", "score": 10},
+            {"code": "option_3", "label": "需极大帮助", "score": 5},
+            {"code": "option_4", "label": "完全依赖他人", "score": 0}
+          ]
+        },
+        {
+          "code": "stairs",
+          "text": "上下楼梯：指从双脚站立位，连续上、下10～15个台阶的过程",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {"code": "option_1", "label": "可独立上下楼梯", "score": 10},
+            {"code": "option_2", "label": "需部分帮助", "score": 5},
+            {"code": "option_3", "label": "需极大帮助或完全依赖他人", "score": 0}
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "severe",
+      "minimum": 0,
+      "maximum": 40,
+      "result": "重度依赖"
+    },
+    {
+      "code": "moderate",
+      "minimum": 41,
+      "maximum": 60,
+      "result": "中度依赖"
+    },
+    {
+      "code": "mild",
+      "minimum": 61,
+      "maximum": 99,
+      "result": "轻度依赖"
+    },
+    {
+      "code": "independent",
+      "minimum": 100,
+      "maximum": 100,
+      "result": "无依赖"
+    }
+  ]
+}

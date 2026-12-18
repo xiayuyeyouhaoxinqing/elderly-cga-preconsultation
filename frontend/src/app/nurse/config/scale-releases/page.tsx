@@ -114,6 +114,11 @@ export default function ScaleReleasesPage() {
         <input id="scale-file" type="file" accept=".json,application/json" disabled={busy} onChange={upload}
           className="mt-2 w-full min-w-0 rounded-xl border border-border p-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary-tint file:px-3 file:py-2 file:text-primary disabled:opacity-50" />
         <p className="mt-2 text-xs text-foreground-muted">首版格式支持普通题目、选项加总与闭区间解释。现场测试、条件分支等特殊工具须按标准另行配置核对。</p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
+          <span className="font-medium">WS/T 888—2026 待审核草稿</span>
+          <a href="/scale-templates/wst888/b01.json" download="wst888-b01.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.1 基本日常活动</a>
+          <a href="/scale-templates/wst888/b02.json" download="wst888-b02.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.2 工具性日常活动</a>
+        </div>
       </section>}
       <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <section className="min-w-0 rounded-2xl border border-border bg-white p-4" aria-label="版本列表">
