@@ -55,6 +55,9 @@ class AssessmentScaleVersion(BusinessBaseMixin, Base):
     expire_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     scale_snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False)
     content_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    upload_staff_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey('staff_account.id', ondelete='RESTRICT'), nullable=True,
+    )
 
     __table_args__ = (
         UniqueConstraint("scale_id", "version_code", name="uq_scale_version_code"),

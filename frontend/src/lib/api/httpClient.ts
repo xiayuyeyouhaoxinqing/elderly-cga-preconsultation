@@ -33,6 +33,8 @@ export function abortRequest(controller: AbortController): void {
 
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
+  /** 结构化量表上传保留原文，服务端可拒绝重复JSON键。与body互斥。 */
+  rawJson?: string;
   timeoutMs?: number;
 }
 
@@ -70,16 +72,18 @@ export async function apiRequest<T>(
   );
 
   try {
+    const { rawJson, ...requestOptions } = options;
+    if (rawJson !== undefined && options.body !== undefined) throw new ApiError('请求体不能重复指定', 0);
     const response = await fetch(`${runtimeConfig.apiBaseUrl}${path}`, {
-      ...options,
+      ...requestOptions,
       body:
-        options.body === undefined
+        rawJson !== undefined ? rawJson : options.body === undefined
           ? undefined
           : JSON.stringify(options.body),
       credentials: 'include',
       headers: {
         Accept: 'application/json',
-        ...(options.body === undefined
+        ...(options.body === undefined && rawJson === undefined
           ? {}
           : { 'Content-Type': 'application/json' }),
         ...options.headers,

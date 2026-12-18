@@ -3,6 +3,7 @@ import type {
 } from '@/lib/api/contracts';
 import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/preconsultation';
 import type { ScalePreview } from '@/lib/types/scalePreview';
+import type { ScaleRelease, ReleaseAction, ReleaseCommand } from '@/lib/types/scaleRelease';
 import type {
   AssessmentScale,
   AssessmentReport,
@@ -214,6 +215,10 @@ export interface SendMessageInput {
 }
 
 export interface CareRepository {
+  listScaleReleases(beforeId?: string, signal?: AbortSignal): Promise<ScaleRelease[]>;
+  getScaleRelease(versionId: string, signal?: AbortSignal): Promise<ScaleRelease>;
+  uploadScaleRelease(rawJson: string): Promise<ScaleRelease>;
+  changeScaleRelease(versionId: string, action: ReleaseAction, input: ReleaseCommand): Promise<ScaleRelease>;
   getPreconsultation(taskId: string, signal?: AbortSignal): Promise<Preconsultation>;
   savePreconsultation(taskId: string, input: IntakeWrite): Promise<Preconsultation>;
   reviewPreconsultation(taskId: string, input: IntakeReview): Promise<Preconsultation>;

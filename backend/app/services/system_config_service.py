@@ -619,6 +619,8 @@ def _require_same_ids(
 
 
 def _assert_scale_editable(db: Session, version: AssessmentScaleVersion, target_status: str) -> None:
+    if getattr(version, 'upload_staff_id', None) is not None:
+        raise AppError(ErrorCode.ERR_COMMON_003, '上传版本内容已固定，修改请重新上传新版本', 409)
     if version.publish_status not in {'草稿', 'draft'} or target_status not in {'草稿', 'draft'}:
         raise AppError(ErrorCode.ERR_COMMON_003, '仅草稿可编辑，审核和发布须通过独立流程', 409)
     used = db.scalar(select(func.count(AssessmentInstance.id)).where(
