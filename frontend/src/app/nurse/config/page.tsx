@@ -1,6 +1,7 @@
 'use client';
 
 import { hasStaffPermission } from '@/lib/staffPermissions';
+import Link from 'next/link';
 
 import { FormEvent, useEffect, useState } from 'react';
 import {
@@ -302,7 +303,8 @@ export default function NurseConfigPage() {
 
   if (!canRead) return <NurseLayout><p role="alert">当前角色无权访问系统配置。</p></NurseLayout>;
 
-  const canEditScale = canWrite && Boolean(selectedScale && ['draft', '草稿'].includes(selectedScale.publishStatus));
+  const managedUpload = (() => { try { return JSON.parse(scaleJson).scale_snapshot?.format === 'cga.scale.v1'; } catch { return false; } })();
+  const canEditScale = canWrite && !managedUpload && Boolean(selectedScale && ['draft', '草稿'].includes(selectedScale.publishStatus));
 
   return (
     <NurseLayout wide>
@@ -314,6 +316,7 @@ export default function NurseConfigPage() {
         <p className="mt-1 text-foreground-muted">
           配置管理员负责维护；医生只读查看。普通评估账号不能进入配置中心。
         </p>
+        <Link href="/nurse/config/scale-releases" className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-primary px-4 py-2 text-sm text-primary hover:bg-primary-tint">量表上传与医生审核</Link>
       </div>
 
       <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">

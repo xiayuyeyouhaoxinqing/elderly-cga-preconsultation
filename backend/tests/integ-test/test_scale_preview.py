@@ -22,6 +22,7 @@ from app.models.assessment_template import (
     AssessmentOption, AssessmentQuestion, AssessmentScale, AssessmentScaleVersion, AssessmentSection,
 )
 from app.models.base import Base, get_db
+from app.models.staff_account import StaffAccount
 
 
 @compiles(JSONB, "sqlite")
@@ -61,7 +62,7 @@ def preview_engine(request):
 def test_preview_pins_current_version_hides_inactive_content_and_requires_staff(preview_engine):
     engine = preview_engine
     Base.metadata.create_all(engine, tables=[m.__table__ for m in (
-        AssessmentScale, AssessmentScaleVersion, AssessmentSection, AssessmentQuestion, AssessmentOption,
+        StaffAccount, AssessmentScale, AssessmentScaleVersion, AssessmentSection, AssessmentQuestion, AssessmentOption,
     )])
     with Session(engine) as db:
         db.add(AssessmentScale(id=1, scale_code="preview", scale_name="预览测试", scale_type="test", status="启用"))

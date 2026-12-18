@@ -1,0 +1,162 @@
+"""真实PostgreSQL/Redis的上传、审核、并发与不可覆写验证。"""
+import os
+from datetime import UTC, datetime
+from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import delete, select, func
+
+from app.configs.app_config import get_app_config
+from app.main import create_app
+from app.models import (AssessmentScale, AssessmentScaleVersion, AssessmentScaleReleaseEvent,
+                        AssessmentQuestion, StaffAccount, Patient, PatientEncounter, CareTask, AssessmentInstance)
+from app.models import base
+from app.utils.password import hash_password
+
+pytestmark = pytest.mark.skipif(os.getenv('TEST_WEEK2_LIVE_SERVICES') != '1', reason='需显式开启隔离服务')
+
+
+@pytest.fixture
+def release_context():
+    cfg = get_app_config()
+    assert cfg.database.host == '127.0.0.1' and cfg.database.db.startswith('cga_week2_test')
+    prefix = 'REL' + uuid4().hex[:12].upper()
+    accounts, headers = {}, {}
+    with TestClient(create_app(), base_url='https://testserver') as client:
+        with base.SessionLocal() as db:
+            for suffix, role in [('C','config_admin'), ('D','doctor'), ('N','assessor')]:
+                row = StaffAccount(staff_no=prefix+suffix, staff_name='合成发布测试'+suffix,
+                    role_code=role, password_hash=hash_password('release-synthetic-only'))
+                db.add(row)
+                db.flush()
+                accounts[suffix] = row.id
+            db.commit()
+        try:
+            assert client.get('/api/scale-releases').status_code == 401
+            for suffix in accounts:
+                client.cookies.clear()
+                response = client.post('/api/auth/staff/login', json={'staff_no':prefix+suffix, 'password':'release-synthetic-only'})
+                assert response.status_code == 200
+                headers[suffix] = {'Cookie': '; '.join(f'{k}={v}' for k,v in client.cookies.items())}
+            client.cookies.clear()
+            yield client, prefix, accounts, headers
+        finally:
+            for header in headers.values(): client.post('/api/auth/staff/logout', headers=header)
+            with base.SessionLocal() as db:
+                patients = list(db.scalars(select(Patient.id).where(Patient.patient_no==prefix)))
+                task_ids = select(CareTask.id).where(CareTask.patient_id.in_(patients))
+                db.execute(delete(AssessmentInstance).where(AssessmentInstance.task_id.in_(task_ids)))
+                db.execute(delete(CareTask).where(CareTask.patient_id.in_(patients)))
+                db.execute(delete(PatientEncounter).where(PatientEncounter.patient_id.in_(patients)))
+                db.execute(delete(Patient).where(Patient.id.in_(patients)))
+                scale_ids = list(db.scalars(select(AssessmentScale.id).where(AssessmentScale.scale_code.startswith(prefix))))
+                ids = select(AssessmentScaleVersion.id).where(AssessmentScaleVersion.scale_id.in_(scale_ids))
+                db.execute(delete(AssessmentScaleReleaseEvent).where(AssessmentScaleReleaseEvent.scale_version_id.in_(ids)))
+                db.execute(delete(AssessmentScaleVersion).where(AssessmentScaleVersion.scale_id.in_(scale_ids)))
+                db.execute(delete(AssessmentScale).where(AssessmentScale.id.in_(scale_ids)))
+                db.execute(delete(StaffAccount).where(StaffAccount.id.in_(accounts.values())))
+                db.commit()
+
+
+def body(prefix):
+    return {'format':'cga.scale.v1', 'scale_code':prefix, 'name':'合成流程量表', 'scale_type':'test',
+        'source':'工程验证合成来源，无临床效力', 'sections':[{'code':'main','name':'工程分组','questions':[
+            {'code':'q1','text':'工程验证条目','type':'single_choice','options':[
+                {'code':'a','label':'选项甲','score':1},{'code':'b','label':'选项乙','score':0}]},
+            {'code':'q2','text':'工程数值','type':'integer','minimum':1,'maximum':10}]}],
+        'rules':[{'code':'low','minimum':0,'maximum':0,'result':'合成零分'},
+                 {'code':'high','minimum':1,'result':'合成非零分'}]}
+
+
+def command(detail, **changes):
+    return dict(expected_event_id=detail['latest_event_id'], expected_content_hash=detail['content_hash'],
+                comment='工程测试核对意见', **changes)
+
+
+def test_live_upload_return_publish_and_old_version(release_context):
+    client, prefix, accounts, headers = release_context
+    path = '/api/scale-releases'
+    assert client.get(path, headers=headers['N']).status_code == 403
+    assert client.post(path, json=body(prefix), headers=headers['D']).status_code == 403
+    assert client.post(path, content=b'x', headers={**headers['C'],'Content-Type':'application/json'}).status_code == 422
+    assert client.post(path, content=b' '*(1024*1024+1), headers={**headers['C'],'Content-Type':'application/json'}).status_code == 413
+    response = client.post(path, json=body(prefix), headers=headers['C'])
+    assert response.status_code == 200, response.text
+    draft = response.json()['data']
+    version_path = f"{path}/{draft['id']}"
+    assert draft['status'] == '草稿' and draft['upload_staff_id'] == accounts['C']
+    assert draft['events'][0]['action'] == 'upload'
+    assert client.post(version_path+'/publish', json=command(draft,clinical_source_confirmed=True), headers=headers['D']).status_code == 409
+    config = client.get(f"/api/system-config/scales/{draft['scale_id']}", headers=headers['C']).json()['data']
+    assert client.put(f"/api/system-config/scales/{draft['scale_id']}", json=config, headers=headers['C']).status_code == 409
+    pending = client.post(version_path+'/submit', json=command(draft), headers=headers['C']).json()['data']
+    assert pending['status'] == '审核中'
+    assert client.post(version_path+'/publish', json=command(pending,clinical_source_confirmed=True), headers=headers['C']).status_code == 403
+    # 同一上传职工即便改成医生，仍不能审核自己的版本。
+    with base.SessionLocal() as db:
+        db.get(StaffAccount, accounts['C']).role_code = 'doctor'
+        db.commit()
+    assert client.post(version_path+'/return', json=command(pending), headers=headers['C']).status_code == 403
+    with base.SessionLocal() as db:
+        db.get(StaffAccount, accounts['C']).role_code = 'config_admin'
+        db.commit()
+    returned = client.post(version_path+'/return', json=command(pending), headers=headers['D']).json()['data']
+    assert returned['status'] == '草稿' and returned['events'][-1]['comment'] == '工程测试核对意见'
+    assert client.post(version_path+'/submit', json=command(draft), headers=headers['C']).status_code == 409
+    pending2 = client.post(version_path+'/submit', json=command(returned), headers=headers['C']).json()['data']
+    assert client.post(version_path+'/publish', json=command(pending2), headers=headers['D']).status_code == 422
+    published = client.post(version_path+'/publish', json=command(pending2,clinical_source_confirmed=True), headers=headers['D']).json()['data']
+    assert published['status'] == '已发布'
+    assert client.post(path, json=body(prefix), headers=headers['C']).json()['data']['status'] == '已发布'
+    assert client.get(f"/api/scales/{draft['scale_id']}/preview", params={'version_code':draft['version_code']}, headers=headers['N']).status_code == 200
+    with base.SessionLocal() as db:
+        p = Patient(patient_no=prefix, patient_name='合成历史版本测试')
+        db.add(p); db.flush()
+        e = PatientEncounter(encounter_no=prefix, patient_id=p.id, admission_time=datetime.now(UTC), encounter_status='在院')
+        db.add(e); db.flush()
+        patient_id, encounter_id = p.id, e.id
+        db.commit()
+    task_request = {'patient_id': patient_id, 'encounter_id': encounter_id, 'scale_ids':[draft['scale_id']], 'collection_mode':'traditional_form'}
+    task_response = client.post('/api/tasks', json=task_request, headers=headers['N'])
+    assert task_response.status_code == 200, task_response.text
+    old_task_id = task_response.json()['data']['task_id']
+    with base.SessionLocal() as db:
+        numeric = db.scalar(select(AssessmentQuestion).where(AssessmentQuestion.scale_version_id == draft['id'], AssessmentQuestion.question_code=='q2'))
+        assert numeric.question_type == 'number' and numeric.value_precision == 0
+        assert numeric.validation_rule == {'min':1,'max':10}
+    changed = body(prefix)
+    changed['sections'][0]['questions'][0]['text'] = '新版本条目'
+    next_version = client.post(path, json=changed, headers=headers['C']).json()['data']
+    np = f"{path}/{next_version['id']}"
+    next_pending = client.post(np+'/submit', json=command(next_version), headers=headers['C']).json()['data']
+    assert client.post(np+'/publish', json=command(next_pending,clinical_source_confirmed=True), headers=headers['D']).status_code == 200
+    assert client.get(f"/api/scales/{draft['scale_id']}/preview", params={'version_code':draft['version_code']}, headers=headers['N']).status_code == 404
+    assert client.get(f'/api/tasks/{old_task_id}/questionnaire', headers=headers['N']).status_code == 200
+    new_task = client.post('/api/tasks', json=task_request, headers=headers['N']).json()['data']['task_id']
+    with base.SessionLocal() as db:
+        assert db.scalar(select(AssessmentInstance.scale_version_id).where(AssessmentInstance.task_id==old_task_id)) == draft['id']
+        assert db.scalar(select(AssessmentInstance.scale_version_id).where(AssessmentInstance.task_id==new_task)) == next_version['id']
+        old = db.get(AssessmentScaleVersion, draft['id'])
+        assert old.expire_time is not None and old.scale_snapshot == published['snapshot']
+        q = db.scalar(select(AssessmentQuestion).where(AssessmentQuestion.scale_version_id==draft['id'], AssessmentQuestion.question_code=='q1'))
+        assert q.original_text == '工程验证条目'
+
+
+def test_live_concurrent_upload_and_publication(release_context):
+    client, prefix, _, headers = release_context
+    def upload(_): return client.post('/api/scale-releases', json=body(prefix), headers=headers['C'])
+    with ThreadPoolExecutor(max_workers=3) as pool: responses = list(pool.map(upload, range(3)))
+    assert [r.status_code for r in responses] == [200]*3
+    drafts = [r.json()['data'] for r in responses]
+    assert len({d['id'] for d in drafts}) == 1
+    assert all(len(d['events']) == 1 for d in drafts)
+    path = f"/api/scale-releases/{drafts[0]['id']}"
+    pending = client.post(path+'/submit', json=command(drafts[0]), headers=headers['C']).json()['data']
+    def publish(_): return client.post(path+'/publish', json=command(pending,clinical_source_confirmed=True), headers=headers['D'])
+    with ThreadPoolExecutor(max_workers=2) as pool: results = list(pool.map(publish, range(2)))
+    assert sorted(r.status_code for r in results) == [200,409]
+    with base.SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(AssessmentScaleReleaseEvent).where(
+            AssessmentScaleReleaseEvent.scale_version_id==pending['id'], AssessmentScaleReleaseEvent.action=='publish')) == 1

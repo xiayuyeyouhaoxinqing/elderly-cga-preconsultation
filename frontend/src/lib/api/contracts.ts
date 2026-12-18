@@ -789,3 +789,17 @@ export type VoiceServerMessage =
   | { type: 'transcript_discarded'; transcript_id: string }
   | { type: 'error'; code?: string; message: string }
   | { type: 'closed' };
+export interface ScaleReleaseDto {
+  id: number;
+  scale_id: number;
+  scale_code: string;
+  name: string;
+  version_code: string;
+  status: string;
+  content_hash: string;
+  upload_staff_id: number;
+  latest_event_id: number;
+  source: string;
+  snapshot: Record<string, unknown> | null;
+  events: { id: number; action: string; operator: string; operator_role: string; comment: string; created_at: string }[];
+}

@@ -29,6 +29,8 @@ import type {
 import { apiRequest } from '@/lib/api/httpClient';
 import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/preconsultation';
 import type { ScalePreview } from '@/lib/types/scalePreview';
+import type { ScaleRelease, ReleaseAction, ReleaseCommand } from '@/lib/types/scaleRelease';
+import type { ScaleReleaseDto } from '@/lib/api/contracts';
 import { useTaskStore } from '@/lib/stores/useTaskStore';
 import {
   mapCreateTaskRequest,
@@ -73,6 +75,16 @@ import type {
   PatientWithEncounter,
   StaffLoginInput,
 } from '@/lib/repositories/types';
+
+function mapScaleRelease(dto: ScaleReleaseDto): ScaleRelease {
+  return { id: String(dto.id), scaleId: String(dto.scale_id), scaleCode: dto.scale_code,
+    name: dto.name, versionCode: dto.version_code, status: dto.status, contentHash: dto.content_hash,
+    uploadStaffId: String(dto.upload_staff_id), latestEventId: String(dto.latest_event_id),
+    source: dto.source, snapshot: dto.snapshot,
+    events: dto.events.map(e => ({ id: String(e.id), action: e.action, operator: e.operator,
+      operatorRole: e.operator_role, comment: e.comment, createdAt: e.created_at })),
+  };
+}
 
 function mapAssessmentConsent(dto: AssessmentConsentDto): AssessmentConsent {
   return {
@@ -404,6 +416,27 @@ function buildTaskFallback(
 }
 
 export class ApiCareRepository implements CareRepository {
+  async listScaleReleases(beforeId?: string, signal?: AbortSignal): Promise<ScaleRelease[]> {
+    const query = beforeId ? `?${new URLSearchParams({ before_id: beforeId })}` : '';
+    const dto = await apiRequest<ScaleReleaseDto[]>(`/api/scale-releases${query}`, { signal });
+    return dto.map(mapScaleRelease);
+  }
+
+  async getScaleRelease(versionId: string, signal?: AbortSignal): Promise<ScaleRelease> {
+    return mapScaleRelease(await apiRequest<ScaleReleaseDto>(`/api/scale-releases/${encodeURIComponent(versionId)}`, { signal }));
+  }
+
+  async uploadScaleRelease(rawJson: string): Promise<ScaleRelease> {
+    return mapScaleRelease(await apiRequest<ScaleReleaseDto>('/api/scale-releases', { method: 'POST', rawJson }));
+  }
+
+  async changeScaleRelease(versionId: string, action: ReleaseAction, input: ReleaseCommand): Promise<ScaleRelease> {
+    return mapScaleRelease(await apiRequest<ScaleReleaseDto>(`/api/scale-releases/${encodeURIComponent(versionId)}/${action}`, {
+      method: 'POST', body: { expected_event_id: Number(input.expectedEventId), expected_content_hash: input.expectedContentHash,
+        comment: input.comment, clinical_source_confirmed: input.clinicalSourceConfirmed },
+    }));
+  }
+
   async getPreconsultation(taskId: string, signal?: AbortSignal) {
     const result = await apiRequest<Omit<Preconsultation, 'task_id'> & { task_id: number }>(
       `/api/tasks/${encodeURIComponent(taskId)}/preconsultation`, { signal }

@@ -71,7 +71,7 @@ This file provides guidance to AI coding agents (Claude Code, Codex, and others)
 - `app/models/education.py` — 宣教方案、版本与内容单元 3 表
 - `app/models/nursing_plan.py` — 患者画像快照、护理计划与计划明细 3 表
 - Alembic 初始迁移：`26533d4669bd_initial_domain_model_batch_a.py`
-- 当前迁移头：`20261209_merge_intake_return.py`
+- 当前迁移头：`20261216_scale_release.py`
 
 预问诊独立记录在 `preconsultation_revision`。字段与来源、每次保存及职工核验均追加版本。
 不得覆盖原版。写入按就诊、任务顺序加锁，并校验版本号及请求编号。
@@ -86,6 +86,9 @@ Cookie不缓存角色，每次按数据库当前账号复核；未知角色不�
 已发布量表只读预览入口为 `GET /api/scales/{scale_id}/preview?version_code=...`。
 必须与列表采用相同生效时间窗与当前版本选择口径，并要求职工会话。
 版本失效返回404，禁止静默切换到新版本或返回配置草稿。
+
+`/api/scale-releases` 提供配置员上传提交与医生审核。上传后内容固定，修改通过新版本，旧配置入口不得覆盖。
+流转按量表主档、版本顺序加锁，校验最新事件、哈希和上传人，发布保留既有评估实例绑定的版本。
 
 ```text
 medical-evaluate/

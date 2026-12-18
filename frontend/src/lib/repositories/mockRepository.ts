@@ -496,6 +496,18 @@ function maskDemoPhone(value: string | undefined): string | undefined {
 }
 
 export class MockCareRepository implements CareRepository {
+  async listScaleReleases(): Promise<import('@/lib/types/scaleRelease').ScaleRelease[]> {
+    throw new Error('量表上传审核须连接API环境');
+  }
+  async getScaleRelease(): Promise<import('@/lib/types/scaleRelease').ScaleRelease> {
+    throw new Error('量表上传审核须连接API环境');
+  }
+  async uploadScaleRelease(): Promise<import('@/lib/types/scaleRelease').ScaleRelease> {
+    throw new Error('量表上传审核须连接API环境');
+  }
+  async changeScaleRelease(): Promise<import('@/lib/types/scaleRelease').ScaleRelease> {
+    throw new Error('量表上传审核须连接API环境');
+  }
   private readonly intakes = new Map<string, Preconsultation>();
   private readonly intakeRequests = new Map<string, string>();
 
