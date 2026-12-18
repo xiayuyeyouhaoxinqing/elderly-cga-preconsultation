@@ -14,6 +14,7 @@ export function hasStaffPermission(user: User | null, permission: string): boole
 }
 
 export function canVisitStaffPath(user: User | null, pathname: string): boolean {
+  if (pathname.startsWith('/nurse/report-reviews')) return hasStaffPermission(user, 'reports:sign');
   const permission = pathname.startsWith('/nurse/config') ? 'config:read'
     : pathname.startsWith('/nurse/scales') ? 'scales:read' : 'care:access';
   return hasStaffPermission(user, permission);

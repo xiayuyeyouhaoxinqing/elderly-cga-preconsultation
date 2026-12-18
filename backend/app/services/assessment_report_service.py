@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.errors.codes import ErrorCode
 from app.errors.handlers import AppError
 from app.models.assessment_execution import AssessmentInstance
-from app.models.assessment_template import AssessmentScale
+from app.models.assessment_template import AssessmentScale, AssessmentScaleVersion
 from app.models.patient_task import CareTask, Patient, PatientEncounter
 from app.schemas.assessment_report import (
     AssessmentReportDto,
@@ -190,6 +190,7 @@ def _scales(
     scale_codes: dict[int, str],
     *,
     score_map: dict[int, QuestionnaireScoreDto],
+    versions: dict[int, AssessmentScaleVersion],
 ) -> tuple[list[ReportScaleDto], list[str | None], list[ReportCautionDto]]:
     """拼装全部分表结果、来源序列与不可代答清单。"""
     answers = {answer.question_id: answer for answer in snapshot.answers}
@@ -202,6 +203,12 @@ def _scales(
         all_sources.extend(sources)
         score = score_map.get(scale_id)
         scale_name = questions[0].scale_name
+        version = versions.get(questions[0].scale_version_id)
+        version_source = None
+        if version is not None:
+            reference = version.scale_snapshot.get("source") or version.scale_snapshot.get("source_file")
+            if isinstance(reference, str):
+                version_source = reference
         scale_code = scale_codes.get(scale_id, "")
         for question in questions:
             # 只有“本身就不可代答”的题目进入附录；授权范围未覆盖不算不可代答。
@@ -225,6 +232,10 @@ def _scales(
             ReportScaleDto(
                 scale_id=scale_id,
                 scale_name=scale_name,
+                scale_version_id=questions[0].scale_version_id,
+                version_code=version.version_code if version else None,
+                version_source=version_source,
+                version_hash=version.content_hash if version else None,
                 total_score=score.total_score if score else None,
                 risk_level=score.risk_level if score else None,
                 result_summary=score.result_summary if score else None,
@@ -263,7 +274,12 @@ def build_report(
         ).all()
     }
     score_map = {score.scale_id: score for score in snapshot.scores}
-    scales, all_sources, cautions = _scales(snapshot, scale_codes, score_map=score_map)
+    version_ids = {question.scale_version_id for question in snapshot.questions}
+    versions = {
+        version.id: version
+        for version in db.scalars(select(AssessmentScaleVersion).where(AssessmentScaleVersion.id.in_(version_ids)))
+    }
+    scales, all_sources, cautions = _scales(snapshot, scale_codes, score_map=score_map, versions=versions)
     return AssessmentReportDto(
         task_id=task.id,
         task_no=task.task_no,

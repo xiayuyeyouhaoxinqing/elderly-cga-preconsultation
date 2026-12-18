@@ -1,10 +1,12 @@
 """真实PostgreSQL/Redis的上传、审核、并发与不可覆写验证。"""
 import json
 import os
+from io import BytesIO
 from datetime import UTC, datetime
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
+from zipfile import ZipFile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,7 +14,7 @@ from sqlalchemy import delete, select, func
 
 from app.configs.app_config import get_app_config
 from app.main import create_app
-from app.models import (AssessmentScale, AssessmentScaleVersion, AssessmentScaleReleaseEvent,
+from app.models import (AssessmentScale, AssessmentScaleVersion, AssessmentScaleReleaseEvent, AssessmentReportRevision,
                         AssessmentQuestion, StaffAccount, Patient, PatientEncounter, CareTask, AssessmentInstance)
 from app.models import base
 from app.services.patient_service import create_patient_session
@@ -29,7 +31,7 @@ def release_context():
     accounts, headers = {}, {}
     with TestClient(create_app(), base_url='https://testserver') as client:
         with base.SessionLocal() as db:
-            for suffix, role in [('C','config_admin'), ('D','doctor'), ('N','assessor')]:
+            for suffix, role in [('C','config_admin'), ('D','doctor'), ('N','assessor'), ('O','doctor')]:
                 row = StaffAccount(staff_no=prefix+suffix, staff_name='合成发布测试'+suffix,
                     role_code=role, password_hash=hash_password('release-synthetic-only'))
                 db.add(row)
@@ -50,6 +52,7 @@ def release_context():
             with base.SessionLocal() as db:
                 patients = list(db.scalars(select(Patient.id).where(Patient.patient_no==prefix)))
                 task_ids = select(CareTask.id).where(CareTask.patient_id.in_(patients))
+                db.execute(delete(AssessmentReportRevision).where(AssessmentReportRevision.task_id.in_(task_ids)))
                 db.execute(delete(AssessmentInstance).where(AssessmentInstance.task_id.in_(task_ids)))
                 db.execute(delete(CareTask).where(CareTask.patient_id.in_(patients)))
                 db.execute(delete(PatientEncounter).where(PatientEncounter.patient_id.in_(patients)))
@@ -217,3 +220,107 @@ def test_live_standard_draft_to_scored_questionnaire(
         assert persisted == score
     finally:
         client.post('/api/patients/logout', headers=cookie)
+
+
+def test_live_report_revision_and_concurrent_doctor_signing(release_context, monkeypatch):
+    from app.celery_app.tasks import nursing_plan_worker
+
+    monkeypatch.setattr(nursing_plan_worker, 'delay', lambda *_: None)
+    client, prefix, accounts, headers = release_context
+    draft = client.post('/api/scale-releases', json=body(prefix), headers=headers['C']).json()['data']
+    scale_path = f"/api/scale-releases/{draft['id']}"
+    pending = client.post(scale_path+'/submit', json=command(draft), headers=headers['C']).json()['data']
+    assert client.post(scale_path+'/publish', json=command(pending, clinical_source_confirmed=True), headers=headers['D']).status_code == 200
+
+    with base.SessionLocal() as db:
+        patient = Patient(patient_no=prefix, patient_name='合成签署评估')
+        db.add(patient)
+        db.flush()
+        encounter = PatientEncounter(encounter_no=prefix, patient_id=patient.id,
+                                     admission_time=datetime.now(UTC), encounter_status='在院')
+        db.add(encounter)
+        db.flush()
+        patient_id, encounter_id = patient.id, encounter.id
+        db.commit()
+    task = client.post('/api/tasks', json={
+        'patient_id':patient_id, 'encounter_id':encounter_id, 'scale_ids':[draft['scale_id']],
+        'collection_mode':'traditional_form',
+    }, headers=headers['N']).json()['data']
+    task_id = str(task['task_id'])
+    token = create_patient_session(patient_id=patient_id, encounter_id=encounter_id)
+    cookie = {'Cookie': f'{get_app_config().security.patient_session_cookie}={token}'}
+    try:
+        response = client.post(f'/api/tasks/{task_id}/questionnaire/submit', headers=cookie,
+                               json={'task_id':task_id, 'answers':{'q1':'a', 'q2':5}})
+        assert response.status_code == 200, response.text
+    finally:
+        client.post('/api/patients/logout', headers=cookie)
+
+    versions = '/api/report-versions'
+    task_versions = f'{versions}/task/{task_id}'
+    assert client.get(f'{versions}/assigned', headers=headers['N']).status_code == 403
+    draft_response = client.post(task_versions, headers=headers['N'], json={'limitations':'合成验证资料，尚未完成复核'})
+    assert draft_response.status_code == 200, draft_response.text
+    first = draft_response.json()['data']
+    first_path = f"{versions}/{first['id']}"
+    assert first['report']['scales'][0]['version_code'] == draft['version_code']
+    assert first['report']['scales'][0]['version_hash'] == draft['content_hash']
+    assert client.get(first_path+'/word', headers=headers['N']).status_code == 409
+    assert client.get(first_path, headers=headers['C']).status_code == 403
+    assert client.get(first_path, headers=headers['D']).status_code == 403
+    assert client.post(first_path+'/submit', headers=headers['N'], json={
+        'reviewer_id':accounts['D'], 'expected_hash':first['content_hash'],
+    }).status_code == 200
+    assert client.get(first_path, headers=headers['O']).status_code == 403
+    assert client.get(f'{versions}/assigned', headers=headers['D']).json()['data'][0]['id'] == first['id']
+    assert client.post(first_path+'/decision/return', headers=headers['D'], json={
+        'expected_hash':first['content_hash'], 'note':'请完善数据限制',
+    }).json()['data']['state'] == 'returned'
+    second = client.post(task_versions, headers=headers['N'], json={
+        'expected_previous_id':first['id'], 'revision_reason':'根据审核补充说明', 'limitations':'合成测试，未执行临床复核',
+    }).json()['data']
+    second_path = f"{versions}/{second['id']}"
+    assert second['version_no'] == 2 and second['previous_revision_id'] == first['id']
+    assert client.post(second_path+'/submit', headers=headers['N'], json={
+        'reviewer_id':accounts['D'], 'expected_hash':second['content_hash'],
+    }).status_code == 200
+    sign = {'expected_hash':second['content_hash'], 'note':'工程验证签署意见', 'confirmed':True}
+    assert client.post(second_path+'/decision/sign', headers=headers['N'], json=sign).status_code == 403
+    assert client.post(second_path+'/decision/sign', headers=headers['D'], json={**sign,'confirmed':False}).status_code == 422
+
+    def sign_report(_):
+        return client.post(second_path+'/decision/sign', headers=headers['D'], json=sign)
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(sign_report, range(2)))
+    assert [response.status_code for response in results] == [200, 200]
+    signed, retried = (response.json()['data'] for response in results)
+    assert signed == retried
+    assert signed['signed_staff_no'].endswith('D') and signed['signed_at']
+    assert signed['signed_staff_name'] == '合成发布测试D'
+
+    with base.SessionLocal() as db:
+        db.get(StaffAccount, accounts['D']).staff_name = '签署后更名'
+        db.commit()
+    assert client.get(second_path, headers=headers['D']).json()['data'] == signed
+    assert client.get(second_path+'/word', headers=headers['O']).status_code == 403
+    word = client.get(second_path+'/word', headers=headers['N'])
+    assert word.status_code == 200 and word.headers['cache-control'] == 'private, no-store'
+    with ZipFile(BytesIO(word.content)) as archive:
+        xml = archive.read('word/document.xml').decode()
+    assert '合成发布测试D' in xml and '工程验证签署意见' in xml and '签署后更名' not in xml
+    third = client.post(task_versions, headers=headers['N'], json={
+        'expected_previous_id':second['id'], 'revision_reason':'启动下一版本',
+    }).json()['data']
+    assert third['version_no'] == 3
+    third_path = f"{versions}/{third['id']}"
+    assert client.post(third_path+'/submit', headers=headers['N'], json={
+        'reviewer_id':accounts['D'], 'expected_hash':third['content_hash'],
+    }).status_code == 200
+    with base.SessionLocal() as db:
+        instance = db.scalar(select(AssessmentInstance).where(AssessmentInstance.task_id == int(task_id)))
+        instance.patient_name_snapshot = '合成信息更新'
+        db.commit()
+    assert client.post(third_path+'/decision/sign', headers=headers['D'], json={
+        **sign, 'expected_hash':third['content_hash'],
+    }).status_code == 409
+    assert client.get(second_path, headers=headers['N']).json()['data'] == signed
