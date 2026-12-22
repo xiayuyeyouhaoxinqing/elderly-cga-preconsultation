@@ -7,6 +7,7 @@ import {
   mockScales,
   mockTasks,
 } from '@/lib/mock/data';
+
 import { getVisibleQuestions, getScalePreviewQuestions } from '@/lib/mock/assessment';
 import type { ScalePreview } from '@/lib/types/scalePreview';
 import type {
@@ -17,6 +18,11 @@ import type {
   AssistanceAuthorizationInput,
   CareTask,
   EducationMaterialConfig,
+  EducationGrade,
+  EducationUnderstandingBoard,
+  EducationUnderstandingItem,
+  EducationUnderstandingReviewInput,
+  EducationUnderstandingStatus,
   InteractionRuleConfig,
   InteractionSession,
   NursingPlan,
@@ -77,6 +83,42 @@ const mockEducationMaterials: EducationMaterialConfig[] = [
     enabled: true,
   },
 ];
+
+const educationUnderstandingLabels: Record<string, string> = {
+  unconfirmed: '未复核',
+  understood: '已掌握',
+  partial: '部分掌握',
+  not_understood: '未掌握',
+};
+
+// 演示材料：level 3 归医学常识宣教并需要 Teach-back，level 1 归常规宣教。
+const mockEducationUnderstandingMaterials = [
+  {
+    materialId: 'EDU-ALLERGY-V1-L3',
+    category: 'allergy',
+    categoryLabel: '药物过敏',
+    level: 3,
+    title: '造影剂过敏史必须提前告知',
+    acknowledged: false,
+  },
+  {
+    materialId: 'EDU-TOBACCO-V1-L1',
+    category: 'tobacco',
+    categoryLabel: '吸烟',
+    level: 1,
+    title: '吸烟对伤口愈合的影响',
+    acknowledged: true,
+  },
+] as const;
+
+type MockEducationReview = {
+  understanding: 'understood' | 'partial' | 'not_understood';
+  needRetell: boolean;
+  comment: string;
+  reviewedAt: string;
+};
+
+const mockEducationReviews: Record<string, Record<string, MockEducationReview>> = {};
 
 const mockInteractionRules: InteractionRuleConfig[] = [
   {
@@ -1327,6 +1369,93 @@ export class MockCareRepository implements CareRepository {
       cautions: [],
       generatedAt: new Date().toISOString(),
     };
+  }
+
+  async getEducationUnderstanding(
+    taskId: string,
+    signal?: AbortSignal
+  ): Promise<EducationUnderstandingBoard> {
+    await wait(signal);
+    const task = mockTasks.find((item) => item.id === taskId);
+    const reviews = mockEducationReviews[taskId] ?? {};
+    const items: EducationUnderstandingItem[] =
+      mockEducationUnderstandingMaterials.map((material) => {
+        const grade: EducationGrade =
+          material.level <= 1 ? 'routine' : 'medical';
+        const review = reviews[material.materialId];
+        const understanding: EducationUnderstandingStatus =
+          review?.understanding ?? 'unconfirmed';
+        return {
+        eventId: `MOCK-${material.materialId}`,
+        materialId: material.materialId,
+        category: material.category,
+        categoryLabel: material.categoryLabel,
+        level: material.level,
+        grade,
+        gradeLabel: grade === 'medical' ? '医学常识宣教' : '常规宣教',
+        title: material.title,
+        priority: grade === 'medical' ? 'high' : 'low',
+        teachbackRequired: grade === 'medical',
+        patientAcknowledged: material.acknowledged,
+        acknowledgedAt: material.acknowledged
+          ? new Date().toISOString()
+          : undefined,
+        understanding,
+        understandingLabel: educationUnderstandingLabels[understanding],
+        needRetell: review?.needRetell ?? false,
+        nurseComment: review?.comment ?? '',
+        reviewedBy: review ? '演示护士' : undefined,
+        reviewedAt: review?.reviewedAt,
+        deliveredAt: new Date().toISOString(),
+      };
+    });
+    const understoodCount = items.filter(
+      (item) => item.understanding === 'understood'
+    ).length;
+    return {
+      taskId,
+      taskNo: task?.taskNo ?? taskId,
+      patientName: task?.patientName,
+      items,
+      stat: {
+        totalCount: items.length,
+        routineCount: items.filter((item) => item.grade === 'routine').length,
+        medicalCount: items.filter((item) => item.grade === 'medical').length,
+        acknowledgedCount: items.filter((item) => item.patientAcknowledged)
+          .length,
+        understoodCount,
+        partialCount: items.filter((item) => item.understanding === 'partial')
+          .length,
+        notUnderstoodCount: items.filter(
+          (item) => item.understanding === 'not_understood'
+        ).length,
+        unconfirmedCount: items.filter(
+          (item) => item.understanding === 'unconfirmed'
+        ).length,
+        needRetellCount: items.filter((item) => item.needRetell).length,
+        understandingRatio: items.length
+          ? understoodCount / items.length
+          : undefined,
+      },
+      generatedAt: new Date().toISOString(),
+    };
+  }
+
+  async reviewEducationUnderstanding(
+    taskId: string,
+    materialId: string,
+    input: EducationUnderstandingReviewInput,
+    signal?: AbortSignal
+  ): Promise<EducationUnderstandingBoard> {
+    await wait(signal);
+    const bucket = (mockEducationReviews[taskId] ??= {});
+    bucket[materialId] = {
+      understanding: input.understanding,
+      needRetell: input.needRetell,
+      comment: input.comment,
+      reviewedAt: new Date().toISOString(),
+    };
+    return this.getEducationUnderstanding(taskId, signal);
   }
 
   async pauseDialogue(_sessionId: string, signal?: AbortSignal) {

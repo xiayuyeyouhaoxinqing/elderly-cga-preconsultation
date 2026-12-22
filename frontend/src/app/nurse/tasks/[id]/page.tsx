@@ -531,6 +531,15 @@ export default function TaskDetailPage() {
                           打印报告
                         </Button>
                       )}
+                      {task.collectionMode === 'ai_dialogue' && (
+                        <Button
+                          variant="outline"
+                          onClick={() => router.push(`/nurse/tasks/${task.id}/education`)}
+                          className="flex-1"
+                        >
+                          宣教掌握度
+                        </Button>
+                      )}
                     </div>
 
                     <div className="border-t border-border pt-4 flex items-center space-x-3">

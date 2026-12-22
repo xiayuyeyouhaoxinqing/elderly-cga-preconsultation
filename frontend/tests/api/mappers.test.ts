@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   mapCreateTaskRequest,
   mapAssessmentReport,
+  mapEducationUnderstanding,
   mapMessageRating,
   mapExtractedField,
   mapPatientPortal,
@@ -388,5 +389,129 @@ describe('API mappers', () => {
     expect(report.overallStat.assistanceRatio).toBeUndefined();
     expect(report.assistance.status).toBe('none');
     expect(report.patient.patientName).toBeUndefined();
+  });
+
+  it('映射分级宣教掌握度与护士复核结论', () => {
+    const board = mapEducationUnderstanding({
+      task_id: 30,
+      task_no: 'T30',
+      patient_name: '合成患者',
+      items: [
+        {
+          event_id: 'EDU-EVENT-2',
+          material_id: 'EDU-ALLERGY-V1-L3',
+          category: 'allergy',
+          category_label: '药物过敏',
+          level: 3,
+          grade: 'medical',
+          grade_label: '医学常识宣教',
+          title: '造影剂过敏史必须提前告知',
+          priority: 'high',
+          teachback_required: true,
+          patient_acknowledged: false,
+          understanding: 'partial',
+          understanding_label: '部分掌握',
+          need_retell: true,
+          nurse_comment: '只记得要告知，不记得原因',
+          reviewed_by: '责任护士',
+          reviewed_at: '2026-12-22T10:10:00Z',
+          delivered_at: '2026-12-22T09:00:00Z',
+        },
+        {
+          event_id: 'EDU-EVENT-1',
+          material_id: 'EDU-TOBACCO-V1-L1',
+          category: 'tobacco',
+          category_label: '吸烟',
+          level: 1,
+          grade: 'routine',
+          grade_label: '常规宣教',
+          title: '吸烟对伤口愈合的影响',
+          patient_acknowledged: true,
+          acknowledged_at: '2026-12-22T09:05:00Z',
+          understanding: 'understood',
+          understanding_label: '已掌握',
+        },
+      ],
+      stat: {
+        total_count: 2,
+        routine_count: 1,
+        medical_count: 1,
+        acknowledged_count: 1,
+        understood_count: 1,
+        partial_count: 1,
+        not_understood_count: 0,
+        unconfirmed_count: 0,
+        need_retell_count: 1,
+        understanding_ratio: 0.5,
+      },
+      generated_at: '2026-12-22T10:20:00Z',
+    });
+
+    expect(board.taskId).toBe('30');
+    expect(board.items[0]).toMatchObject({
+      materialId: 'EDU-ALLERGY-V1-L3',
+      grade: 'medical',
+      teachbackRequired: true,
+      understanding: 'partial',
+      needRetell: true,
+      reviewedBy: '责任护士',
+    });
+    expect(board.items[1]).toMatchObject({
+      grade: 'routine',
+      teachbackRequired: false,
+      patientAcknowledged: true,
+      understandingLabel: '已掌握',
+    });
+    expect(board.stat.medicalCount).toBe(1);
+    expect(board.stat.understandingRatio).toBe(0.5);
+  });
+
+  it('掌握度统计缺省时按材料回算，无材料不返回 0 掌握率', () => {
+    const board = mapEducationUnderstanding({
+      task_id: 31,
+      task_no: 'T31',
+      items: [
+        {
+          event_id: 'E1',
+          material_id: 'EDU-TOBACCO-V1-L1',
+          category: 'tobacco',
+          category_label: '吸烟',
+          level: 1,
+          grade: 'routine',
+          grade_label: '常规宣教',
+          title: '吸烟对伤口愈合的影响',
+          understanding: 'understood',
+          understanding_label: '已掌握',
+        },
+        {
+          event_id: 'E2',
+          material_id: 'EDU-ALCOHOL-V1-L2',
+          category: 'alcohol',
+          category_label: '饮酒',
+          level: 2,
+          grade: 'medical',
+          grade_label: '医学常识宣教',
+          title: '饮酒与用药冲突',
+          understanding: 'unconfirmed',
+          understanding_label: '未复核',
+        },
+      ],
+      generated_at: '2026-12-22T10:20:00Z',
+    });
+
+    expect(board.stat.totalCount).toBe(2);
+    expect(board.stat.understoodCount).toBe(1);
+    expect(board.stat.unconfirmedCount).toBe(1);
+    expect(board.stat.understandingRatio).toBe(0.5);
+    expect(board.items[1].teachbackRequired).toBe(true);
+
+    const empty = mapEducationUnderstanding({
+      task_id: 32,
+      task_no: 'T32',
+      items: [],
+      generated_at: '2026-12-22T10:20:00Z',
+    });
+    expect(empty.stat.totalCount).toBe(0);
+    expect(empty.stat.understandingRatio).toBeUndefined();
   });
 });

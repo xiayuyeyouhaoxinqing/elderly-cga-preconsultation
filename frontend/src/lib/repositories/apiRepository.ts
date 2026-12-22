@@ -8,6 +8,8 @@ import type {
   CreateTaskResponse,
   DialogHistoryResponse,
   EducationMaterialConfigDto,
+  EducationUnderstandingDto,
+  EducationUnderstandingReviewRequest,
   ExtractedFieldsResponse,
   InHospitalPatientDto,
   InteractionRuleConfigDto,
@@ -37,6 +39,7 @@ import {
   mapAssessmentScale,
   mapAssessmentReport,
   mapDialogHistory,
+  mapEducationUnderstanding,
   mapExtractedField,
   mapInHospitalPatient,
   mapMessageRating,
@@ -56,6 +59,8 @@ import type {
   AssistanceAuthorizationInput,
   CareTask,
   EducationMaterialConfig,
+  EducationUnderstandingBoard,
+  EducationUnderstandingReviewInput,
   InteractionRuleConfig,
   InteractionRuleMatch,
   NursingPlan,
@@ -1170,6 +1175,34 @@ export class ApiCareRepository implements CareRepository {
       { signal }
     );
     return mapAssessmentReport(response);
+  }
+
+  async getEducationUnderstanding(taskId: string, signal?: AbortSignal) {
+    const response = await apiRequest<EducationUnderstandingDto>(
+      `/api/tasks/${encodeURIComponent(taskId)}/education-understanding`,
+      { signal }
+    );
+    return mapEducationUnderstanding(response);
+  }
+
+  async reviewEducationUnderstanding(
+    taskId: string,
+    materialId: string,
+    input: EducationUnderstandingReviewInput,
+    signal?: AbortSignal
+  ): Promise<EducationUnderstandingBoard> {
+    const body: EducationUnderstandingReviewRequest = {
+      understanding: input.understanding,
+      need_retell: input.needRetell,
+      comment: input.comment,
+    };
+    const response = await apiRequest<EducationUnderstandingDto>(
+      `/api/tasks/${encodeURIComponent(taskId)}/education-understanding/${encodeURIComponent(
+        materialId
+      )}/review`,
+      { method: 'POST', body, signal }
+    );
+    return mapEducationUnderstanding(response);
   }
 
   async pauseDialogue(sessionId: string, signal?: AbortSignal) {

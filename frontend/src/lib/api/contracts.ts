@@ -581,6 +581,56 @@ export interface AssessmentReportDto {
   generated_at: string;
 }
 
+export interface EducationUnderstandingItemDto {
+  event_id: string;
+  material_id: string;
+  category: string;
+  category_label: string;
+  level: number;
+  grade: 'routine' | 'medical';
+  grade_label: string;
+  title: string;
+  priority?: string;
+  teachback_required?: boolean;
+  patient_acknowledged?: boolean;
+  acknowledged_at?: string | null;
+  understanding: 'unconfirmed' | 'understood' | 'partial' | 'not_understood';
+  understanding_label: string;
+  need_retell?: boolean;
+  nurse_comment?: string;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  delivered_at?: string | null;
+}
+
+export interface EducationUnderstandingStatDto {
+  total_count?: number;
+  routine_count?: number;
+  medical_count?: number;
+  acknowledged_count?: number;
+  understood_count?: number;
+  partial_count?: number;
+  not_understood_count?: number;
+  unconfirmed_count?: number;
+  need_retell_count?: number;
+  understanding_ratio?: number | null;
+}
+
+export interface EducationUnderstandingDto {
+  task_id: ApiId;
+  task_no: string;
+  patient_name?: string | null;
+  items?: EducationUnderstandingItemDto[];
+  stat?: EducationUnderstandingStatDto;
+  generated_at: string;
+}
+
+export interface EducationUnderstandingReviewRequest {
+  understanding: 'understood' | 'partial' | 'not_understood';
+  need_retell: boolean;
+  comment: string;
+}
+
 export interface SendDialogMessageRequest {
   session_id: string;
   task_id: string;
