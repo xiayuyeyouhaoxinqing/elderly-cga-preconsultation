@@ -26,6 +26,10 @@ from app.schemas.assistance_authorization import (
     AssistanceAuthorizationRequest,
     AssistanceAuthorizationRevokeRequest,
 )
+from app.schemas.education_understanding import (
+    EducationUnderstandingDto,
+    EducationUnderstandingReviewRequest,
+)
 from app.schemas.interaction_tools import (
     EducationAcknowledgeRequest,
     HandoffRequest,
@@ -36,17 +40,22 @@ from app.schemas.nursing_plan import (
     NursingPlanGenerateRequest,
     NursingPlanUpdateRequest,
 )
+from app.schemas.preconsultation import (
+    PreconsultationDto,
+    PreconsultationReview,
+    PreconsultationWrite,
+)
 from app.schemas.questionnaire import (
     QuestionnaireAnswersRequest,
     QuestionnaireDto,
 )
-from app.schemas.preconsultation import PreconsultationDto, PreconsultationReview, PreconsultationWrite
 from app.schemas.response import ApiResponse, ok
 from app.schemas.task import BackendTaskDto, CreateTaskRequest, CreateTaskResponse
 from app.services import (
     assessment_consent_service,
     assessment_report_service,
     assistance_authorization_service,
+    education_understanding_service,
     preconsultation_service,
     questionnaire_service,
     task_service,
@@ -429,6 +438,48 @@ def acknowledge_education(
             task_ref,
             req,
             patient_id=patient.id,
+        )
+    )
+
+
+@router.get(
+    "/{task_ref}/education-understanding",
+    response_model=ApiResponse[EducationUnderstandingDto],
+    summary="查询分级宣教掌握度看板",
+)
+def get_education_understanding(
+    task_ref: str,
+    db: DbSession,
+    staff: Annotated[StaffAccount, Depends(require_staff)],
+) -> dict:
+    """汇总任务下宣教材料的分级、患者确认与护士复核掌握度。"""
+    return ok(
+        education_understanding_service.build_understanding(
+            db, task_ref, staff_id=staff.id
+        )
+    )
+
+
+@router.post(
+    "/{task_ref}/education-understanding/{material_id}/review",
+    response_model=ApiResponse[EducationUnderstandingDto],
+    summary="记录宣教掌握度复核",
+)
+def review_education_understanding(
+    task_ref: str,
+    material_id: str,
+    req: EducationUnderstandingReviewRequest,
+    db: DbSession,
+    staff: Annotated[StaffAccount, Depends(require_staff)],
+) -> dict:
+    """追加一条护士复核事件，并返回刷新后的掌握度看板。"""
+    return ok(
+        education_understanding_service.record_review(
+            db,
+            task_ref,
+            material_id,
+            req,
+            staff=staff,
         )
     )
 
