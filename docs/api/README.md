@@ -300,6 +300,39 @@ AI 对话任务创建后会先进入后台准备流程。医护端通过任务�
 `traditional_form` 的任务返回 409，因为代答只存在于传统问卷模式。该接口不写库，
 可在门诊中途预览（未提交时为 0 统计）。
 
+#### 分级宣教掌握度
+
+**接口**:
+
+- `GET /api/tasks/{task_ref}/education-understanding`
+- `POST /api/tasks/{task_ref}/education-understanding/{material_id}/review`
+
+**身份**: 责任护士（非本人任务 403）。
+
+查询按任务聚合三类交互事件：宣教播报 `education_triggered`、患者确认
+`education_status_updated`、护士复核 `education_understanding_reviewed`。
+同一 `material_id` 多次播报合并为一行取最新，统计口径为材料行数而不是播报次数。
+
+分级规则：事件 `level = 1` 为常规宣教 `routine`；`level >= 2`（含缺省）为医学常识宣教
+`medical`，此时 `teachback_required = true`，护士需在宣讲后邀请患者复述。
+
+复核请求体：
+
+```json
+{
+  "understanding": "understood",
+  "need_retell": false,
+  "comment": "能说出造影前必须告知过敏史"
+}
+```
+
+`understanding` 只接受 `understood / partial / not_understood`，不接受把“未复核”当结论；
+复核以事件追加写入 `interaction_event`，最新一条决定展示结果，历史记录保留可追溯，
+接口返回刷新后的完整看板。`need_retell` 与掌握度独立，支持“部分掌握且需重讲”。
+
+`material_id` 必须是该任务真实播报过的材料，否则 404；`understanding_ratio`
+= 已掌握数 ÷ 材料总数，无材料时为 `null`，前端显示“—”。
+
 ---
 
 ### 1.4 取消任务

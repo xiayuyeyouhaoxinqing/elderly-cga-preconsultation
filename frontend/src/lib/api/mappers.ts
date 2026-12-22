@@ -7,6 +7,7 @@ import type {
   CreateTaskRequest,
   DialogHistoryResponse,
   DialogMessageDto,
+  EducationUnderstandingDto,
   ExtractedFieldDto,
   InHospitalPatientDto,
   PatientRecordDto,
@@ -24,6 +25,7 @@ import type {
   AssessmentOption,
   CareTask,
   CollectionMode,
+  EducationUnderstandingBoard,
   InteractionMessage,
   InteractionSession,
   MessageFeedback,
@@ -402,6 +404,75 @@ export function mapAssessmentReport(dto: AssessmentReportDto): AssessmentReport 
       answered: caution.answered,
       displayValue: caution.display_value ?? undefined,
     })),
+    generatedAt: dto.generated_at,
+  };
+}
+
+export function mapEducationUnderstanding(
+  dto: EducationUnderstandingDto
+): EducationUnderstandingBoard {
+  const items = (dto.items ?? []).map((item) => ({
+    eventId: item.event_id,
+    materialId: item.material_id,
+    category: item.category,
+    categoryLabel: item.category_label,
+    level: item.level ?? 0,
+    grade: item.grade,
+    gradeLabel: item.grade_label,
+    title: item.title,
+    priority: item.priority ?? 'medium',
+    teachbackRequired: item.teachback_required ?? item.grade === 'medical',
+    patientAcknowledged: item.patient_acknowledged ?? false,
+    acknowledgedAt: item.acknowledged_at ?? undefined,
+    understanding: item.understanding ?? 'unconfirmed',
+    understandingLabel: item.understanding_label ?? '未复核',
+    needRetell: item.need_retell ?? false,
+    nurseComment: item.nurse_comment ?? '',
+    reviewedBy: item.reviewed_by ?? undefined,
+    reviewedAt: item.reviewed_at ?? undefined,
+    deliveredAt: item.delivered_at ?? undefined,
+  }));
+  const statDto = dto.stat ?? {};
+  const total = statDto.total_count ?? items.length;
+  const understood =
+    statDto.understood_count ??
+    items.filter((item) => item.understanding === 'understood').length;
+  const ratio =
+    statDto.understanding_ratio === null
+      ? undefined
+      : (statDto.understanding_ratio ??
+        (total ? understood / total : undefined));
+  return {
+    taskId: id(dto.task_id),
+    taskNo: dto.task_no,
+    patientName: dto.patient_name ?? undefined,
+    items,
+    stat: {
+      totalCount: total,
+      routineCount:
+        statDto.routine_count ??
+        items.filter((item) => item.grade === 'routine').length,
+      medicalCount:
+        statDto.medical_count ??
+        items.filter((item) => item.grade === 'medical').length,
+      acknowledgedCount:
+        statDto.acknowledged_count ??
+        items.filter((item) => item.patientAcknowledged).length,
+      understoodCount: understood,
+      partialCount:
+        statDto.partial_count ??
+        items.filter((item) => item.understanding === 'partial').length,
+      notUnderstoodCount:
+        statDto.not_understood_count ??
+        items.filter((item) => item.understanding === 'not_understood').length,
+      unconfirmedCount:
+        statDto.unconfirmed_count ??
+        items.filter((item) => item.understanding === 'unconfirmed').length,
+      needRetellCount:
+        statDto.need_retell_count ??
+        items.filter((item) => item.needRetell).length,
+      understandingRatio: ratio,
+    },
     generatedAt: dto.generated_at,
   };
 }

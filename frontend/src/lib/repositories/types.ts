@@ -25,6 +25,8 @@ import type {
   AssessmentScaleConfigSummary,
   EducationMaterialConfig,
   EducationMaterialUpdate,
+  EducationUnderstandingBoard,
+  EducationUnderstandingReviewInput,
   InteractionRuleConfig,
   InteractionRuleMatch,
   InteractionRuleUpdate,
@@ -394,6 +396,16 @@ export interface CareRepository {
     taskId: string,
     signal?: AbortSignal
   ): Promise<AssessmentReport>;
+  getEducationUnderstanding(
+    taskId: string,
+    signal?: AbortSignal
+  ): Promise<EducationUnderstandingBoard>;
+  reviewEducationUnderstanding(
+    taskId: string,
+    materialId: string,
+    input: EducationUnderstandingReviewInput,
+    signal?: AbortSignal
+  ): Promise<EducationUnderstandingBoard>;
   getAssessmentConsent(taskId: string, signal?: AbortSignal): Promise<AssessmentConsent>;
   decideAssessmentConsent(
     taskId: string, consent: AssessmentConsent, decision: 'agree' | 'decline'

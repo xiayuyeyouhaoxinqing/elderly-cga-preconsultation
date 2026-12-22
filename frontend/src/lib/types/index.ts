@@ -452,6 +452,64 @@ export interface AssessmentReport {
   generatedAt: string;
 }
 
+// 分级宣教掌握度：常规宣教 routine，医学常识宣教 medical（需要 Teach-back 反问）
+export type EducationGrade = 'routine' | 'medical';
+export type EducationUnderstandingStatus =
+  | 'unconfirmed'
+  | 'understood'
+  | 'partial'
+  | 'not_understood';
+
+export interface EducationUnderstandingItem {
+  eventId: string;
+  materialId: string;
+  category: string;
+  categoryLabel: string;
+  level: number;
+  grade: EducationGrade;
+  gradeLabel: string;
+  title: string;
+  priority: string;
+  teachbackRequired: boolean;
+  patientAcknowledged: boolean;
+  acknowledgedAt?: string;
+  understanding: EducationUnderstandingStatus;
+  understandingLabel: string;
+  needRetell: boolean;
+  nurseComment: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  deliveredAt?: string;
+}
+
+export interface EducationUnderstandingStat {
+  totalCount: number;
+  routineCount: number;
+  medicalCount: number;
+  acknowledgedCount: number;
+  understoodCount: number;
+  partialCount: number;
+  notUnderstoodCount: number;
+  unconfirmedCount: number;
+  needRetellCount: number;
+  understandingRatio?: number;
+}
+
+export interface EducationUnderstandingBoard {
+  taskId: string;
+  taskNo: string;
+  patientName?: string;
+  items: EducationUnderstandingItem[];
+  stat: EducationUnderstandingStat;
+  generatedAt: string;
+}
+
+export interface EducationUnderstandingReviewInput {
+  understanding: Exclude<EducationUnderstandingStatus, 'unconfirmed'>;
+  needRetell: boolean;
+  comment: string;
+}
+
 // CICARE 阶段
 export type CicareStage =
   | 'connect'
