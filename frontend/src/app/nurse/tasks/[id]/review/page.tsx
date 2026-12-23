@@ -185,10 +185,10 @@ export default function NurseReviewPage() {
           <div>
             <h1 className="text-3xl">护士<span className="text-primary italic">评估复核</span></h1>
             <p className="text-foreground-muted mt-1">
-              {task.patientName} · {task.bedNo} · {task.collectionMode === 'ai_dialogue' ? 'AI结构化结果' : '患者问卷提交'}
+              {task.patientName} · {task.bedNo} · {task.collectionMode === 'ai_dialogue' ? 'AI结构化结果' : '问卷与现场采集结果'}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <IntegrationStatus compact />
             <Badge variant="info">{reviewQuestions.length}项答案</Badge>
             {questionnaire?.submitterType === 'patient_assisted' && (
@@ -224,7 +224,7 @@ export default function NurseReviewPage() {
           <p className="text-xs text-foreground-muted mb-2">规则计分结果</p>
           <div className="flex flex-wrap gap-2">
             {questionnaire.scores.map((score) => (
-              <Badge key={score.scaleId} variant="info">
+              <Badge key={score.scaleId} variant="info" className="max-w-full rounded-xl" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
                 {score.scaleName}：{score.totalScore ?? '—'} 分
                 {score.resultSummary ? ` · ${score.resultSummary}` : ''}
               </Badge>
@@ -255,8 +255,8 @@ export default function NurseReviewPage() {
           const assisted = valueSource === 'assistance_input';
           return (
             <Card key={question.id} padding="lg" className={different ? 'border-amber-300' : ''}>
-              <div className="flex items-start justify-between gap-3 mb-4">
-                <div>
+              <div className="flex min-w-0 items-start justify-between gap-3 mb-4">
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-xs text-foreground-muted">{question.sectionName}</p>
                   <h2 className="font-semibold mt-1">{question.questionText}</h2>
                 </div>
@@ -264,14 +264,16 @@ export default function NurseReviewPage() {
                   {different ? '存在修正' : '一致'}
                 </Badge>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl bg-surface-secondary p-4">
+              <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="min-w-0 wrap-anywhere rounded-xl bg-surface-secondary p-4">
                   <p className="text-xs text-foreground-muted">
                     {task.collectionMode === 'ai_dialogue'
                       ? 'AI结构化答案'
                       : assisted
                         ? '患者提交答案 · 协助人代答'
-                        : '患者提交答案'}
+                        : valueSource === 'nurse'
+                          ? '职工现场采集答案'
+                          : '患者提交答案'}
                   </p>
                   <p className="font-medium mt-2">{source || '未采集'}</p>
                   {sourceMessages?.length && (
@@ -287,7 +289,7 @@ export default function NurseReviewPage() {
                   <label className="text-xs text-foreground-muted">护士独立确认答案</label>
                   <input
                     value={nurse}
-                    disabled={!canReview}
+                    disabled={!canReview || question.staffOnly}
                     onChange={(event) =>
                       setNurseAnswers((current) => ({
                         ...current,
@@ -299,7 +301,7 @@ export default function NurseReviewPage() {
                   {different && (
                     <input
                       value={reasons[question.id] ?? ''}
-                      disabled={!canReview}
+                      disabled={!canReview || question.staffOnly}
                       onChange={(event) =>
                         setReasons((current) => ({
                           ...current,
