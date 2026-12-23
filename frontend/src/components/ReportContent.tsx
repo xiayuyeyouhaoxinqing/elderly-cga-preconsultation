@@ -1,5 +1,8 @@
 'use client';
 
+import { useEffect, useId, useState } from 'react';
+import { reportResultText } from '@/lib/reportResultText';
+import { useQuestionnaireReadingStore } from '@/lib/stores/useQuestionnaireReadingStore';
 import { Badge } from '@/components/shared/Badge';
 import type { AssessmentReport } from '@/lib/types';
 import type { ReportVersion } from '@/lib/repositories/reportVersionRepository';
@@ -17,7 +20,7 @@ const STATUS_LABELS: Record<AssessmentReport['status'], string> = {
 const SUBMITTER_LABELS: Record<string, string> = {
   patient: '患者本人提交',
   patient_assisted: '含协助人代答',
-  nurse: '护士提交',
+  nurse: '职工采集',
 };
 
 function ratioText(ratio?: number) {
@@ -29,10 +32,36 @@ function maskValue(value?: string) {
 }
 
 export function ReportContent({ report, version }: { report: AssessmentReport; version?: ReportVersion }) {
+  const scope = useId();
+  const [target, setTarget] = useState('');
+  const { largeText, highContrast, restorePreferences, togglePreference } = useQuestionnaireReadingStore();
+  useEffect(() => restorePreferences(), [restorePreferences]);
+  const anchor = (index: number) => `${scope}-report-tool-${index}`;
+  function locate() {
+    const element = document.getElementById(anchor(Number(target)));
+    if (!element || target === '') return;
+    element.style.scrollMarginTop = `${(document.querySelector('[data-staff-print-hide]')?.getBoundingClientRect().height ?? 64) + 16}px`;
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
   const stat = report.overallStat;
   const assisted = stat.assistanceCount > 0;
   return (
-        <div className="report-shell rounded-2xl border border-border bg-surface px-4 py-8 shadow-sm md:px-10">
+        <div data-large-text={largeText} data-high-contrast={highContrast} className="report-shell min-w-0 rounded-2xl border border-border bg-surface px-4 py-8 shadow-sm md:px-10">
+          <section className="report-no-print report-reading-controls mb-6 rounded-xl border border-border p-3" aria-label="报告阅读设置与工具目录">
+            <div className="flex flex-wrap gap-3">
+              <button type="button" aria-pressed={largeText} onClick={() => togglePreference('largeText')}>大字模式</button>
+              <button type="button" aria-pressed={highContrast} onClick={() => togglePreference('highContrast')}>高对比</button>
+            </div>
+            {report.scales.length > 0 && <div className="mt-3 flex min-w-0 flex-wrap items-center gap-3">
+              <label htmlFor={`${scope}-directory`}>报告工具目录</label>
+              <select id={`${scope}-directory`} value={target} onChange={e => setTarget(e.target.value)} className="min-w-0 flex-1">
+                <option value="">请选择工具</option>
+                {report.scales.map((scale, index) => <option key={`${scale.scaleId}-${index}`} value={index}>{index + 1}. {scale.scaleName}（已采集 {scale.answeredCount}/{scale.totalCount}）</option>)}
+              </select>
+              <button type="button" disabled={target === ''} onClick={locate}>前往工具</button>
+            </div>}
+          </section>
           <header className="border-b border-border pb-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -97,7 +126,7 @@ export function ReportContent({ report, version }: { report: AssessmentReport; v
               <p className={assisted ? 'font-semibold text-amber-700' : ''}>
                 协助人代答：{stat.assistanceCount} 项
               </p>
-              {stat.nurseCount > 0 && <p>护士确认：{stat.nurseCount} 项</p>}
+              {stat.nurseCount > 0 && <p>职工采集：{stat.nurseCount} 项</p>}
               {stat.aiCount > 0 && <p>AI 抽取：{stat.aiCount} 项</p>}
             </div>
             <p className="mt-2 text-xs text-foreground-muted">
@@ -141,9 +170,10 @@ export function ReportContent({ report, version }: { report: AssessmentReport; v
             )}
           </section>
 
-          {report.scales.map((scale) => (
+          {report.scales.map((scale, index) => (
             <section
               key={scale.scaleId}
+              id={anchor(index)} tabIndex={-1} aria-label={scale.scaleName}
               className="report-card mt-4 rounded-xl border border-border p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -157,13 +187,7 @@ export function ReportContent({ report, version }: { report: AssessmentReport; v
                   {ratioText(scale.sourceStat.assistanceRatio)}
                 </span>
               </div>
-              {scale.totalScore !== undefined && (
-                <p className="mt-2 text-sm">
-                  总分 {scale.totalScore}
-                  {scale.riskLevel ? ` · ${scale.riskLevel}` : ''}
-                  {scale.resultSummary ? ` · ${scale.resultSummary}` : ''}
-                </p>
-              )}
+              <p className="report-result mt-2 text-sm">{reportResultText(scale)}</p>
               {scale.sections.map((section) => (
                 <div key={`${scale.scaleId}-${section.sectionName ?? 'default'}`} className="mt-3">
                   {section.sectionName && (
