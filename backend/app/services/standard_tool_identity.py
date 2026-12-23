@@ -28,4 +28,3 @@ def identify_standard(snapshot):
     except (ValidationError, ValueError, TypeError, AttributeError):
         pass
     return None
-
