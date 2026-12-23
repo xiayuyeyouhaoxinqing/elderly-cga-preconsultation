@@ -158,7 +158,7 @@ export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) 
             <button className={actionClass} onClick={() => window.print()}>打印签署版 / 另存 PDF</button>
           </div>}
         </section>
-        {selected && <ReportContent report={selected.report} version={selected} />}
+        {selected && <ReportContent key={selected.id} report={selected.report} version={selected} />}
       </>}
     </div>
   </NurseLayout>;

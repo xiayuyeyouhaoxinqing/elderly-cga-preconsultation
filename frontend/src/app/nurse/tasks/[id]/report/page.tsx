@@ -96,7 +96,7 @@ export default function NurseAssessmentReportPage() {
           </div>
         </div>
 
-        <ReportContent report={report} />
+        <ReportContent key={report.taskId} report={report} />
       </div>
     </NurseLayout>
   );
