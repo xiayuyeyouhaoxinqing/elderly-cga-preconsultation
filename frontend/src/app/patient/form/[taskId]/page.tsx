@@ -12,12 +12,14 @@ import { Progress } from '@/components/shared/Progress';
 import { Badge } from '@/components/shared/Badge';
 import { IntegrationStatus } from '@/components/shared/IntegrationStatus';
 import { careRepository } from '@/lib/repositories';
+import { getQuestionnaireProgress, validateQuestionnaireQuestions } from '@/lib/patient/questionnaireProgress';
 import { useQuestionnaireReadingStore } from '@/lib/stores/useQuestionnaireReadingStore';
 import { useVerifiedPatientTasks } from '@/lib/patient/useVerifiedPatientTasks';
 import { runtimeConfig } from '@/lib/runtime/config';
 import { useTaskStore } from '@/lib/stores/useTaskStore';
 import { getVisibleQuestions, prototypeQuestions } from '@/lib/mock/assessment';
 import type {
+  AssessmentQuestion,
   AnswerSourceMap,
   PrototypeAnswerValue,
   QuestionnaireAssistanceSnapshot,
@@ -41,6 +43,8 @@ export default function PatientFormPage() {
   const { largeText, highContrast, restorePreferences, togglePreference } =
     useQuestionnaireReadingStore();
   const activeSpeechRef = useRef<ActiveQuestionSpeech | null>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const [focusRequest, setFocusRequest] = useState<{ questionId: string } | null>(null);
 
   const { tasks, loading: verifying, loadError } = useVerifiedPatientTasks();
   const task = tasks.find((item) => item.id === taskId);
@@ -182,13 +186,26 @@ export default function PatientFormPage() {
   const sectionNames = Object.keys(sections);
   const safeSectionIndex = Math.min(currentSection, Math.max(sectionNames.length - 1, 0));
   const currentQuestions = sections[sectionNames[safeSectionIndex]] ?? [];
-  const requiredQuestions = visibleQuestions.filter(
-    (question) => question.required && !question.derived
-  );
-  const answeredCount = requiredQuestions.filter((question) => {
-    const answer = answers[question.id];
-    return Array.isArray(answer) ? answer.length > 0 : answer !== undefined && answer !== null && answer !== '';
-  }).length;
+  const { requiredCount, answeredCount, missingQuestions } = getQuestionnaireProgress(visibleQuestions, answers);
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    const target = document.getElementById(`question-${focusRequest.questionId}`);
+    if (!target) return;
+    const progress = progressRef.current;
+    const offset = progress
+      ? progress.offsetHeight + (Number.parseFloat(getComputedStyle(progress).top) || 0) + 16
+      : 80;
+    target.style.scrollMarginTop = `${offset}px`;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }, [focusRequest]);
+
+  const locateQuestion = (question: AssessmentQuestion, message: string) => {
+    setCurrentSection(sectionNames.indexOf(question.sectionName ?? '其他'));
+    setErrors((current) => ({ ...current, [question.id]: message }));
+    setFocusRequest({ questionId: question.id });
+  };
 
   const handleAnswer = (questionId: string, value: PrototypeAnswerValue) => {
     if (apiMode) {
@@ -198,13 +215,9 @@ export default function PatientFormPage() {
       setErrors((current) => ({ ...current, [questionId]: '' }));
       return;
     }
-    const previousValue = answers[questionId];
-    const wasAnswered = Array.isArray(previousValue)
-      ? previousValue.length > 0
-      : previousValue !== undefined && previousValue !== null && previousValue !== '';
-    const nextAnsweredCount = wasAnswered
-      ? answeredCount
-      : Math.min(answeredCount + 1, requiredQuestions.length);
+    const nextAnswers = { ...answers, [questionId]: value };
+    const nextQuestions = getVisibleQuestions(nextAnswers, task?.scaleIds ?? (task?.scaleId ? [task.scaleId] : undefined));
+    const nextProgress = getQuestionnaireProgress(nextQuestions, nextAnswers);
     saveFormAnswer(taskId, questionId, value);
     if (apiMode) {
       setAnswerSources((current) => ({
@@ -219,33 +232,12 @@ export default function PatientFormPage() {
     });
     updateTask(taskId, {
       taskStatus: 'in_progress',
-      progress: { current: nextAnsweredCount, total: requiredQuestions.length },
+      progress: { current: nextProgress.answeredCount, total: nextProgress.requiredCount },
     });
   };
 
   const validateSection = () => {
-    const nextErrors: Record<string, string> = {};
-    currentQuestions.forEach((question) => {
-      const answer = answers[question.id];
-      if (
-        question.required &&
-        (answer === undefined ||
-          answer === null ||
-          answer === '' ||
-          (Array.isArray(answer) && answer.length === 0))
-      ) {
-        nextErrors[question.id] = '此题为必填项';
-      }
-      if (question.questionType === 'number' && answer !== undefined && answer !== '') {
-        const value = Number(answer);
-        if (question.validationRule?.min !== undefined && value < question.validationRule.min) {
-          nextErrors[question.id] = `数值不能小于 ${question.validationRule.min}`;
-        }
-        if (question.validationRule?.max !== undefined && value > question.validationRule.max) {
-          nextErrors[question.id] = `数值不能大于 ${question.validationRule.max}`;
-        }
-      }
-    });
+    const nextErrors = validateQuestionnaireQuestions(currentQuestions, answers);
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -263,16 +255,11 @@ export default function PatientFormPage() {
 
   const submit = async () => {
     if (leaving || isSubmitting || (apiMode && !writable)) return;
-    if (!validateSection()) return;
-    if (answeredCount !== requiredQuestions.length) {
-      const firstMissing = requiredQuestions.find((question) => {
-        const answer = answers[question.id];
-        return answer === undefined || answer === null || answer === '';
-      });
-      if (firstMissing?.sectionName) {
-        setCurrentSection(sectionNames.indexOf(firstMissing.sectionName));
-        setErrors({ [firstMissing.id]: '请先完成此必填项' });
-      }
+    const submissionErrors = validateQuestionnaireQuestions(visibleQuestions, answers);
+    setErrors(submissionErrors);
+    const firstInvalid = visibleQuestions.find((question) => submissionErrors[question.id]);
+    if (firstInvalid) {
+      locateQuestion(firstInvalid, submissionErrors[firstInvalid.id]);
       return;
     }
     setIsSubmitting(true);
@@ -285,7 +272,7 @@ export default function PatientFormPage() {
         setQuestionnaire((current) => current && { ...current, status: 'submitted' });
         updateTask(taskId, { taskStatus: 'pending_review' });
       } else {
-        submitForm(taskId, requiredQuestions.length);
+        submitForm(taskId, requiredCount);
       }
       if (task?.consentRequired) {
         updateTask(taskId, { taskStatus: 'in_progress' });
@@ -360,7 +347,7 @@ export default function PatientFormPage() {
         data-large-text={largeText}
         data-high-contrast={highContrast}
       >
-        <div className="questionnaire-reading-progress sticky top-16 z-30 border-b border-border bg-[#fffaf6]/95 p-4 backdrop-blur">
+        <div ref={progressRef} className="questionnaire-reading-progress sticky top-16 z-30 border-b border-border bg-[#fffaf6]/95 p-4 backdrop-blur">
           <div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
@@ -372,11 +359,31 @@ export default function PatientFormPage() {
               <div className="flex items-center gap-2">
                 <IntegrationStatus compact />
                 <Badge variant="primary" size="sm">
-                  {answeredCount}/{requiredQuestions.length}
+                  {answeredCount}/{requiredCount}
                 </Badge>
               </div>
             </div>
-            <Progress value={answeredCount} max={requiredQuestions.length} size="md" />
+            <Progress value={answeredCount} max={Math.max(requiredCount, 1)} size="md" />
+            {visibleQuestions.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="questionnaire-reading-note text-sm text-foreground" aria-live="polite">
+                  {missingQuestions.length > 0
+                    ? `已答 ${answeredCount} 题 · 未答 ${missingQuestions.length} 题`
+                    : '必答题已全部完成'}
+                </p>
+                {missingQuestions.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="questionnaire-reading-action min-h-11 border-primary text-primary"
+                    disabled={leaving || isSubmitting}
+                    onClick={() => locateQuestion(missingQuestions[0], '请先完成此必填项')}
+                  >
+                    查看未答题
+                  </Button>
+                )}
+              </div>
+            )}
             <div role="status" className="questionnaire-reading-note questionnaire-draft-status mt-2 flex items-center gap-1 text-xs text-green-700">
               <CloudArrowUpIcon className="h-4 w-4 shrink-0" />
               {draftStatus === 'saving'
@@ -448,33 +455,42 @@ export default function PatientFormPage() {
             </div>
           )}
           <fieldset disabled={leaving || isSubmitting} className="space-y-4">
-          {currentQuestions.map((question) => {
-            if (assistMode && question.assistAllowed === false) {
-              return (
-                <Card key={question.id} padding="md" className="border-dashed">
+          {currentQuestions.map((question) => (
+            <div
+              key={question.id}
+              id={`question-${question.id}`}
+              tabIndex={-1}
+              aria-label={question.questionText}
+              data-invalid={Boolean(errors[question.id])}
+              className="questionnaire-question-anchor rounded-3xl"
+            >
+              {assistMode && question.assistAllowed === false ? (
+                <Card padding="md" className="border-dashed">
                   <p className="text-xs text-foreground-muted">{question.sectionName}</p>
                   <p className="mt-1 font-medium">{question.questionText}</p>
                   <p className="mt-2 text-sm text-amber-700">
                     此题需本人作答或由医务人员现场评估，请关闭“协助人代答”后填写。
                   </p>
+                  {errors[question.id] && <p className="mt-2 text-sm text-danger">{errors[question.id]}</p>}
                 </Card>
-              );
-            }
-            return (
-              <QuestionCard
-                key={JSON.stringify([taskId, sectionNames[safeSectionIndex], question.id])}
-                question={question}
-                value={answers[question.id]}
-                onChange={(value) => handleAnswer(question.id, value)}
-                error={errors[question.id]}
-                readingControl={<QuestionSpeechButton question={question} activeSpeechRef={activeSpeechRef} />}
-                onInteract={() => {
-                  const reading = activeSpeechRef.current;
-                  if (reading && reading.questionId !== question.id) reading.stop();
-                }}
-              />
-            );
-          })}
+
+              ) : (
+                <QuestionCard
+                  key={JSON.stringify([taskId, sectionNames[safeSectionIndex], question.id])}
+                  readingControl={<QuestionSpeechButton question={question} activeSpeechRef={activeSpeechRef} />}
+                  onInteract={() => {
+                    const reading = activeSpeechRef.current;
+                    if (reading && reading.questionId !== question.id) reading.stop();
+                  }}
+                  question={question}
+                  value={answers[question.id]}
+                  onChange={(value) => handleAnswer(question.id, value)}
+                  error={errors[question.id]}
+                />
+              )}
+            </div>
+          ))}
+
           </fieldset>
         </div>
 
