@@ -671,7 +671,7 @@ def _parse_value(
             "selected_options": selected,
             "clinical_score": sum(
                 (option.clinical_score or Decimal(0)) for option in selected
-            ),
+            ) if any(option.clinical_score is not None for option in selected) else None,
         }
     if question_type == "number":
         return {
