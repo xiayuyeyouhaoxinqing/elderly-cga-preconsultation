@@ -29,6 +29,7 @@ import {
   CheckCircleIcon,
   CloudArrowUpIcon,
 } from '@heroicons/react/24/outline';
+import QuestionSpeechButton, { type ActiveQuestionSpeech } from './QuestionSpeechButton';
 import './reading.css';
 
 const EMPTY_FORM_ANSWERS: Record<string, PrototypeAnswerValue> = {};
@@ -39,6 +40,7 @@ export default function PatientFormPage() {
   const apiMode = runtimeConfig.dataMode === 'api';
   const { largeText, highContrast, restorePreferences, togglePreference } =
     useQuestionnaireReadingStore();
+  const activeSpeechRef = useRef<ActiveQuestionSpeech | null>(null);
 
   const { tasks, loading: verifying, loadError } = useVerifiedPatientTasks();
   const task = tasks.find((item) => item.id === taskId);
@@ -460,11 +462,16 @@ export default function PatientFormPage() {
             }
             return (
               <QuestionCard
-                key={question.id}
+                key={JSON.stringify([taskId, sectionNames[safeSectionIndex], question.id])}
                 question={question}
                 value={answers[question.id]}
                 onChange={(value) => handleAnswer(question.id, value)}
                 error={errors[question.id]}
+                readingControl={<QuestionSpeechButton question={question} activeSpeechRef={activeSpeechRef} />}
+                onInteract={() => {
+                  const reading = activeSpeechRef.current;
+                  if (reading && reading.questionId !== question.id) reading.stop();
+                }}
               />
             );
           })}
