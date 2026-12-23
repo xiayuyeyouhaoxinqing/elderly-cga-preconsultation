@@ -31,6 +31,7 @@ import {
 interface NurseLayoutProps {
   children: ReactNode;
   wide?: boolean;
+  confirmNavigation?: () => boolean;
 }
 
 const navigation = [
@@ -49,8 +50,12 @@ const subscribeToHydration = () => () => undefined;
 export default function NurseLayout({
   children,
   wide = false,
+  confirmNavigation,
 }: NurseLayoutProps) {
   const pathname = usePathname();
+  const guardNavigation = (event: { preventDefault: () => void }) => {
+    if (confirmNavigation && !confirmNavigation()) event.preventDefault();
+  };
   const router = useRouter();
   const { user, login, logout, isAuthenticated } = useUserStore();
   const canCare = hasStaffPermission(user, 'care:access');
@@ -172,7 +177,7 @@ export default function NurseLayout({
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <div className="flex items-center space-x-8">
-              <Link href={canCare ? "/nurse/dashboard" : "/nurse/scales"} className="flex items-center space-x-2">
+              <Link href={canCare ? "/nurse/dashboard" : "/nurse/scales"} onNavigate={guardNavigation} className="flex items-center space-x-2">
                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                   <span className="text-white font-bold">医</span>
                 </div>
@@ -187,6 +192,7 @@ export default function NurseLayout({
                     <Link
                       key={item.name}
                       href={item.href}
+                      onNavigate={guardNavigation}
                       className={cn(
                         'flex items-center space-x-2 px-2 2xl:px-4 py-2 rounded-full text-sm font-medium transition-all duration-200',
                         isActive
@@ -228,6 +234,7 @@ export default function NurseLayout({
               <Link
                 key={item.name}
                 href={item.href}
+                  onNavigate={guardNavigation}
                 className={cn(
                   'flex items-center gap-1.5 px-3 py-2 rounded-full text-sm whitespace-nowrap',
                   isActive
@@ -312,6 +319,7 @@ export default function NurseLayout({
                   <div className="mt-3 flex items-center gap-3">
                     <Link
                       href={`/nurse/monitor/${request.taskId}`}
+                        onNavigate={guardNavigation}
                       className="text-sm font-medium text-primary"
                     >
                       立即查看
