@@ -105,11 +105,13 @@ def create_app() -> FastAPI:
         sse,
         system_config,
         tasks,
+        tool_execution,
         voice_dialog,
     )
 
     app.include_router(auth.router)
     app.include_router(tasks.router)
+    app.include_router(tool_execution.router)
     app.include_router(dialog.router)
     app.include_router(sse.router)
     app.include_router(patients.router)
