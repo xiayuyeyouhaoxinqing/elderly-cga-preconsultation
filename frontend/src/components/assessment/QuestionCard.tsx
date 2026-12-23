@@ -1,6 +1,8 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { motion, type Variants } from 'framer-motion';
+import { BOOLEAN_ANSWER_OPTIONS } from '@/components/assessment/questionSpeech';
 import { Card } from '@/components/shared/Card';
 import { Badge } from '@/components/shared/Badge';
 import type { AssessmentQuestion } from '@/lib/types';
@@ -17,6 +19,8 @@ interface QuestionCardProps {
   onChange: (value: AnswerValue) => void;
   error?: string;
   animate?: boolean;
+  readingControl?: ReactNode;
+  onInteract?: () => void;
 }
 
 export default function QuestionCard({
@@ -25,6 +29,8 @@ export default function QuestionCard({
   onChange,
   error,
   animate = true,
+  readingControl,
+  onInteract,
 }: QuestionCardProps) {
   const inputValue =
     typeof value === 'string' || typeof value === 'number' ? value : '';
@@ -207,10 +213,7 @@ export default function QuestionCard({
       case 'boolean':
         return (
           <div className="grid grid-cols-2 gap-3">
-            {[
-              { value: true, label: '是' },
-              { value: false, label: '否' },
-            ].map((option) => (
+            {BOOLEAN_ANSWER_OPTIONS.map((option) => (
               <button
                 key={option.label}
                 type="button"
@@ -237,6 +240,8 @@ export default function QuestionCard({
     <Card
       padding="none"
       className={`questionnaire-question patient-card p-4 ${error ? 'border-2 border-danger' : ''}`}
+      onFocusCapture={onInteract}
+      onClickCapture={onInteract}
     >
       {/* 题目编码仅用于接口和审计，不向用户展示；必填标记与题目同行，避免顶部产生空白区域 */}
       <div className="flex items-start gap-3 mb-4">
@@ -256,6 +261,8 @@ export default function QuestionCard({
           {question.description}
         </p>
       )}
+
+      {readingControl}
 
       {/* 输入控件 */}
       <div className="mb-2">{renderInput()}</div>
