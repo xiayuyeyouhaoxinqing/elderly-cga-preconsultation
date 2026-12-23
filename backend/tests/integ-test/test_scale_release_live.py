@@ -245,9 +245,20 @@ def test_live_standard_draft_to_scored_questionnaire(
         incomplete = dict(answers)
         incomplete.pop(str(questions[-1]['id']))
         missing = client.post(path+'/submit', headers=cookie, json={'task_id':task_id, 'answers':incomplete})
-        assert missing.status_code == 422, missing.text
+        assert missing.status_code == (403 if filename.name == 'b16.json' else 422), missing.text
         assert client.get(path, headers=cookie).json()['data']['scores'] == []
         response = client.post(path+'/submit', headers=cookie, json={'task_id':task_id, 'answers':answers})
+        if filename.name == 'b16.json':
+            assert response.status_code == 403, response.text
+            tool = client.get(f'/api/tasks/{task_id}/standard-tools', headers=headers['N']).json()['data'][0]
+            raw = {q['question_code']: answers[str(q['id'])] for q in questions}
+            request = {'expected_version_hash': tool['version_hash'], 'expected_submission_id': None, 'answers': raw}
+            collect_path = f"/api/tasks/{task_id}/standard-tools/{tool['instance_id']}"
+            incomplete_raw = dict(raw); incomplete_raw.pop(questions[-1]['question_code'])
+            assert client.post(collect_path, headers=headers['N'], json={**request, 'answers': incomplete_raw}).status_code == 422
+            collected = client.post(collect_path, headers=headers['N'], json=request)
+            assert collected.status_code == 200, collected.text
+            response = client.get(path, headers=headers['N'])
         assert response.status_code == 200, response.text
         score = response.json()['data']['scores'][0]
         assert (score['total_score'], score['result_summary']) == (total, interpretation)

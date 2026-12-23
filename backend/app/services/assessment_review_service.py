@@ -170,10 +170,11 @@ def submit_assessment_review(
     if not instances:
         raise AppError(ErrorCode.ERR_COMMON_001, "当前任务没有可复核的评估实例")
     if task.collection_mode == 'traditional_form':
-        from app.services import questionnaire_service, standard_tools
+        from app.services import questionnaire_service
+        from app.services.standard_collection_policy import collection_spec
         from app.models.assessment_template import AssessmentScaleVersion
         standard_ids={instance.scale_version_id for instance in instances
-                      if standard_tools.tool_code(db.get(AssessmentScaleVersion,instance.scale_version_id).scale_snapshot)}
+                      if collection_spec(db.get(AssessmentScaleVersion,instance.scale_version_id).scale_snapshot)}
         if standard_ids:
             snapshot=questionnaire_service.get_questionnaire(db,str(task.id),staff_id=staff_id)
             values={str(a.question_id):(a.display_value or '').strip() for a in snapshot.answers}

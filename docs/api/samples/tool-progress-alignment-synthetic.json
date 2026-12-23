@@ -1,0 +1,134 @@
+{
+  "synthetic_only": true,
+  "contract_version": "cga.tool-execution.v1",
+  "task_id": 9001,
+  "progress_stage": "collecting",
+  "tools": [
+    {
+      "tool_code": "cga_b13",
+      "applicability": "applicable",
+      "collection_state": "pending_review",
+      "collection_result": {
+        "task_id": 9001,
+        "instance_id": 9002,
+        "scale_code": "synthetic_b13",
+        "standard_tool_code": "cga_b13",
+        "version_id": 9003,
+        "version_code": "synthetic-v1",
+        "version_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "source": "合成演示，非患者或临床数据",
+        "calculator_id": "wst888_2026_b13_v1",
+        "submission_id": 9004,
+        "submission_status": "submitted",
+        "submission_type": "patient_self",
+        "submitter_type": "patient",
+        "submitter_id": 9005,
+        "operator_snapshot": null,
+        "submitted_at": "2026-12-23T10:00:00Z",
+        "raw_values": {
+          "q1": "s0",
+          "q2": "s0",
+          "q3": "s0",
+          "q4": "s0",
+          "q5": "s0",
+          "q6": "s0",
+          "q7": "s0",
+          "q8": "s0"
+        },
+        "answers": [],
+        "total_score": 0.0,
+        "result_summary": "合成零分结果，待复核",
+        "risk_level": null,
+        "result_kind": "score",
+        "clinical_note": null,
+        "latest_review": null,
+        "disposition": null
+      },
+      "disposition": null,
+      "override_reason": null
+    },
+    {
+      "tool_code": "cga_b03",
+      "applicability": "applicable",
+      "collection_state": "pending",
+      "collection_result": null,
+      "disposition": {
+        "tool_code": "cga_b03",
+        "disposition": "refused",
+        "reason_code": "declined",
+        "reason_text": "合成：受评估者拒绝本次测试",
+        "operator": {
+          "staff_id": 9012,
+          "staff_no": "SYNTHETIC",
+          "staff_name": "合成操作员"
+        },
+        "decided_at": "2026-12-23T10:00:00Z",
+        "rule_ref": null,
+        "evidence_refs": [],
+        "alternative_tool_code": null
+      },
+      "override_reason": null
+    },
+    {
+      "tool_code": "cga_b17",
+      "applicability": "applicable",
+      "collection_state": "pending",
+      "collection_result": null,
+      "disposition": {
+        "tool_code": "cga_b17",
+        "disposition": "cannot_complete",
+        "reason_code": "acute_safety_risk",
+        "reason_text": "合成：无法安全完成测试",
+        "operator": {
+          "staff_id": 9012,
+          "staff_no": "SYNTHETIC",
+          "staff_name": "合成操作员"
+        },
+        "decided_at": "2026-12-23T10:00:00Z",
+        "rule_ref": null,
+        "evidence_refs": [],
+        "alternative_tool_code": null
+      },
+      "override_reason": null
+    },
+    {
+      "tool_code": "cga_b06",
+      "applicability": "not_applicable",
+      "collection_state": "pending",
+      "collection_result": null,
+      "disposition": {
+        "tool_code": "cga_b06",
+        "disposition": "not_applicable",
+        "reason_code": "alternative_selected",
+        "reason_text": "合成：依据路径改用B.7",
+        "operator": {
+          "staff_id": 9012,
+          "staff_no": "SYNTHETIC",
+          "staff_name": "合成操作员"
+        },
+        "decided_at": "2026-12-23T10:00:00Z",
+        "rule_ref": "synthetic-path-v1",
+        "evidence_refs": [
+          {
+            "kind": "screening_record",
+            "id": 9010
+          },
+          {
+            "kind": "protected_file",
+            "id": 9011
+          }
+        ],
+        "alternative_tool_code": "cga_b07"
+      },
+      "override_reason": null
+    },
+    {
+      "tool_code": "cga_b16",
+      "applicability": "pending_rule",
+      "collection_state": "pending_onsite",
+      "collection_result": null,
+      "disposition": null,
+      "override_reason": null
+    }
+  ]
+}

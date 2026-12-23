@@ -12,6 +12,7 @@ from app.errors.handlers import AppError
 from app.models import (AssessmentAnswer, AssessmentAnswerOption, AssessmentQuestion,
                         AssessmentSubmission, AssessmentScore, Patient, PatientEncounter)
 from app.services import standard_tools
+from app.services.standard_collection_policy import collection_spec
 from app.services.staff_permissions import require_permission
 
 
@@ -45,12 +46,8 @@ def raw_values(db, answers):
 
 
 def _latest(db, instance_id):
-    return db.scalar(select(AssessmentSubmission).where(
-        AssessmentSubmission.assessment_instance_id == instance_id,
-        (AssessmentSubmission.submission_type=='patient_self') |
-        ((AssessmentSubmission.submission_type=='nurse_independent') & AssessmentSubmission.id.in_(
-            select(AssessmentScore.submission_id).where(AssessmentScore.calculation_detail['calculator'].astext.is_not(None)))),
-        AssessmentSubmission.deleted == 0).order_by(AssessmentSubmission.id.desc()))
+    from app.services import questionnaire_service as qs
+    return qs._latest_submissions(db, [instance_id]).get(instance_id)
 
 
 def list_tools(db, task_ref, staff):
@@ -61,15 +58,16 @@ def list_tools(db, task_ref, staff):
     qs._assert_traditional_task(task)
     rows = []
     for instance, scale, version in qs._load_instance_rows(db, task.id):
-        code = standard_tools.tool_code(version.scale_snapshot)
-        if not code: continue
+        spec = collection_spec(version.scale_snapshot)
+        if not spec: continue
+        code = spec['code']
         submission = _latest(db, instance.id)
         answers = list(db.scalars(select(AssessmentAnswer).where(AssessmentAnswer.submission_id == submission.id,
                       AssessmentAnswer.deleted == 0))) if submission else []
         score = db.scalar(select(AssessmentScore).where(AssessmentScore.submission_id == submission.id)) if submission else None
         rows.append(dict(instance_id=instance.id, name=scale.scale_name, tool=code, version_hash=version.content_hash,
             version_code=version.version_code, source=version.scale_snapshot['source'],
-            collector=standard_tools.catalog()[code]['collector'], conditions=standard_tools.catalog()[code]['conditions'],
+            collector=spec['collector'], conditions=spec['conditions'],
             sections=version.scale_snapshot['sections'], answers=raw_values(db, answers),
             latest_submission_id=submission.id if submission else None,
             total_score=float(submission.total_score) if submission and submission.total_score is not None else None,
@@ -92,8 +90,9 @@ def collect(db, task_ref, instance_id, req, staff):
     row = next((r for r in qs._load_instance_rows(db, task.id) if r[0].id == instance_id), None)
     if row is None: raise AppError(ErrorCode.ERR_COMMON_001,'工具不属于当前任务',404)
     instance, scale, version = row
-    code = standard_tools.tool_code(version.scale_snapshot)
-    if not code: raise AppError(ErrorCode.ERR_COMMON_001,'此入口仅用于v2标准工具',422)
+    spec = collection_spec(version.scale_snapshot)
+    if not spec: raise AppError(ErrorCode.ERR_COMMON_001,'此入口仅用于已登记的标准采集工具',422)
+    code = spec['code']
     if req.expected_version_hash != version.content_hash: raise AppError(ErrorCode.ERR_COMMON_003,'量表版本已变化',409)
     fingerprint=hashlib.sha256(json.dumps({'answers':req.answers,'note':req.clinical_note},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     latest = _latest(db, instance.id)
@@ -103,13 +102,20 @@ def collect(db, task_ref, instance_id, req, staff):
         if latest and latest.submitter_id==staff.id and detail.get('input_hash')==fingerprint:
             return next(r for r in list_tools(db,task_ref,staff) if r['instance_id']==instance_id)
         raise AppError(ErrorCode.ERR_COMMON_003,'采集记录已变化，请重新读取后核对',409)
-    try:
-        standard_tools.calculate(code, req.answers)
-    except ValueError as exc: raise AppError(ErrorCode.ERR_COMMON_001,str(exc),422) from exc
+    if spec['calculator_id']:
+        try:
+            standard_tools.calculate(code, req.answers)
+        except ValueError as exc: raise AppError(ErrorCode.ERR_COMMON_001,str(exc),422) from exc
+        active_questions = standard_tools.active_questions(code, req.answers)
+    else:
+        active_questions = [q for section in spec['template']['sections'] for q in section['questions']]
+        known = {q['code'] for q in active_questions}
+        if set(req.answers) - known or any(q['required'] and q['code'] not in req.answers for q in active_questions):
+            raise AppError(ErrorCode.ERR_COMMON_001, '请完成本工具全部必填项，不得提交未知字段', 422)
     if task.assigned_nurse_id is None: task.assigned_nurse_id=staff.id
     submission=AssessmentSubmission(submission_no='SUB-'+uuid4().hex[:16].upper(),assessment_instance_id=instance.id,
         submission_type='nurse_independent',submitter_type='nurse',submitter_id=staff.id,submission_status='submitted',
-        submitted_at=datetime.now(UTC),total_question_count=len(standard_tools.active_questions(code,req.answers)),
+        submitted_at=datetime.now(UTC),total_question_count=len(active_questions),
         answered_question_count=len(req.answers),creator=staff.staff_no,updator=staff.staff_no)
     db.add(submission); db.flush()
     questions=qs._load_question_rows(db,[row])
@@ -118,6 +124,8 @@ def collect(db, task_ref, instance_id, req, staff):
         if question.question_code not in req.answers: continue
         option_map={o.option_code:o for o in options.get(question.id,[])}
         parsed=qs._parse_value(question,req.answers[question.question_code],option_map)
+        if parsed is None and question.required:
+            raise AppError(ErrorCode.ERR_COMMON_001, f'请填写“{question.question_name}”', 422)
         qs._upsert_answer(db,submission=submission,question=question,parsed=parsed,option_map=option_map,
                           actor=staff.staff_no,value_source='nurse')
     db.flush()
@@ -126,10 +134,11 @@ def collect(db, task_ref, instance_id, req, staff):
     db.flush()
     score=db.scalar(select(AssessmentScore).where(AssessmentScore.submission_id==submission.id))
     score.calculation_detail={**(score.calculation_detail or {}),'input_hash':fingerprint,
-                              'calculator':version.scale_snapshot['standard_tool'],'clinical_note':req.clinical_note,
+                              **({'calculator':spec['calculator_id']} if spec['calculator_id'] else {'collection_policy':spec['policy_id']}),
+                              'clinical_note':req.clinical_note,
                               'staff_no':staff.staff_no,'staff_name':staff.staff_name}
     if req.clinical_note:
-        submission.result_summary += '；医务人员补充判断：'+req.clinical_note
+        submission.result_summary = (submission.result_summary or '') + '；医务人员补充判断：'+req.clinical_note
         score.interpretation=submission.result_summary
     instance.instance_status='submitted'; instance.assessor_type='nurse'; instance.assessor_id=staff.id
     instance.assessed_at=datetime.now(UTC)

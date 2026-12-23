@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from app.services import standard_tools
+from app.services.standard_collection_policy import staff_only, LEGACY_B16_POLICY
 
 import logging
 import re
@@ -211,9 +212,12 @@ def _latest_submissions(
             AssessmentSubmission.assessment_instance_id.in_(instance_ids),
             (AssessmentSubmission.submission_type == "patient_self") |
             ((AssessmentSubmission.submission_type == "nurse_independent") &
-             (AssessmentScaleVersion.scale_snapshot['format'].astext == 'cga.scale.v2') &
-             AssessmentSubmission.id.in_(select(AssessmentScore.submission_id).where(
-                 AssessmentScore.calculation_detail['calculator'].astext.is_not(None)))),
+             (((AssessmentScaleVersion.scale_snapshot['format'].astext == 'cga.scale.v2') &
+               AssessmentSubmission.id.in_(select(AssessmentScore.submission_id).where(
+                   AssessmentScore.deleted == 0, AssessmentScore.calculation_detail['calculator'].astext.is_not(None)))) |
+              ((AssessmentScaleVersion.scale_snapshot['format'].astext == 'cga.scale.v1') &
+               AssessmentSubmission.id.in_(select(AssessmentScore.submission_id).where(
+                   AssessmentScore.deleted == 0, AssessmentScore.calculation_detail['collection_policy'].astext == LEGACY_B16_POLICY))))),
             AssessmentSubmission.deleted == 0,
         )
         .order_by(AssessmentSubmission.id.asc())
@@ -366,7 +370,7 @@ def _question_dto(
             for option in options.get(question.id, [])
         ],
         assist_allowed=assist_verdict.allowed,
-        staff_only=standard_tools.catalog().get(standard_tools.tool_code(version.scale_snapshot), {}).get('collector') == 'staff',
+        staff_only=staff_only(version.scale_snapshot),
     )
 
 
@@ -565,7 +569,7 @@ def _build_dto(db: Session, task: CareTask) -> QuestionnaireDto:
             .order_by(AssessmentReview.id.desc())
             .limit(1)
         )
-    status = _status(task, submissions, returned=latest_return is not None, has_standard_tools=bool(active_codes))
+    status = _status(task, submissions, returned=latest_return is not None, has_standard_tools=bool(active_codes) or any(staff_only(r[2].scale_snapshot) for r in instance_rows))
     scores: list[QuestionnaireScoreDto] = []
     for instance, scale, version in instance_rows:
         submission = submissions.get(instance.id)
@@ -981,6 +985,16 @@ def _copy_patient_answers(db: Session, source_id: int, target_id: int, *, actor:
     db.flush()
 
 
+def _reject_professional_answers(request, question_rows):
+    by_code, by_id = _question_maps(question_rows)
+    professional = {r[3].id for r in question_rows
+        if staff_only(r[2].scale_snapshot)}
+    for key in request.answers:
+        resolved = by_code.get(key) or (by_id.get(int(key)) if key.isdigit() else None)
+        if resolved and resolved[1].id in professional:
+            raise AppError(ErrorCode.ERR_COMMON_002, '专业现场工具仅允许责任职工采集', 403)
+
+
 def _save_answers(
     db: Session,
     task: CareTask,
@@ -993,14 +1007,9 @@ def _save_answers(
     instance_rows = _load_instance_rows(db, task.id)
     question_rows = _load_question_rows(db, instance_rows)
     by_code, by_id = _question_maps(question_rows)
-    professional = {r[3].id for r in question_rows
-        if standard_tools.catalog().get(standard_tools.tool_code(r[2].scale_snapshot), {}).get('collector') == 'staff'}
-    for key in request.answers:
-        resolved = by_code.get(key) or (by_id.get(int(key)) if key.isdigit() else None)
-        if resolved and resolved[1].id in professional:
-            raise AppError(ErrorCode.ERR_COMMON_002, '专业现场工具仅允许责任职工采集', 403)
+    _reject_professional_answers(request, question_rows)
     instance_rows = [r for r in instance_rows
-        if standard_tools.catalog().get(standard_tools.tool_code(r[2].scale_snapshot), {}).get('collector') != 'staff']
+        if not staff_only(r[2].scale_snapshot)]
     if not instance_rows:
         raise AppError(ErrorCode.ERR_COMMON_003, '本任务需由责任职工现场采集', 409)
     allowed_versions = {r[2].id for r in instance_rows}
@@ -1118,6 +1127,7 @@ def save_draft(
     _assert_traditional_task(task)
     _assert_request_task_id(task, request.task_id)
     if task.task_status in {"pending_review", "completed"}:
+        _reject_professional_answers(request, _load_question_rows(db, _load_instance_rows(db, task.id)))
         raise AppError(ErrorCode.ERR_COMMON_003, "问卷已提交，当前不可修改", http_status=409)
     try:
         _save_answers(
@@ -1156,6 +1166,7 @@ def submit_questionnaire(
     _assert_traditional_task(task)
     _assert_request_task_id(task, request.task_id)
     if task.task_status in {"pending_review", "completed"}:
+        _reject_professional_answers(request, _load_question_rows(db, _load_instance_rows(db, task.id)))
         return _build_dto(db, task)
     try:
         submissions, missing = _save_answers(
