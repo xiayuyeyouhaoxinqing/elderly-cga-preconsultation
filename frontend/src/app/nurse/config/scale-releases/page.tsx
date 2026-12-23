@@ -118,6 +118,10 @@ export default function ScaleReleasesPage() {
           <span className="font-medium">WS/T 888—2026 待审核草稿</span>
           <a href="/scale-templates/wst888/b01.json" download="wst888-b01.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.1 基本日常活动</a>
           <a href="/scale-templates/wst888/b02.json" download="wst888-b02.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.2 工具性日常活动</a>
+          <a href="/scale-templates/wst888/b04.json" download="wst888-b04.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.4 视力简易评估</a>
+          <a href="/scale-templates/wst888/b06.json" download="wst888-b06.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.6 听力简易评估</a>
+          <a href="/scale-templates/wst888/b09.json" download="wst888-b09.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.9 居家环境筛查</a>
+          <a href="/scale-templates/wst888/b14.json" download="wst888-b14.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.14 慢性疼痛数字评定</a>
         </div>
       </section>}
       <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">

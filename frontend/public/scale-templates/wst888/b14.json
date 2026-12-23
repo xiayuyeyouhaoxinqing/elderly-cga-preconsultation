@@ -1,0 +1,104 @@
+{
+  "format": "cga.scale.v1",
+  "scale_code": "cga_b14",
+  "name": "慢性疼痛数字评定量表",
+  "scale_type": "慢性疼痛",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.14，PDF物理页21（印刷页19）",
+  "sections": [
+    {
+      "code": "main",
+      "name": "慢性疼痛数字评定（用于慢性疼痛筛查阳性且能自评者，由评估人员核实适用性）",
+      "questions": [
+        {
+          "code": "pain",
+          "text": "请选择符合当前疼痛情况的一项",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "无疼痛",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "翻身、咳嗽、深呼吸时感疼痛",
+              "score": 1
+            },
+            {
+              "code": "option_3",
+              "label": "翻身或咳嗽时感疼痛，静息时无疼痛",
+              "score": 2
+            },
+            {
+              "code": "option_4",
+              "label": "咳嗽或深呼吸时感疼痛，静息时无疼痛",
+              "score": 3
+            },
+            {
+              "code": "option_5",
+              "label": "静息时感间歇疼痛（开始影响生活质量）",
+              "score": 4
+            },
+            {
+              "code": "option_6",
+              "label": "静息时感持续疼痛",
+              "score": 5
+            },
+            {
+              "code": "option_7",
+              "label": "静息时感疼痛较重",
+              "score": 6
+            },
+            {
+              "code": "option_8",
+              "label": "疼痛较重，翻转不安，无法入睡",
+              "score": 7
+            },
+            {
+              "code": "option_9",
+              "label": "持续疼痛难忍，全身大汗",
+              "score": 8
+            },
+            {
+              "code": "option_10",
+              "label": "剧烈疼痛，无法忍受",
+              "score": 9
+            },
+            {
+              "code": "option_11",
+              "label": "极度疼痛，生不如死",
+              "score": 10
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "band_1",
+      "minimum": 0,
+      "maximum": 0,
+      "result": "无疼痛"
+    },
+    {
+      "code": "band_2",
+      "minimum": 1,
+      "maximum": 3,
+      "result": "轻度疼痛"
+    },
+    {
+      "code": "band_3",
+      "minimum": 4,
+      "maximum": 6,
+      "result": "中度疼痛"
+    },
+    {
+      "code": "band_4",
+      "minimum": 7,
+      "maximum": 10,
+      "result": "重度疼痛"
+    }
+  ]
+}

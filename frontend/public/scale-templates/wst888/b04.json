@@ -1,0 +1,74 @@
+{
+  "format": "cga.scale.v1",
+  "scale_code": "cga_b04",
+  "name": "视力简易评估表",
+  "scale_type": "感官功能",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.4，PDF物理页13（印刷页11）",
+  "sections": [
+    {
+      "code": "main",
+      "name": "视力简易评估（若平日佩戴老花镜或近视镜，应在佩戴眼镜的情况下评估）",
+      "questions": [
+        {
+          "code": "vision",
+          "text": "请选择符合当前视力情况的一项",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "能看清书报上的标准字体",
+              "score": 4
+            },
+            {
+              "code": "option_2",
+              "label": "能看清楚大字体，但看不清书报上的标准字体",
+              "score": 3
+            },
+            {
+              "code": "option_3",
+              "label": "视力有限，看不清报纸大标题，但能辨认物体",
+              "score": 2
+            },
+            {
+              "code": "option_4",
+              "label": "辨认物体有困难，但眼睛能跟随物体移动，只能看到光、颜色和形状",
+              "score": 1
+            },
+            {
+              "code": "option_5",
+              "label": "没有视力，眼睛不能跟随物体移动",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "band_1",
+      "minimum": 0,
+      "maximum": 0,
+      "result": "完全失明"
+    },
+    {
+      "code": "band_2",
+      "minimum": 1,
+      "maximum": 2,
+      "result": "盲"
+    },
+    {
+      "code": "band_3",
+      "minimum": 3,
+      "maximum": 3,
+      "result": "低视力"
+    },
+    {
+      "code": "band_4",
+      "minimum": 4,
+      "maximum": 4,
+      "result": "视力正常"
+    }
+  ]
+}

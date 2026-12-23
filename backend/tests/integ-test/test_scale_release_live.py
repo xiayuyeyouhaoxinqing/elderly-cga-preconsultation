@@ -171,6 +171,18 @@ def test_live_concurrent_upload_and_publication(release_context):
 @pytest.mark.parametrize(("filename", "selected", "total", "interpretation"), [
     ("b01.json", [1, 2, 2, 1, 1, 1, 3, 4, 4, 3], 40, "重度依赖"),
     ("b02.json", [1, 3, 2, 4, 3, 3, 1, 1], 6, "轻度依赖"),
+    ("b04.json", [1], 4, "视力正常"),
+    ("b04.json", [4], 1, "盲"),
+    ("b06.json", [2], 3, "听力下降"),
+    ("b06.json", [5], 0, "完全失聪"),
+    ("b09.json", [1] * 14, 0, "得分越低，表明居家环境风险越大。"),
+    ("b09.json", [2] * 14, 14, "得分越低，表明居家环境风险越大。"),
+    ("b14.json", [1], 0, "无疼痛"),
+    ("b14.json", [4], 3, "轻度疼痛"),
+    ("b14.json", [5], 4, "中度疼痛"),
+    ("b14.json", [7], 6, "中度疼痛"),
+    ("b14.json", [8], 7, "重度疼痛"),
+    ("b14.json", [11], 10, "重度疼痛"),
 ])
 def test_live_standard_draft_to_scored_questionnaire(
     release_context, monkeypatch, filename, selected, total, interpretation,
@@ -212,12 +224,25 @@ def test_live_standard_draft_to_scored_questionnaire(
         questions = client.get(path, headers=cookie).json()['data']['questions']
         assert len(questions) == len(selected)
         answers = {str(q['id']): f'option_{selection}' for q, selection in zip(questions, selected)}
+        # 缺项不得作为零分提交，尤其区分B.9全否和未作答。
+        incomplete = dict(answers)
+        incomplete.pop(str(questions[-1]['id']))
+        missing = client.post(path+'/submit', headers=cookie, json={'task_id':task_id, 'answers':incomplete})
+        assert missing.status_code == 422, missing.text
+        assert client.get(path, headers=cookie).json()['data']['scores'] == []
         response = client.post(path+'/submit', headers=cookie, json={'task_id':task_id, 'answers':answers})
         assert response.status_code == 200, response.text
         score = response.json()['data']['scores'][0]
         assert (score['total_score'], score['result_summary']) == (total, interpretation)
         persisted = client.get(path, headers=headers['N']).json()['data']['scores'][0]
         assert persisted == score
+        report = client.post(f'/api/report-versions/task/{task_id}', headers=headers['N'],
+                             json={'limitations':'合成工程验证，未进行临床复核'})
+        assert report.status_code == 200, report.text
+        report_scale = report.json()['data']['report']['scales'][0]
+        assert report_scale['version_code'] == draft['version_code']
+        assert report_scale['version_hash'] == draft['content_hash']
+        assert report_scale['version_source'] == payload['source']
     finally:
         client.post('/api/patients/logout', headers=cookie)
 

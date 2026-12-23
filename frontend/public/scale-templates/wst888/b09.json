@@ -1,0 +1,275 @@
+{
+  "format": "cga.scale.v1",
+  "scale_code": "cga_b09",
+  "name": "居家环境筛查表",
+  "scale_type": "居家环境",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.9，PDF物理页16（印刷页14）",
+  "sections": [
+    {
+      "code": "main",
+      "name": "居家环境筛查（按实际居家环境逐项回答）",
+      "questions": [
+        {
+          "code": "home_01",
+          "text": "通道是否无杂乱物品",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_02",
+          "text": "地板状况是否良好",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_03",
+          "text": "地板是否防滑",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_04",
+          "text": "地板上是否有固定的防滑垫",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_05",
+          "text": "灯的亮度是否能够让您看清东西",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_06",
+          "text": "在床上开关灯是否方便",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_07",
+          "text": "晚上外边的路灯、楼道的灯照明是否良好",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_08",
+          "text": "淋浴室和浴池旁是否有扶手",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_09",
+          "text": "在浴池和浴室是否有固定的防滑垫",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_10",
+          "text": "厕所是否接近浴室",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_11",
+          "text": "室内的楼梯旁是否都有可用的扶手",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_12",
+          "text": "室外的楼梯旁是否都有可用的扶手",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_13",
+          "text": "楼梯的边缘是否清晰",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "code": "home_14",
+          "text": "房屋周围的路况是否良好",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "band_1",
+      "minimum": 0,
+      "maximum": 14,
+      "result": "得分越低，表明居家环境风险越大。"
+    }
+  ]
+}
