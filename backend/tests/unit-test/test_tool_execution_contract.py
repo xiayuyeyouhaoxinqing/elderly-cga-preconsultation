@@ -14,7 +14,7 @@ def test_contract_contains_21_tools_and_safe_alternatives():
     assert len(contract.tools)==21
     by_code={t.tool_code:t for t in contract.tools}
     assert by_code['cga_b03'].requires_onsite
-    assert by_code['cga_b16'].requires_onsite and not by_code['cga_b16'].collector_enforced
+    assert by_code['cga_b16'].requires_onsite and by_code['cga_b16'].collector_enforced
     assert by_code['cga_b15'].collector_enforced
     assert 'cga_b07' in by_code['cga_b06'].alternatives
     assert by_code['cga_b04'].alternatives==[]

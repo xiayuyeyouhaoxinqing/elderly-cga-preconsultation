@@ -106,7 +106,9 @@ Cookie不缓存角色，每次按数据库当前账号复核；未知角色不�
 `/api/tasks/{task}/tool-results`及`/{instance}?submission_id=...`只读回放实际提交。
 身份按临床快照核验，禁止凭名称套用标准；不得重算旧版本或从结果推断任务完成/医生签署。
 复核的`applies_to_selected_submission=false`不能当作该提交已复核；`disposition=null`不是适用。
-B.16仍为v1，专业采集要求尚未在患者入口强制实施，元数据显式暴露此限制。
+B.16仍为原v1，由standard_collection_policy按完整临床快照识别并限制为职工采集；
+患者/代答入口拒绝写入。职工得分以原选项/规则计算，calculation_detail保存collection_policy，
+不得伪造calculator或改变旧版本哈希。最新采集选择包括该标记，文本复核不能遮盖原值。
 对接边界见`docs/api/工具执行与现场采集契约.md`，B7/B8负责证据权限与追加处置存储。
 
 `/api/report-versions` 为既有报告预览提供固定版本。责任职工创建草稿并分派，审核权限限当前所分派的医生。

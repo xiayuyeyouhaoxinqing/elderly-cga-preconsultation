@@ -1,18 +1,16 @@
 """固定工具元数据与实际提交回放；不重算历史、不推断适用性或报告签署。"""
 import hashlib
 import json
-from functools import lru_cache
-from pathlib import Path
 
-from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.errors.codes import ErrorCode
 from app.errors.handlers import AppError
 from app.models import AssessmentAnswer, AssessmentReview, AssessmentScore, AssessmentSubmission
-from app.schemas.scale_release import ScaleUpload
 from app.schemas.tool_execution import ALTERNATIVES, REASONS, DispositionDecision, ExecutionContract, ToolContract, ToolResult
 from app.services import questionnaire_service as qs, standard_tools
+from app.services.standard_tool_identity import _templates, identify_standard
+from app.services.standard_collection_policy import LEGACY_B16_POLICY, staff_only
 from app.services.standard_collection_service import raw_values
 from app.services.staff_permissions import require_permission
 
@@ -34,25 +32,6 @@ PREREQUISITES = {
     'b20': '7.5.10：营养风险或营养不良风险筛查阳性后进一步评估',
 }
 
-@lru_cache(maxsize=1)
-def _templates():
-    legacy = json.loads((Path(__file__).resolve().parents[1] / 'standards/wst888_legacy_v1.json').read_text(encoding='utf8'))
-    return {**legacy, **{k: v['template'] for k, v in standard_tools.catalog().items()}}
-
-def _clinical_shape(data):
-    normalized = ScaleUpload.model_validate(data).model_dump(mode='json')
-    return {k: normalized.get(k) for k in ('format', 'standard_tool', 'source', 'sections', 'rules')}
-
-def identify_standard(snapshot):
-    try:
-        candidate = _clinical_shape(snapshot)
-        for code, template in _templates().items():
-            if candidate == _clinical_shape(template):
-                return code
-    except (ValidationError, ValueError, TypeError, AttributeError):
-        pass
-    return None
-
 def execution_contract():
     tools = []
     for code, template in sorted(_templates().items()):
@@ -62,14 +41,14 @@ def execution_contract():
             tool_code='cga_' + code, name=template['name'], source=template['source'], format=template['format'],
             calculator_id=template.get('standard_tool'), requires_onsite=onsite,
             recommended_collector='staff' if onsite else 'patient_or_staff',
-            collector_enforced=bool(spec and spec['collector'] == 'staff'),
+            collector_enforced=staff_only(template),
             alternatives=ALTERNATIVES.get('cga_' + code, []),
             prerequisite=PREREQUISITES.get(code, '标准本条未指定前置阳性条件；由评估路径决定'),
             conditions=spec['conditions'] if spec else {}, sections=template['sections']))
     payload = dict(contract_version='cga.tool-execution.v1', tools=[t.model_dump(mode='json') for t in tools],
         reasons=REASONS, disposition_schema=DispositionDecision.model_json_schema(), limitations=[
             '本契约描述采集和计算结构，不代表临床批准；不自动决定患者适用性。',
-            'B.16为既有v1版本，专业人员采集要求尚未由患者写入口强制实施。',
+            'B.16沿用原v1规则，由责任职工入口采集；历史患者提交保留原来源，不自动转为专业采集。',
             '处置模型仅校验结构；证据存在性、对象权限、实际操作员和追加记录由B7/B8写入口核验。',
             'disposition=null表示此接口尚未关联处置存储，不能据此当作适用或完成。',
             'result_kind只描述所选提交的规则结果，不是任务进度、人工复核或医生签署状态。'])
@@ -100,7 +79,7 @@ def _result(db, task, row, submission):
     questions = {r[3].id: r[3] for r in qs._load_question_rows(db, [row])}
     scores = list(db.scalars(select(AssessmentScore).where(AssessmentScore.submission_id == submission.id,
         AssessmentScore.deleted == 0).order_by(AssessmentScore.id))) if submission else []
-    detail = next(((s.calculation_detail or {}) for s in scores if (s.calculation_detail or {}).get('calculator')), {})
+    detail = next(((s.calculation_detail or {}) for s in scores if (s.calculation_detail or {}).get('calculator') or (s.calculation_detail or {}).get('collection_policy') == LEGACY_B16_POLICY), {})
     values = raw_values(db, answers)
     for answer in answers:
         if answer.answer_date is not None:
