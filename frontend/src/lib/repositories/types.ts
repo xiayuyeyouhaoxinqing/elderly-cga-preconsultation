@@ -4,6 +4,7 @@ import type {
 import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/preconsultation';
 import type { ScalePreview } from '@/lib/types/scalePreview';
 import type { ScaleRelease, ReleaseAction, ReleaseCommand } from '@/lib/types/scaleRelease';
+import type { InterventionPlan, InterventionPlanInput } from '@/lib/types/interventionPlan';
 import type {
   AssessmentScale,
   AssessmentReport,
@@ -363,6 +364,33 @@ export interface CareRepository {
     taskId: string,
     signal?: AbortSignal
   ): Promise<NursingPlan>;
+  listInterventionPlans(
+    taskId: string,
+    signal?: AbortSignal
+  ): Promise<InterventionPlan[]>;
+  getInterventionPlan(
+    planId: number,
+    signal?: AbortSignal
+  ): Promise<InterventionPlan>;
+  createInterventionPlan(
+    taskId: string,
+    input: InterventionPlanInput,
+    signal?: AbortSignal
+  ): Promise<InterventionPlan>;
+  saveInterventionPlan(
+    planId: number,
+    input: InterventionPlanInput,
+    signal?: AbortSignal
+  ): Promise<InterventionPlan>;
+  submitInterventionPlan(
+    planId: number,
+    signal?: AbortSignal
+  ): Promise<InterventionPlan>;
+  confirmInterventionPlan(
+    planId: number,
+    comment: string,
+    signal?: AbortSignal
+  ): Promise<InterventionPlan>;
   getDialogueSnapshot(
     task: CareTask,
     signal?: AbortSignal

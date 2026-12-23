@@ -644,6 +644,13 @@ export default function TaskDetailPage() {
                       </Button>
                       <Button
                         variant="outline"
+                        onClick={() => router.push(`/nurse/tasks/${task.id}/intervention-plans`)}
+                        className="w-full"
+                      >
+                        干预计划
+                      </Button>
+                      <Button
+                        variant="outline"
                         onClick={() => router.push(`/nurse/tasks/${task.id}/review`)}
                         className="w-full"
                       >
