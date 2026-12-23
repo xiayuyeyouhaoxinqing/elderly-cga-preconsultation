@@ -1,0 +1,74 @@
+{
+  "format": "cga.scale.v1",
+  "scale_code": "cga_b06",
+  "name": "听力简易评估表",
+  "scale_type": "感官功能",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.6，PDF物理页14（印刷页12）",
+  "sections": [
+    {
+      "code": "main",
+      "name": "听力简易评估（若平日佩戴助听器，应在佩戴助听器的情况下评估）",
+      "questions": [
+        {
+          "code": "hearing",
+          "text": "请选择符合当前听力情况的一项",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "可正常交谈，能听到电视、电话、门铃的声音",
+              "score": 4
+            },
+            {
+              "code": "option_2",
+              "label": "在轻声说话或说话距离超过2 m时听不清",
+              "score": 3
+            },
+            {
+              "code": "option_3",
+              "label": "正常交流有些困难，需在安静的环境或大声说话才能听到",
+              "score": 2
+            },
+            {
+              "code": "option_4",
+              "label": "讲话者大声说话或说话很慢，才能部分听见",
+              "score": 1
+            },
+            {
+              "code": "option_5",
+              "label": "完全听不见",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "band_1",
+      "minimum": 0,
+      "maximum": 0,
+      "result": "完全失聪"
+    },
+    {
+      "code": "band_2",
+      "minimum": 1,
+      "maximum": 2,
+      "result": "听力障碍"
+    },
+    {
+      "code": "band_3",
+      "minimum": 3,
+      "maximum": 3,
+      "result": "听力下降"
+    },
+    {
+      "code": "band_4",
+      "minimum": 4,
+      "maximum": 4,
+      "result": "听力正常"
+    }
+  ]
+}
