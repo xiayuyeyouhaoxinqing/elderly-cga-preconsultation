@@ -1,0 +1,24 @@
+{
+  "synthetic_only": true,
+  "results": [
+    {
+      "file": "report-print-default.pdf",
+      "pages": 11,
+      "all_21_tools_present": true,
+      "controls_absent": true,
+      "key_results_present": true,
+      "text_within_pages": true,
+      "blank_pages": 0
+    },
+    {
+      "file": "report-print-large.pdf",
+      "pages": 11,
+      "all_21_tools_present": true,
+      "controls_absent": true,
+      "key_results_present": true,
+      "text_within_pages": true,
+      "blank_pages": 0
+    }
+  ],
+  "identical_text_and_pagination_across_preferences": true
+}

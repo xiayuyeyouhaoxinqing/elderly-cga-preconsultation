@@ -43,11 +43,28 @@ const revision={id:9002,task_id:9001,report_no:'SYNTHETIC-REPORT',version_no:1,p
    await page.getByLabel('报告工具目录',{exact:true}).selectOption('11');await controls.getByRole('button',{name:'前往工具',exact:true}).click();
    if(!['small','landscape'].includes(label))await page.screenshot({path:path.join(out,label+'.png')});
   }
+  await page.getByLabel('报告工具目录',{exact:true}).selectOption('0');
+  await page.getByLabel('报告工具目录',{exact:true}).focus();await page.keyboard.press('Tab');
+  assert.equal(await controls.getByRole('button',{name:'前往工具',exact:true}).evaluate(el=>document.activeElement===el),true);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.getByRole('region',{name:'合成工具1',exact:true}).evaluate(el=>document.activeElement===el),true);
+  const screenFont=await shell.locator('td').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));assert.ok(screenFont>=18);
+  await controls.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,'reading-controls.png')});
   assert.equal(await page.getByRole('button',{name:'签署此报告版本',exact:true}).count(),0);
   await page.emulateMedia({media:'print'});assert.equal(await controls.isVisible(),false);assert.equal(await page.getByRole('link',{name:'下载签署版 Word'}).isVisible(),false);
   assert.equal(await shell.locator('.report-result').count(),21);assert.ok((await shell.innerText()).includes('合成医生（非真实签署）'));
-  await page.emulateMedia({media:'screen'});await page.reload();await page.getByRole('button',{name:/合成患者 · 第1版/}).click();await controls.waitFor();
+  await page.pdf({path:path.join(out,'report-print-large.pdf'),format:'A4',preferCSSPageSize:true,printBackground:true});
+  const printFont=await shell.locator('td').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+  await page.emulateMedia({media:'screen'});
+  await controls.getByRole('button',{name:'大字模式',exact:true}).click();await controls.getByRole('button',{name:'高对比',exact:true}).click();
+  await page.emulateMedia({media:'print'});
+  assert.equal(await shell.locator('td').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)),printFont);
+  await page.pdf({path:path.join(out,'report-print-default.pdf'),format:'A4',preferCSSPageSize:true,printBackground:true});
+  await page.emulateMedia({media:'screen'});
+  await controls.getByRole('button',{name:'大字模式',exact:true}).click();await controls.getByRole('button',{name:'高对比',exact:true}).click();
+  await page.reload();await page.getByRole('button',{name:/合成患者 · 第1版/}).click();await controls.waitFor();
   assert.equal(await shell.getAttribute('data-large-text'),'true');assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
+  fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({synthetic_only:true,browser:browser.version(),viewports:[[390,844],[820,1180],[1440,960],[1080,1920],[320,640],[844,390]],directory_checks:126,keyboard_navigation:true,screen_font_px:screenFont,print_font_px:printFont,print_controls_hidden:true,reading_preferences_restored:true,write_requests:writes,page_errors:errors,pdf_files:['report-print-large.pdf','report-print-default.pdf']},null,2)+'\n');
   console.log('PASS: readonly synthetic 21-tool report; 126 directory/viewport checks; zero/non-score/conflict/untriggered; reading preferences; print controls hidden; no writes');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

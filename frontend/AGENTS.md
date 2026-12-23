@@ -190,3 +190,7 @@ Badge默认不换行样式撑宽手机页面；保留同任务普通量表填写
 ReportContent共用于实时预览及固定版本，支持工具目录和可聚焦定位，复用两项阅读偏好布尔值。
 报告阅读样式限于screen；阅读控件带report-no-print，不进入打印。切换固定报告版本用key重建组件，
 避免目录索引跨版本残留；不能因阅读偏好变更写入报告或缓存临床内容。
+
+报告阅读验收脚本为tests/browser/report-reading.mjs，拦截合成只读响应并拒绝写请求；
+实际A4打印产物由tests/browser/check-report-print.py检查，需要独立QA环境中的PyMuPDF，
+不加入生产依赖。报告字体和打印边界应分别验证，不能仅检查屏幕CSS推断纸面效果。
