@@ -1,0 +1,83 @@
+{
+  "_note": "合成样例，仅用于契约评审与前端占位开发，不含真实患者信息",
+  "code": "OK",
+  "message": "成功",
+  "data": {
+    "id": 91002,
+    "plan_id": 91000,
+    "plan_no": "SYN-PLAN-20261223-001",
+    "version_no": 2,
+    "previous_version_id": 91001,
+    "task_id": 90001,
+    "task_no": "SYN-T-20261223-001",
+    "patient_id": 80001,
+    "patient_name": "合成患者甲",
+    "state": "pending_confirm",
+    "problems": [
+      {
+        "description": "合成问题：近一周步速下降、起身费力",
+        "source_type": "scale_result",
+        "source_ref": "SYN-RESULT-B03-v1"
+      },
+      {
+        "description": "合成问题：居家环境存在跌倒风险",
+        "source_type": "field_record",
+        "source_ref": "SYN-FR-0007-v1"
+      }
+    ],
+    "goals": [
+      {
+        "description": "住院期间完成安全起身与步行训练",
+        "target_value": "每日 2 次",
+        "due_date": "2026-12-30"
+      }
+    ],
+    "measures": [
+      {
+        "description": "床旁防跌倒宣教并核对呼叫铃位置",
+        "responsible_role": "nurse",
+        "responsible_name": "合成护士乙",
+        "frequency": "每班",
+        "due_date": "2026-12-30"
+      },
+      {
+        "description": "康复科会诊评估步态",
+        "responsible_role": "doctor",
+        "responsible_name": null,
+        "frequency": null,
+        "due_date": "2026-12-26"
+      }
+    ],
+    "referrals": [
+      {
+        "department": "康复医学科",
+        "reason": "合成示例：步态与肌力评估",
+        "appointment_date": "2026-12-26"
+      }
+    ],
+    "reassessment_date": "2026-12-30",
+    "revision_reason": "合成示例：调整措施责任人",
+    "submitted_by": {
+      "staff_id": 70001,
+      "staff_no": "SYN-NUR-001",
+      "staff_name": "合成护士乙"
+    },
+    "submitted_at": "2026-12-23T05:30:00Z",
+    "confirmed_by": null,
+    "confirmed_at": null,
+    "decision_note": null,
+    "created_by": {
+      "staff_id": 70001,
+      "staff_no": "SYN-NUR-001",
+      "staff_name": "合成护士乙"
+    },
+    "created_at": "2026-12-23T05:00:00Z",
+    "updated_at": "2026-12-23T05:30:00Z",
+    "capabilities": {
+      "can_edit": false,
+      "can_submit": false,
+      "can_confirm": true,
+      "can_create_revision": false
+    }
+  }
+}

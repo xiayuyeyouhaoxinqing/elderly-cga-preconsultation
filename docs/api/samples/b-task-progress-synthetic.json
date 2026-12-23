@@ -1,0 +1,54 @@
+{
+  "_note": "合成样例，仅用于契约评审与前端占位开发，不含真实患者信息",
+  "code": "OK",
+  "message": "成功",
+  "data": {
+    "task_id": 90001,
+    "task_no": "SYN-T-20261223-001",
+    "progress_stage": "pending_onsite",
+    "path_version": "a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0",
+    "screening_completed": true,
+    "tools": [
+      {
+        "tool_code": "cga_b03",
+        "tool_name": "B.3 体能测试（合成示例）",
+        "applicability": "applicable",
+        "disposition": "pending_onsite",
+        "reason_code": null,
+        "reason_text": null,
+        "override_reason": null,
+        "evidence_refs": [],
+        "requires_onsite": true,
+        "updated_by": "SYN-NUR-001",
+        "updated_at": "2026-12-23T02:10:00Z"
+      },
+      {
+        "tool_code": "cga_b14",
+        "tool_name": "B.14 疼痛数字评定",
+        "applicability": "applicable",
+        "disposition": "completed",
+        "reason_code": null,
+        "reason_text": null,
+        "override_reason": null,
+        "evidence_refs": [90011],
+        "requires_onsite": false,
+        "updated_by": "SYN-NUR-001",
+        "updated_at": "2026-12-23T02:05:00Z"
+      },
+      {
+        "tool_code": "cga_b08",
+        "tool_name": "B.8 认知评估（合成示例）",
+        "applicability": "not_applicable",
+        "disposition": "not_applicable",
+        "reason_code": "SYN_RULE_SKIP",
+        "reason_text": "合成示例：规则判定不适用",
+        "override_reason": null,
+        "evidence_refs": [],
+        "requires_onsite": false,
+        "updated_by": "SYN-NUR-001",
+        "updated_at": "2026-12-23T02:06:00Z"
+      }
+    ],
+    "updated_at": "2026-12-23T02:10:00Z"
+  }
+}
