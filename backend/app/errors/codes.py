@@ -63,6 +63,29 @@ class ErrorCode(str, Enum):
     # 关键词域
     ERR_KEYWORD_001 = "ERR_KEYWORD_001"  # 规则加载失败
 
+    # 文件域（受保护文件）
+    ERR_FILE_001 = "ERR_FILE_001"  # 文件不存在或不可读
+    ERR_FILE_002 = "ERR_FILE_002"  # 文件类型不在允许范围
+    ERR_FILE_003 = "ERR_FILE_003"  # 文件超过大小上限
+    ERR_FILE_004 = "ERR_FILE_004"  # 无权访问该文件
+
+    # 报告导出域
+    ERR_EXPORT_001 = "ERR_EXPORT_001"  # 导出任务不存在
+    ERR_EXPORT_002 = "ERR_EXPORT_002"  # 报告未签署或快照不可导出
+    ERR_EXPORT_003 = "ERR_EXPORT_003"  # 导出任务状态不允许当前操作
+    ERR_EXPORT_004 = "ERR_EXPORT_004"  # 导出重试次数已用尽
+
+    # 干预计划域
+    ERR_PLAN_001 = "ERR_PLAN_001"  # 干预计划不存在
+    ERR_PLAN_002 = "ERR_PLAN_002"  # 干预计划状态或版本冲突
+
+    # 复评批次域
+    ERR_REASSESS_001 = "ERR_REASSESS_001"  # 复评批次不存在
+    ERR_REASSESS_002 = "ERR_REASSESS_002"  # 复评批次状态冲突
+
+    # 审计查询域
+    ERR_AUDIT_001 = "ERR_AUDIT_001"  # 无权查询审计日志
+
 
 # 错误码 -> 默认中文提示
 ERROR_MESSAGES: dict[ErrorCode, str] = {
@@ -100,6 +123,19 @@ ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.ERR_QUALITY_005: "任务尚未生成可评价的 AI 评估结果",
     ErrorCode.ERR_SSE_001: "会话事件流不存在",
     ErrorCode.ERR_KEYWORD_001: "关键词规则加载失败",
+    ErrorCode.ERR_FILE_001: "文件不存在或不可读",
+    ErrorCode.ERR_FILE_002: "文件类型不在允许范围",
+    ErrorCode.ERR_FILE_003: "文件超过大小上限",
+    ErrorCode.ERR_FILE_004: "无权访问该文件",
+    ErrorCode.ERR_EXPORT_001: "导出任务不存在",
+    ErrorCode.ERR_EXPORT_002: "报告未签署或快照不可导出",
+    ErrorCode.ERR_EXPORT_003: "导出任务状态不允许当前操作",
+    ErrorCode.ERR_EXPORT_004: "导出重试次数已用尽",
+    ErrorCode.ERR_PLAN_001: "干预计划不存在",
+    ErrorCode.ERR_PLAN_002: "干预计划状态或版本冲突",
+    ErrorCode.ERR_REASSESS_001: "复评批次不存在",
+    ErrorCode.ERR_REASSESS_002: "复评批次状态冲突",
+    ErrorCode.ERR_AUDIT_001: "无权查询审计日志",
 }
 
 
@@ -138,6 +174,19 @@ ERROR_HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.ERR_QUALITY_005: 409,
     ErrorCode.ERR_SSE_001: 404,
     ErrorCode.ERR_KEYWORD_001: 500,
+    ErrorCode.ERR_FILE_001: 404,
+    ErrorCode.ERR_FILE_002: 422,
+    ErrorCode.ERR_FILE_003: 413,
+    ErrorCode.ERR_FILE_004: 403,
+    ErrorCode.ERR_EXPORT_001: 404,
+    ErrorCode.ERR_EXPORT_002: 409,
+    ErrorCode.ERR_EXPORT_003: 409,
+    ErrorCode.ERR_EXPORT_004: 409,
+    ErrorCode.ERR_PLAN_001: 404,
+    ErrorCode.ERR_PLAN_002: 409,
+    ErrorCode.ERR_REASSESS_001: 404,
+    ErrorCode.ERR_REASSESS_002: 409,
+    ErrorCode.ERR_AUDIT_001: 403,
 }
 
 

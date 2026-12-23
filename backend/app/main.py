@@ -92,6 +92,7 @@ def create_app() -> FastAPI:
 
     # 注册业务路由
     from app.api import (
+        audit,
         auth,
         consent,
         dialog,
@@ -122,6 +123,7 @@ def create_app() -> FastAPI:
     app.include_router(report_versions.router)
     app.include_router(consent.router)
     app.include_router(voice_dialog.router)
+    app.include_router(audit.router)
 
     # 健康检查
     @app.get("/health", tags=["system"])

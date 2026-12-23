@@ -125,6 +125,21 @@ class LoggingConfig(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class FilesConfig(BaseModel):
+    """受保护文件存储配置；目录不进入公开静态资源，不提交 Git。"""
+
+    root_dir: str | None = None
+    max_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
+    allowed_media_types: list[str] = Field(
+        default_factory=lambda: [
+            "image/jpeg",
+            "image/png",
+            "application/pdf",
+            "text/plain",
+        ]
+    )
+
+
 # 说明：模型 Schema（ModelConfig / ModelType / AgentModelBinding）统一复用
 # medagent.configs，此处不再重复定义，避免 app 层与 SDK 层配置漂移。
 
@@ -189,6 +204,7 @@ class AppConfig(BaseSettings):
     celery: CeleryConfig = Field(default_factory=CeleryConfig)
     security: SecurityConfig = Field(default_factory=SecurityConfig)
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
+    files: FilesConfig = Field(default_factory=FilesConfig)
     # 模型统一注册表（语言 + 语音，通过 type 区分），复用 medagent Schema
     models: list[ModelConfig] = Field(default_factory=list)
     # 智能体模型绑定：支持简写（字符串→语言模型）或详写（{language:.., voice:..}）
