@@ -95,6 +95,7 @@ def create_app() -> FastAPI:
         audit,
         auth,
         consent,
+        consent_documents,
         dialog,
         extraction,
         patients,
@@ -124,6 +125,7 @@ def create_app() -> FastAPI:
     app.include_router(consent.router)
     app.include_router(voice_dialog.router)
     app.include_router(audit.router)
+    app.include_router(consent_documents.router)
 
     # 健康检查
     @app.get("/health", tags=["system"])
