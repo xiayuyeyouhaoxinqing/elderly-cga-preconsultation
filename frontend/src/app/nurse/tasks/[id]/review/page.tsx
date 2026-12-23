@@ -214,6 +214,11 @@ export default function NurseReviewPage() {
         </Card>
       )}
 
+      {traditionalApi && questionnaire?.questions.some(question=>question.staffOnly) && <Card padding="md" className="mb-4">
+        <p className="text-sm">需要修改标准工具的原始采集时，请返回现场采集入口追加记录，再重新复核。此处文本复核不会重算固定标准工具。</p>
+        <Link href={`/nurse/tasks/${taskId}/standard-tools`} className="inline-flex min-h-11 items-center text-primary underline">标准工具现场采集</Link>
+      </Card>}
+
       {questionnaire?.scores.length ? (
         <Card padding="md" className="mb-4">
           <p className="text-xs text-foreground-muted mb-2">规则计分结果</p>

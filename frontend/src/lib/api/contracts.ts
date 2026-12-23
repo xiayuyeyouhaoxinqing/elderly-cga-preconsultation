@@ -409,6 +409,7 @@ export interface QuestionnaireQuestionDto {
   sort_no: number;
   options?: QuestionnaireOptionDto[];
   assist_allowed?: boolean;
+  staff_only?: boolean;
 }
 
 export interface QuestionnaireAnswerDto {

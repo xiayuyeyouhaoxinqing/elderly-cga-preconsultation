@@ -165,7 +165,7 @@ export default function PatientFormPage() {
   const visibleQuestions = useMemo(
     () => {
       if (apiMode) {
-        return questionnaire?.questions ?? [];
+        return questionnaire?.questions.filter(question => !question.staffOnly) ?? [];
       }
       return getVisibleQuestions(
         answers,
@@ -339,6 +339,11 @@ export default function PatientFormPage() {
   }
 
   const returned = apiMode ? questionnaireStatus === 'returned' : mockReview?.status === 'returned';
+  if (apiMode && questionnaire && visibleQuestions.length === 0) {
+    return <PatientLayout title="现场评估" showBack><div className="p-5">
+      <p className="rounded-2xl border border-border bg-surface p-5 text-lg">本任务需由评估人员现场采集，请联系医院职工协助完成。</p>
+    </div></PatientLayout>;
+  }
   const returnReason = apiMode ? questionnaire?.returnReason : mockReview?.returnReason;
   return (
     <PatientLayout title="传统问卷评估" showBack onBack={() => void saveAndExit()}>

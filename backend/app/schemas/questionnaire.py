@@ -46,6 +46,7 @@ class QuestionnaireQuestionDto(BaseModel):
     sort_no: int = 0
     options: list[QuestionnaireOptionDto] = Field(default_factory=list)
     assist_allowed: bool = False
+    staff_only: bool = False
 
 
 class QuestionnaireAnswerDto(BaseModel):

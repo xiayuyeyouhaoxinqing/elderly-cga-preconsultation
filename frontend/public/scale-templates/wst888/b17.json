@@ -1,0 +1,59 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b17_v1",
+  "scale_code": "cga_b17",
+  "name": "吞咽障碍评估（洼田饮水试验）",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.17，PDF物理页23（印刷页21）",
+  "sections": [
+    {
+      "code": "b17",
+      "name": "专业现场：稳定椅上坐位，30 ml温开水，按平常方式饮水；仅专业人员实施，记录时间、呛咳及异常征象",
+      "questions": [
+        {
+          "code": "grade",
+          "text": "现场观察分级",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "g1",
+              "label": "1级：一次喝完，没有呛咳"
+            },
+            {
+              "code": "g2",
+              "label": "2级：两次或以上喝完，没有呛咳"
+            },
+            {
+              "code": "g3",
+              "label": "3级：一次喝完，有呛咳"
+            },
+            {
+              "code": "g4",
+              "label": "4级：两次或以上喝完，有呛咳"
+            },
+            {
+              "code": "g5",
+              "label": "5级：频繁呛咳，很难全部喝完"
+            }
+          ]
+        },
+        {
+          "code": "seconds",
+          "text": "饮水过程所需时间（秒）",
+          "type": "decimal",
+          "required": true,
+          "minimum": 0.01,
+          "maximum": 3600
+        },
+        {
+          "code": "observation",
+          "text": "呛咳情况及异常征象（啜饮、含水、漏水、勉强饮水、小心翼翼等）",
+          "type": "textarea",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "rules": []
+}

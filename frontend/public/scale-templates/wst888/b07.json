@@ -1,0 +1,51 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b07_v1",
+  "scale_code": "cga_b07",
+  "name": "耳语试验",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.7，PDF物理页14（印刷页12）",
+  "sections": [
+    {
+      "code": "b07",
+      "name": "专业现场耳语试验：两侧各4词，使用不同词语，保持一臂距离后、关闭对侧耳；任一侧不能正确重复至少3词为阳性",
+      "questions": [
+        {
+          "code": "left_words",
+          "text": "左耳使用的4个常见、无关词语（与右耳不同）",
+          "type": "text",
+          "required": true
+        },
+        {
+          "code": "left",
+          "text": "左耳正确重复词语数",
+          "type": "integer",
+          "required": true,
+          "minimum": 0,
+          "maximum": 4
+        },
+        {
+          "code": "right_words",
+          "text": "右耳使用的4个常见、无关词语（与左耳不同）",
+          "type": "text",
+          "required": true
+        },
+        {
+          "code": "right",
+          "text": "右耳正确重复词语数",
+          "type": "integer",
+          "required": true,
+          "minimum": 0,
+          "maximum": 4
+        },
+        {
+          "code": "observation",
+          "text": "操作与逐词反馈记录（站一臂距离后、压对侧耳屏、呼气后轻声逐词说出）",
+          "type": "textarea",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "rules": []
+}

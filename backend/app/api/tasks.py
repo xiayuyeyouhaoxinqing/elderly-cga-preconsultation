@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from app.services import standard_collection_service
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -230,6 +232,17 @@ def revoke_assistance(
     return ok(assistance_authorization_service.revoke_assistance(
         db, task_ref, req, staff_id=access.id,
     ))
+
+
+@router.get('/{task_ref}/standard-tools', summary='读取责任职工标准工具采集')
+def list_standard_tools(task_ref: str, db: DbSession, staff: Annotated[StaffAccount, Depends(require_staff)]) -> dict:
+    return ok(standard_collection_service.list_tools(db, task_ref, staff))
+
+
+@router.post('/{task_ref}/standard-tools/{instance_id}', summary='追加责任职工标准工具采集')
+def collect_standard_tool(task_ref: str, instance_id: int, req: standard_collection_service.StandardCollectionRequest,
+                          db: DbSession, staff: Annotated[StaffAccount, Depends(require_staff)]) -> dict:
+    return ok(standard_collection_service.collect(db, task_ref, instance_id, req, staff))
 
 
 @router.get(

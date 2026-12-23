@@ -40,6 +40,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `/nurse/config/scale-releases` 通过 Repository 上传JSON与流转版本。保留文件原文交给服务端校验，审核发送事件ID和内容哈希。
   自动刷新版本内容时保留用户正在填写的说明。Mock模式显示联调入口说明。
 
+- `/nurse/tasks/[id]/standard-tools` 经`standardToolRepository`采集固定标准工具，条件由服务端
+  注册表提供，切换分支清除原分支值。保存追加新记录并发送版本哈希和前一提交ID；失败保留页面输入。
+  患者问卷隐藏staffOnly字段；专业工具由职工采集。原始采集修改须在此入口进行，文本复核不重算固定结果。
+
 - 报告版本页与医生审核页通过 `reportVersionRepository` 处理送审和签署。
   签署版预览、Word和浏览器打印读取固定报告版本。导航及操作按钮不进入打印版。
 
