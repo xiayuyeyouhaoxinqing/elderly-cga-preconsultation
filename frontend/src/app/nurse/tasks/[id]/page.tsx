@@ -522,6 +522,24 @@ export default function TaskDetailPage() {
                       >
                         对比量表
                       </Button>
+                      {task.collectionMode === 'traditional_form' && (
+                        <Button
+                          variant="outline"
+                          onClick={() => router.push(`/nurse/tasks/${task.id}/report`)}
+                          className="flex-1"
+                        >
+                          打印报告
+                        </Button>
+                      )}
+                      {task.collectionMode === 'ai_dialogue' && (
+                        <Button
+                          variant="outline"
+                          onClick={() => router.push(`/nurse/tasks/${task.id}/education`)}
+                          className="flex-1"
+                        >
+                          宣教掌握度
+                        </Button>
+                      )}
                     </div>
 
                     <div className="border-t border-border pt-4 flex items-center space-x-3">
@@ -626,8 +644,17 @@ export default function TaskDetailPage() {
                         onClick={() => router.push(`/nurse/tasks/${task.id}/review`)}
                         className="w-full"
                       >
-                        查看评估报告
+                        复核记录与对比
                       </Button>
+                      {task.collectionMode === 'traditional_form' && (
+                        <Button
+                          variant="outline"
+                          onClick={() => router.push(`/nurse/tasks/${task.id}/report`)}
+                          className="w-full"
+                        >
+                          打印评估报告
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         onClick={() => router.push(`/nurse/quality/${task.id}`)}

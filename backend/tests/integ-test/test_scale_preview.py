@@ -16,12 +16,13 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.api import scales
-from app.api.dependencies import require_staff
+from app.api.dependencies import require_scale_reader
 from app.errors.handlers import register_exception_handlers
 from app.models.assessment_template import (
     AssessmentOption, AssessmentQuestion, AssessmentScale, AssessmentScaleVersion, AssessmentSection,
 )
 from app.models.base import Base, get_db
+from app.models.staff_account import StaffAccount
 
 
 @compiles(JSONB, "sqlite")
@@ -61,7 +62,7 @@ def preview_engine(request):
 def test_preview_pins_current_version_hides_inactive_content_and_requires_staff(preview_engine):
     engine = preview_engine
     Base.metadata.create_all(engine, tables=[m.__table__ for m in (
-        AssessmentScale, AssessmentScaleVersion, AssessmentSection, AssessmentQuestion, AssessmentOption,
+        StaffAccount, AssessmentScale, AssessmentScaleVersion, AssessmentSection, AssessmentQuestion, AssessmentOption,
     )])
     with Session(engine) as db:
         db.add(AssessmentScale(id=1, scale_code="preview", scale_name="预览测试", scale_type="test", status="启用"))
@@ -91,7 +92,7 @@ def test_preview_pins_current_version_hides_inactive_content_and_requires_staff(
     register_exception_handlers(app)
     app.include_router(scales.router)
     app.dependency_overrides[get_db] = session
-    app.dependency_overrides[require_staff] = lambda: SimpleNamespace(id=1)
+    app.dependency_overrides[require_scale_reader] = lambda: SimpleNamespace(id=1)
     path = "/api/scales/1/preview"
     with TestClient(app) as client:
         response = client.get(path, params={"version_code": "current"})
@@ -124,6 +125,6 @@ def test_preview_pins_current_version_hides_inactive_content_and_requires_staff(
         def deny():
             raise HTTPException(status_code=401)
 
-        app.dependency_overrides[require_staff] = deny
+        app.dependency_overrides[require_scale_reader] = deny
         assert client.get(path, params={"version_code": "current"}).status_code == 401
     engine.dispose()

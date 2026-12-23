@@ -63,8 +63,12 @@ from app.models.quality_review import (
 )
 from app.models.staff_account import StaffAccount
 from app.models.preconsultation import PreconsultationRevision
+from app.models.scale_release import AssessmentScaleReleaseEvent
+from app.models.report_revision import AssessmentReportRevision
 
 __all__ = [
+    "AssessmentReportRevision",
+    "AssessmentScaleReleaseEvent",
     "PreconsultationRevision",
     "AssessmentActionDefinition",
     "AssessmentAnswer",

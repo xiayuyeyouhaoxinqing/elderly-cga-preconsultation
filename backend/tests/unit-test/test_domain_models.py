@@ -12,6 +12,8 @@ EXPECTED_TABLES = {
     "care_task",
     "assessment_scale",
     "assessment_scale_version",
+    "assessment_scale_release_event",
+    "assessment_report_revision",
     "assessment_section",
     "assessment_question",
     "assessment_option",

@@ -139,6 +139,7 @@ export interface StaffDto {
   staff_no: string;
   staff_name: string;
   role_code: string;
+  permissions?: string[];
   department_name?: string;
 }
 
@@ -489,6 +490,147 @@ export interface QuestionnaireDto {
   assistance?: QuestionnaireAssistanceDto | null;
 }
 
+export interface AssessmentReportPatientDto {
+  patient_name?: string | null;
+  sex?: string | null;
+  age?: number | null;
+  department_name?: string | null;
+  bed_no?: string | null;
+  inpatient_no?: string | null;
+  encounter_no?: string | null;
+}
+
+export interface AssessmentReportAssistanceDto {
+  status: 'none' | 'active' | 'revoked';
+  helper_name?: string | null;
+  helper_relation?: string | null;
+  scope: string[];
+  scope_labels: string[];
+  authorized_at?: string | null;
+  revoked_at?: string | null;
+}
+
+export interface AssessmentReportSourceStatDto {
+  self_count: number;
+  assistance_count: number;
+  nurse_count: number;
+  ai_count: number;
+  other_count: number;
+  unanswered_count: number;
+  assistance_ratio?: number | null;
+}
+
+export interface AssessmentReportItemDto {
+  question_code: string;
+  question_text: string;
+  display_value?: string | null;
+  unit?: string | null;
+  value_source?: string | null;
+  value_source_label: string;
+  assist_allowed: boolean;
+  abnormal_flag: boolean;
+}
+
+export interface AssessmentReportSectionDto {
+  section_name?: string | null;
+  items: AssessmentReportItemDto[];
+}
+
+export interface AssessmentReportScaleDto {
+  scale_id: ApiId;
+  scale_name: string;
+  scale_version_id?: ApiId | null;
+  version_code?: string | null;
+  version_source?: string | null;
+  version_hash?: string | null;
+  total_score?: number | null;
+  risk_level?: string | null;
+  result_summary?: string | null;
+  answered_count: number;
+  total_count: number;
+  source_stat: AssessmentReportSourceStatDto;
+  sections: AssessmentReportSectionDto[];
+}
+
+export interface AssessmentReportCautionDto {
+  scale_name: string;
+  question_text: string;
+  reason: string;
+  answered: boolean;
+  display_value?: string | null;
+}
+
+export interface AssessmentReportDto {
+  task_id: ApiId;
+  task_no: string;
+  report_title: string;
+  status:
+    | 'not_started'
+    | 'in_progress'
+    | 'submitted'
+    | 'returned'
+    | 'confirmed';
+  collection_mode: string;
+  patient: AssessmentReportPatientDto;
+  submitted_at?: string | null;
+  submitter_type?: string | null;
+  assistance: AssessmentReportAssistanceDto;
+  scales: AssessmentReportScaleDto[];
+  overall_stat: AssessmentReportSourceStatDto;
+  cautions: AssessmentReportCautionDto[];
+  generated_at: string;
+}
+
+export interface EducationUnderstandingItemDto {
+  event_id: string;
+  material_id: string;
+  category: string;
+  category_label: string;
+  level: number;
+  grade: 'routine' | 'medical';
+  grade_label: string;
+  title: string;
+  priority?: string;
+  teachback_required?: boolean;
+  patient_acknowledged?: boolean;
+  acknowledged_at?: string | null;
+  understanding: 'unconfirmed' | 'understood' | 'partial' | 'not_understood';
+  understanding_label: string;
+  need_retell?: boolean;
+  nurse_comment?: string;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  delivered_at?: string | null;
+}
+
+export interface EducationUnderstandingStatDto {
+  total_count?: number;
+  routine_count?: number;
+  medical_count?: number;
+  acknowledged_count?: number;
+  understood_count?: number;
+  partial_count?: number;
+  not_understood_count?: number;
+  unconfirmed_count?: number;
+  need_retell_count?: number;
+  understanding_ratio?: number | null;
+}
+
+export interface EducationUnderstandingDto {
+  task_id: ApiId;
+  task_no: string;
+  patient_name?: string | null;
+  items?: EducationUnderstandingItemDto[];
+  stat?: EducationUnderstandingStatDto;
+  generated_at: string;
+}
+
+export interface EducationUnderstandingReviewRequest {
+  understanding: 'understood' | 'partial' | 'not_understood';
+  need_retell: boolean;
+  comment: string;
+}
+
 export interface SendDialogMessageRequest {
   session_id: string;
   task_id: string;
@@ -701,3 +843,17 @@ export type VoiceServerMessage =
   | { type: 'transcript_discarded'; transcript_id: string }
   | { type: 'error'; code?: string; message: string }
   | { type: 'closed' };
+export interface ScaleReleaseDto {
+  id: number;
+  scale_id: number;
+  scale_code: string;
+  name: string;
+  version_code: string;
+  status: string;
+  content_hash: string;
+  upload_staff_id: number;
+  latest_event_id: number;
+  source: string;
+  snapshot: Record<string, unknown> | null;
+  events: { id: number; action: string; operator: string; operator_role: string; comment: string; created_at: string }[];
+}

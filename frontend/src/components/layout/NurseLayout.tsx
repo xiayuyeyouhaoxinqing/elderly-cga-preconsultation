@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { canVisitStaffPath, hasStaffPermission } from '@/lib/staffPermissions';
 import { useUserStore } from '@/lib/stores/useUserStore';
 import { careRepository } from '@/lib/repositories';
 import { abortRequest, isRequestCancelled } from '@/lib/api/httpClient';
@@ -40,6 +41,7 @@ const navigation = [
   { name: 'AI质评', href: '/nurse/quality', icon: StarIcon },
   { name: '已发布量表', href: '/nurse/scales', icon: ClipboardDocumentListIcon },
   { name: '系统配置', href: '/nurse/config', icon: Cog6ToothIcon },
+  { name: '报告审核', href: '/nurse/report-reviews', icon: ClipboardDocumentListIcon },
 ];
 
 const subscribeToHydration = () => () => undefined;
@@ -51,6 +53,9 @@ export default function NurseLayout({
   const pathname = usePathname();
   const router = useRouter();
   const { user, login, logout, isAuthenticated } = useUserStore();
+  const canCare = hasStaffPermission(user, 'care:access');
+  const allowed = canVisitStaffPath(user, pathname);
+  const visibleNavigation = navigation.filter((item) => canVisitStaffPath(user, item.href));
   const [sessionChecked, setSessionChecked] = useState(
     runtimeConfig.dataMode !== 'api'
   );
@@ -66,7 +71,7 @@ export default function NurseLayout({
   const setTasks = useTaskStore((state) => state.setTasks);
   const [dismissedRequests, setDismissedRequests] = useState<string[]>([]);
   const [resolvingRequests, setResolvingRequests] = useState<string[]>([]);
-  const activeRequests = Object.values(nurseRequests)
+  const activeRequests = Object.values(canCare ? nurseRequests : {})
     .filter(
       (request) =>
         request.status === 'requested' &&
@@ -79,7 +84,7 @@ export default function NurseLayout({
     );
   const { status: nurseAlertStatus } = useRealtimeStream({
     path: createNurseAlertsSsePath(),
-    enabled: hydrated && sessionChecked && isAuthenticated,
+    enabled: hydrated && sessionChecked && isAuthenticated && canCare,
   });
 
   useEffect(() => {
@@ -89,6 +94,7 @@ export default function NurseLayout({
       .getCurrentStaff(controller.signal)
       .then(async (currentUser) => {
         login(currentUser);
+        if (!hasStaffPermission(currentUser, 'care:access')) { setTasks([]); return; }
         try {
           const latestTasks = await careRepository.listMyTasks(
             controller.signal
@@ -112,8 +118,10 @@ export default function NurseLayout({
   useEffect(() => {
     if (hydrated && sessionChecked && !isAuthenticated) {
       router.replace('/nurse/login');
+    } else if (hydrated && sessionChecked && !allowed) {
+      router.replace('/nurse/scales');
     }
-  }, [hydrated, isAuthenticated, router, sessionChecked]);
+  }, [allowed, hydrated, isAuthenticated, router, sessionChecked]);
 
   const handleLogout = () => {
     void careRepository.logoutStaff().catch(() => undefined);
@@ -143,7 +151,7 @@ export default function NurseLayout({
     }
   };
 
-  if (!hydrated || !sessionChecked || !isAuthenticated) {
+  if (!hydrated || !sessionChecked || !isAuthenticated || !allowed) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <p className="text-sm text-foreground-muted">正在验证医护身份...</p>
@@ -154,7 +162,7 @@ export default function NurseLayout({
   return (
     <div className="min-h-screen bg-background">
       {/* 顶部导航栏 */}
-      <nav className="sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b border-border">
+      <nav data-staff-print-hide className="sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b border-border">
         <div
           className={cn(
             'mx-auto w-full px-4 sm:px-6 lg:px-8',
@@ -164,7 +172,7 @@ export default function NurseLayout({
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <div className="flex items-center space-x-8">
-              <Link href="/nurse/dashboard" className="flex items-center space-x-2">
+              <Link href={canCare ? "/nurse/dashboard" : "/nurse/scales"} className="flex items-center space-x-2">
                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                   <span className="text-white font-bold">医</span>
                 </div>
@@ -173,14 +181,14 @@ export default function NurseLayout({
 
               {/* 导航菜单 */}
               <div className="hidden xl:flex space-x-1">
-                {navigation.map((item) => {
+                {visibleNavigation.map((item) => {
                   const isActive = pathname.startsWith(item.href);
                   return (
                     <Link
                       key={item.name}
                       href={item.href}
                       className={cn(
-                        'flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200',
+                        'flex items-center space-x-2 px-2 2xl:px-4 py-2 rounded-full text-sm font-medium transition-all duration-200',
                         isActive
                           ? 'bg-primary-tint text-primary'
                           : 'text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
@@ -212,9 +220,9 @@ export default function NurseLayout({
         </div>
       </nav>
 
-      <div className="scrollbar-soft xl:hidden overflow-x-auto border-b border-border bg-surface">
+      <div data-staff-print-hide className="scrollbar-soft xl:hidden overflow-x-auto border-b border-border bg-surface">
         <div className="flex min-w-max px-3 py-2 gap-1">
-          {navigation.map((item) => {
+          {visibleNavigation.map((item) => {
             const isActive = pathname.startsWith(item.href);
             return (
               <Link
@@ -238,7 +246,7 @@ export default function NurseLayout({
       {/* 主内容区 */}
       {activeRequests.length > 0 && (
         <aside
-          className="fixed right-4 top-20 z-[60] w-[min(24rem,calc(100vw-2rem))] space-y-3"
+          data-staff-print-hide className="fixed right-4 top-20 z-[60] w-[min(24rem,calc(100vw-2rem))] space-y-3"
           aria-label="患者呼叫提醒"
         >
           {activeRequests.slice(0, 3).map((request) => (

@@ -9,6 +9,21 @@ from app.managers.keyword_matcher import KeywordMatcher
 from app.services import system_config_service
 
 
+@pytest.mark.parametrize('status,target,used,allowed', [
+    ('已发布','草稿',0,False), ('published','draft',0,False),
+    ('审核中','草稿',0,False), ('草稿','已发布',0,False),
+    ('草稿','草稿',1,False), ('草稿','草稿',0,True),
+])
+def test_legacy_scale_editor_cannot_publish_or_overwrite_used_versions(status,target,used,allowed):
+    version = SimpleNamespace(id=1, publish_status=status)
+    db = SimpleNamespace(scalar=lambda q: used)
+    if allowed:
+        system_config_service._assert_scale_editable(db,version,target)
+    else:
+        with pytest.raises(AppError):
+            system_config_service._assert_scale_editable(db,version,target)
+
+
 def test_content_hash_is_stable_for_different_key_order():
     """配置对象键顺序不应改变内容哈希。"""
     assert system_config_service._content_hash({"a": 1, "b": 2}) == (

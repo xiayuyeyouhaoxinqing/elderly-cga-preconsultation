@@ -15,6 +15,7 @@ SCOPE_LABELS = dict(ASSIST_SCOPE_OPTIONS)
 # 整表可协助：量表编码 -> 允许的范围编码
 SCALE_SCOPE_DEFAULTS: dict[str, frozenset[str]] = {
     "adl": frozenset({"adl"}),
+    "cga_b01": frozenset({"adl"}),
     "nrs2002": frozenset({"nutrition"}),
 }
 

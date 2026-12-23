@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.dialects import postgresql
 
 from app.api import scales
-from app.api.dependencies import require_staff
+from app.api.dependencies import require_scale_reader
 from app.models.base import get_db
 from app.services import scale_service
 
@@ -19,7 +19,7 @@ def client(monkeypatch):
     app = FastAPI()
     app.include_router(scales.router)
     app.dependency_overrides[get_db] = lambda: object()
-    app.dependency_overrides[require_staff] = lambda: SimpleNamespace(id=1)
+    app.dependency_overrides[require_scale_reader] = lambda: SimpleNamespace(id=1)
     monkeypatch.setattr(scale_service, "list_published_scales", lambda db, keyword=None: [])
     with TestClient(app) as test_client:
         yield test_client, app
@@ -42,7 +42,7 @@ def test_staff_guard(client):
     def deny():
         raise HTTPException(status_code=401)
 
-    app.dependency_overrides[require_staff] = deny
+    app.dependency_overrides[require_scale_reader] = deny
     assert http.get("/api/scales").status_code == 401
 
 

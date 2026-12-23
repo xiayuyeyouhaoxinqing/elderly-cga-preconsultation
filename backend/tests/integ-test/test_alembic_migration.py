@@ -12,8 +12,8 @@ from alembic import command
 DEFAULT_DATABASE_URL = (
     "postgresql://medical:medical_dev_password@localhost:15432/medical_evaluate"
 )
-EXPECTED_REVISION = "20261209_merge_intake_return"
-EXPECTED_TABLE_COUNT = 51
+EXPECTED_REVISION = "20261218_report_revision"
+EXPECTED_TABLE_COUNT = 53
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -46,6 +46,8 @@ def test_initial_migration_upgrade_and_downgrade():
             table_names = set(inspect(test_engine).get_table_names())
             assert "alembic_version" in table_names
             assert len(table_names - {"alembic_version"}) == EXPECTED_TABLE_COUNT
+            assert "assessment_scale_release_event" in table_names
+            assert "assessment_report_revision" in table_names
             inspector = inspect(test_engine)
             patient_columns = {
                 column["name"] for column in inspector.get_columns("patient")

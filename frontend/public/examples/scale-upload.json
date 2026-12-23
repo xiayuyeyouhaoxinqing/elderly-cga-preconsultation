@@ -1,0 +1,19 @@
+{
+  "format": "cga.scale.v1",
+  "scale_code": "synthetic_example",
+  "name": "工程格式示例（非临床量表）",
+  "scale_type": "test",
+  "source": "合成内容，仅用于测试上传审核流程，不得用于患者评估",
+  "sections": [{
+    "code": "main",
+    "name": "格式演示",
+    "questions": [{
+      "code": "item_one",
+      "text": "合成示例条目",
+      "type": "single_choice",
+      "required": true,
+      "options": [{"code": "a", "label": "示例选项甲", "score": 1}, {"code": "b", "label": "示例选项乙", "score": 0}]
+    }]
+  }],
+  "rules": [{"code": "zero", "minimum": 0, "maximum": 0, "result": "合成零分解释"}, {"code": "one", "minimum": 1, "maximum": 1, "result": "合成一分解释"}]
+}

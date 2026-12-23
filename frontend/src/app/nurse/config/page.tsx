@@ -1,5 +1,8 @@
 'use client';
 
+import { hasStaffPermission } from '@/lib/staffPermissions';
+import Link from 'next/link';
+
 import { FormEvent, useEffect, useState } from 'react';
 import {
   BookOpenIcon,
@@ -68,6 +71,9 @@ function errorMessage(error: unknown): string {
 }
 
 export default function NurseConfigPage() {
+  const user = useUserStore((state) => state.user);
+  const canRead = hasStaffPermission(user, 'config:read');
+  const canWrite = hasStaffPermission(user, 'config:write');
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
   const [activeTab, setActiveTab] = useState<ConfigTab>('education');
   const [materials, setMaterials] = useState<EducationMaterialConfig[]>([]);
@@ -93,7 +99,7 @@ export default function NurseConfigPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !canRead) return;
     const controller = new AbortController();
     void Promise.all([
       careRepository.listEducationMaterials(controller.signal),
@@ -128,7 +134,7 @@ export default function NurseConfigPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => abortRequest(controller);
-  }, [isAuthenticated]);
+  }, [canRead, isAuthenticated]);
 
   const selectMaterial = (item: EducationMaterialConfig) => {
     setSelectedMaterialId(item.id);
@@ -279,7 +285,7 @@ export default function NurseConfigPage() {
             : item
         )
       );
-      setMessage('量表配置已保存并立即生效。');
+      setMessage('量表草稿已保存，正式生效需审核发布。');
     } catch (reason) {
       setError(
         reason instanceof SyntaxError
@@ -295,6 +301,11 @@ export default function NurseConfigPage() {
     (item) => item.id === selectedScaleId
   );
 
+  if (!canRead) return <NurseLayout><p role="alert">当前角色无权访问系统配置。</p></NurseLayout>;
+
+  const managedUpload = (() => { try { return JSON.parse(scaleJson).scale_snapshot?.format === 'cga.scale.v1'; } catch { return false; } })();
+  const canEditScale = canWrite && !managedUpload && Boolean(selectedScale && ['draft', '草稿'].includes(selectedScale.publishStatus));
+
   return (
     <NurseLayout wide>
       <div className="mb-6">
@@ -303,8 +314,9 @@ export default function NurseConfigPage() {
           系统<span className="text-primary italic">配置</span>
         </h1>
         <p className="mt-1 text-foreground-muted">
-          登录医护可直接查看和修改，保存后立即生效。
+          配置管理员负责维护；医生只读查看。普通评估账号不能进入配置中心。
         </p>
+        <Link href="/nurse/config/scale-releases" className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-primary px-4 py-2 text-sm text-primary hover:bg-primary-tint">量表上传与医生审核</Link>
       </div>
 
       <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -392,7 +404,7 @@ export default function NurseConfigPage() {
                       </p>
                     </div>
                     <label className="flex items-center gap-2 text-sm">
-                      <input
+                      <input disabled={!canWrite}
                         type="checkbox"
                         checked={materialDraft.enabled}
                         onChange={(event) =>
@@ -408,7 +420,7 @@ export default function NurseConfigPage() {
                   <div className="grid gap-4 md:grid-cols-2">
                     <label>
                       <span className={labelClass}>材料标题</span>
-                      <input
+                      <input disabled={!canWrite}
                         className={fieldClass}
                         required
                         maxLength={128}
@@ -423,7 +435,7 @@ export default function NurseConfigPage() {
                     </label>
                     <label>
                       <span className={labelClass}>文档版本</span>
-                      <input
+                      <input disabled={!canWrite}
                         className={fieldClass}
                         required
                         maxLength={64}
@@ -438,7 +450,7 @@ export default function NurseConfigPage() {
                     </label>
                     <label>
                       <span className={labelClass}>来源名称</span>
-                      <input
+                      <input disabled={!canWrite}
                         className={fieldClass}
                         maxLength={256}
                         value={materialDraft.sourceName ?? ''}
@@ -452,7 +464,7 @@ export default function NurseConfigPage() {
                     </label>
                     <label>
                       <span className={labelClass}>优先级</span>
-                      <select
+                      <select disabled={!canWrite}
                         className={fieldClass}
                         value={materialDraft.priority}
                         onChange={(event) =>
@@ -478,7 +490,7 @@ export default function NurseConfigPage() {
                   ].map(([field, label, rows]) => (
                     <label key={field}>
                       <span className={labelClass}>{label}</span>
-                      <textarea
+                      <textarea readOnly={!canWrite}
                         className={fieldClass}
                         required
                         rows={Number(rows)}
@@ -501,7 +513,7 @@ export default function NurseConfigPage() {
                   ))}
                   <div className="flex flex-wrap gap-5">
                     <label className="flex items-center gap-2 text-sm">
-                      <input
+                      <input disabled={!canWrite}
                         type="checkbox"
                         checked={materialDraft.requiresAcknowledgement}
                         onChange={(event) =>
@@ -514,7 +526,7 @@ export default function NurseConfigPage() {
                       需要患者确认已阅读
                     </label>
                     <label className="flex items-center gap-2 text-sm">
-                      <input
+                      <input disabled={!canWrite}
                         type="checkbox"
                         checked={materialDraft.autoPlay}
                         onChange={(event) =>
@@ -527,7 +539,7 @@ export default function NurseConfigPage() {
                       触发后自动播报
                     </label>
                   </div>
-                  <Button type="submit" loading={saving}>
+                  <Button type="submit" loading={saving} disabled={!canWrite}>
                     保存并立即生效
                   </Button>
                 </form>
@@ -573,7 +585,7 @@ export default function NurseConfigPage() {
                         </p>
                       </div>
                       <label className="flex items-center gap-2 text-sm">
-                        <input
+                        <input disabled={!canWrite}
                           type="checkbox"
                           checked={ruleDraft.enabled}
                           onChange={(event) =>
@@ -589,7 +601,7 @@ export default function NurseConfigPage() {
                     <div className="grid gap-4 md:grid-cols-2">
                       <label>
                         <span className={labelClass}>规则名称</span>
-                        <input
+                        <input disabled={!canWrite}
                           className={fieldClass}
                           required
                           value={ruleDraft.ruleName}
@@ -603,7 +615,7 @@ export default function NurseConfigPage() {
                       </label>
                       <label>
                         <span className={labelClass}>优先级</span>
-                        <input
+                        <input disabled={!canWrite}
                           className={fieldClass}
                           type="number"
                           min={-10000}
@@ -619,7 +631,7 @@ export default function NurseConfigPage() {
                       </label>
                       <label>
                         <span className={labelClass}>作用范围</span>
-                        <input
+                        <input disabled={!canWrite}
                           className={fieldClass}
                           required
                           value={ruleDraft.scopeType}
@@ -633,7 +645,7 @@ export default function NurseConfigPage() {
                       </label>
                       <label>
                         <span className={labelClass}>动作类型</span>
-                        <input
+                        <input disabled={!canWrite}
                           className={fieldClass}
                           required
                           value={ruleDraft.actionType}
@@ -649,7 +661,7 @@ export default function NurseConfigPage() {
                     <div className="grid gap-4 lg:grid-cols-3">
                       <label>
                         <span className={labelClass}>关键词（每行一个）</span>
-                        <textarea
+                        <textarea readOnly={!canWrite}
                           className={fieldClass}
                           rows={7}
                           value={ruleDraft.keywords.join('\n')}
@@ -663,7 +675,7 @@ export default function NurseConfigPage() {
                       </label>
                       <label>
                         <span className={labelClass}>正则（每行一个）</span>
-                        <textarea
+                        <textarea readOnly={!canWrite}
                           className={fieldClass}
                           rows={7}
                           value={ruleDraft.patterns.join('\n')}
@@ -677,7 +689,7 @@ export default function NurseConfigPage() {
                       </label>
                       <label>
                         <span className={labelClass}>标签（每行一个）</span>
-                        <textarea
+                        <textarea readOnly={!canWrite}
                           className={fieldClass}
                           rows={7}
                           value={ruleDraft.tags.join('\n')}
@@ -692,7 +704,7 @@ export default function NurseConfigPage() {
                     </div>
                     <label>
                       <span className={labelClass}>命中后的约束提示</span>
-                      <textarea
+                      <textarea readOnly={!canWrite}
                         className={fieldClass}
                         required
                         rows={5}
@@ -705,7 +717,7 @@ export default function NurseConfigPage() {
                         }
                       />
                     </label>
-                    <Button type="submit" loading={saving}>
+                    <Button type="submit" loading={saving} disabled={!canWrite}>
                       保存并立即生效
                     </Button>
                   </form>
@@ -717,7 +729,7 @@ export default function NurseConfigPage() {
                     输入一句患者表达，使用数据库中的全部启用规则测试。
                   </p>
                   <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                    <input
+                    <input disabled={!canWrite}
                       className={fieldClass}
                       placeholder="例如：我对青霉素过敏"
                       value={testText}
@@ -802,7 +814,7 @@ export default function NurseConfigPage() {
                     </h2>
                     <p className="mt-1 text-sm text-foreground-muted">
                       JSON 包含量表主档、版本、分组、题目、选项、规则和护理措施。
-                      Demo 模式只允许编辑已有记录，不允许在此新增或删除配置项。
+                      仅未使用的草稿可原地编辑；已发布或审核中的版本须通过新版本流程维护。
                     </p>
                   </div>
                   {selectedScale && (
@@ -811,7 +823,7 @@ export default function NurseConfigPage() {
                     </Badge>
                   )}
                 </div>
-                <textarea
+                <textarea readOnly={!canEditScale}
                   aria-label="量表完整 JSON 配置"
                   spellCheck={false}
                   className={cn(
@@ -824,10 +836,10 @@ export default function NurseConfigPage() {
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <Button
                     type="button"
-                    loading={saving}
+                    loading={saving} disabled={!canEditScale}
                     onClick={() => void saveScale()}
                   >
-                    保存并立即生效
+                    保存量表草稿
                   </Button>
                   <span className="flex items-center gap-1 text-xs text-foreground-muted">
                     <CheckCircleIcon className="h-4 w-4" />

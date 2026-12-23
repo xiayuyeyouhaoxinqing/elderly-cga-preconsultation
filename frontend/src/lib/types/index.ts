@@ -16,6 +16,8 @@ export interface User {
   department?: string;
   avatar?: string;
   username?: string;
+  staffRole?: string;
+  permissions?: string[];
 }
 
 // 患者信息
@@ -363,6 +365,149 @@ export interface QuestionnaireAssistanceSnapshot {
   status: 'none' | 'active' | 'revoked';
   helperName?: string;
   scope: string[];
+}
+
+// 门诊评估报告：只读快照，用于打印归档
+export interface AssessmentReportPatient {
+  patientName?: string;
+  sex?: string;
+  age?: number;
+  departmentName?: string;
+  bedNo?: string;
+  inpatientNo?: string;
+  encounterNo?: string;
+}
+
+export interface AssessmentReportAssistance {
+  status: 'none' | 'active' | 'revoked';
+  helperName?: string;
+  helperRelation?: string;
+  scope: string[];
+  scopeLabels: string[];
+  authorizedAt?: string;
+  revokedAt?: string;
+}
+
+export interface AssessmentReportSourceStat {
+  selfCount: number;
+  assistanceCount: number;
+  nurseCount: number;
+  aiCount: number;
+  otherCount: number;
+  unansweredCount: number;
+  assistanceRatio?: number;
+}
+
+export interface AssessmentReportItem {
+  questionCode: string;
+  questionText: string;
+  displayValue?: string;
+  unit?: string;
+  valueSource?: string;
+  valueSourceLabel: string;
+  assistAllowed: boolean;
+  abnormalFlag: boolean;
+}
+
+export interface AssessmentReportSection {
+  sectionName?: string;
+  items: AssessmentReportItem[];
+}
+
+export interface AssessmentReportScale {
+  versionCode?: string;
+  versionSource?: string;
+  scaleId: string;
+  scaleName: string;
+  totalScore?: number;
+  riskLevel?: string;
+  resultSummary?: string;
+  answeredCount: number;
+  totalCount: number;
+  sourceStat: AssessmentReportSourceStat;
+  sections: AssessmentReportSection[];
+}
+
+export interface AssessmentReportCaution {
+  scaleName: string;
+  questionText: string;
+  reason: string;
+  answered: boolean;
+  displayValue?: string;
+}
+
+export interface AssessmentReport {
+  taskId: string;
+  taskNo: string;
+  reportTitle: string;
+  status: QuestionnaireStatus;
+  collectionMode: string;
+  patient: AssessmentReportPatient;
+  submittedAt?: string;
+  submitterType?: string;
+  assistance: AssessmentReportAssistance;
+  scales: AssessmentReportScale[];
+  overallStat: AssessmentReportSourceStat;
+  cautions: AssessmentReportCaution[];
+  generatedAt: string;
+}
+
+// 分级宣教掌握度：常规宣教 routine，医学常识宣教 medical（需要 Teach-back 反问）
+export type EducationGrade = 'routine' | 'medical';
+export type EducationUnderstandingStatus =
+  | 'unconfirmed'
+  | 'understood'
+  | 'partial'
+  | 'not_understood';
+
+export interface EducationUnderstandingItem {
+  eventId: string;
+  materialId: string;
+  category: string;
+  categoryLabel: string;
+  level: number;
+  grade: EducationGrade;
+  gradeLabel: string;
+  title: string;
+  priority: string;
+  teachbackRequired: boolean;
+  patientAcknowledged: boolean;
+  acknowledgedAt?: string;
+  understanding: EducationUnderstandingStatus;
+  understandingLabel: string;
+  needRetell: boolean;
+  nurseComment: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  deliveredAt?: string;
+}
+
+export interface EducationUnderstandingStat {
+  totalCount: number;
+  routineCount: number;
+  medicalCount: number;
+  acknowledgedCount: number;
+  understoodCount: number;
+  partialCount: number;
+  notUnderstoodCount: number;
+  unconfirmedCount: number;
+  needRetellCount: number;
+  understandingRatio?: number;
+}
+
+export interface EducationUnderstandingBoard {
+  taskId: string;
+  taskNo: string;
+  patientName?: string;
+  items: EducationUnderstandingItem[];
+  stat: EducationUnderstandingStat;
+  generatedAt: string;
+}
+
+export interface EducationUnderstandingReviewInput {
+  understanding: Exclude<EducationUnderstandingStatus, 'unconfirmed'>;
+  needRetell: boolean;
+  comment: string;
 }
 
 // CICARE 阶段

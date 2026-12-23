@@ -61,7 +61,7 @@ This file provides guidance to AI coding agents (Claude Code, Codex, and others)
 - `docs/后端详细设计方案.md` 的表结构章节仅保留指针，不再作为数据库依据。
 - 智能体运行态存 Redis（TTL），不映射为独立 `agent_states` 表。
 
-当前 ORM 已落地 33 张表，按领域分组：
+主要 ORM 模型按领域分组：
 - `app/models/staff_account.py` — 医护端登录账号 `staff_account`
 - `app/models/patient_task.py` — `patient` / `patient_encounter` / `care_task`
 - `app/models/assessment_template.py` — 量表配置 7 表
@@ -71,7 +71,8 @@ This file provides guidance to AI coding agents (Claude Code, Codex, and others)
 - `app/models/education.py` — 宣教方案、版本与内容单元 3 表
 - `app/models/nursing_plan.py` — 患者画像快照、护理计划与计划明细 3 表
 - Alembic 初始迁移：`26533d4669bd_initial_domain_model_batch_a.py`
-- 当前迁移头：`20261209_merge_intake_return.py`
+- `app/models/report_revision.py` — 综合评估报告版本与医生签署
+- 当前迁移头：`20261218_report_revision.py`
 
 预问诊独立记录在 `preconsultation_revision`。字段与来源、每次保存及职工核验均追加版本。
 不得覆盖原版。写入按就诊、任务顺序加锁，并校验版本号及请求编号。
@@ -79,9 +80,19 @@ This file provides guidance to AI coding agents (Claude Code, Codex, and others)
 
 ## 项目架构
 
+职工角色能力由 `app/services/staff_permissions.py` 维护。`require_staff` 要求临床评估权限，
+配置接口分别使用只读/维护依赖，量表列表与预览使用量表读取依赖。配置管理员不能读取患者任务。
+Cookie不缓存角色，每次按数据库当前账号复核；未知角色不得创建会话或访问职工功能。
+
 已发布量表只读预览入口为 `GET /api/scales/{scale_id}/preview?version_code=...`。
 必须与列表采用相同生效时间窗与当前版本选择口径，并要求职工会话。
 版本失效返回404，禁止静默切换到新版本或返回配置草稿。
+
+`/api/scale-releases` 提供配置员上传提交与医生审核。上传后内容固定，修改通过新版本，旧配置入口不得覆盖。
+流转按量表主档、版本顺序加锁，校验最新事件、哈希和上传人，发布保留既有评估实例绑定的版本。
+
+`/api/report-versions` 为既有报告预览提供固定版本。责任职工创建草稿并分派，审核权限限当前所分派的医生。
+写入按就诊、任务、报告版本的顺序加锁。签署绑定哈希、审核意见和医生身份，旧快照保留。
 
 ```text
 medical-evaluate/

@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import require_staff
+from app.api.dependencies import require_scale_reader
 from app.models.base import get_db
 from app.models.staff_account import StaffAccount
 from app.schemas.response import ApiResponse, ok
@@ -26,7 +26,7 @@ router = APIRouter(prefix="/api/scales", tags=["scales"])
 )
 def list_published_scales(
     db: Annotated[Session, Depends(get_db)],
-    _: Annotated[StaffAccount, Depends(require_staff)],
+    _: Annotated[StaffAccount, Depends(require_scale_reader)],
     keyword: Annotated[str | None, Query(max_length=50)] = None,
 ) -> dict:
     """查询已发布量表列表
@@ -43,7 +43,7 @@ def list_published_scales(
 def preview_published_scale(
     scale_id: int,
     db: Annotated[Session, Depends(get_db)],
-    _: Annotated[StaffAccount, Depends(require_staff)],
+    _: Annotated[StaffAccount, Depends(require_scale_reader)],
     version_code: Annotated[str, Query(min_length=1, max_length=64)],
 ) -> dict:
     """仅职工可读；版本已失效时拒绝预览，避免悄悄切换内容。"""

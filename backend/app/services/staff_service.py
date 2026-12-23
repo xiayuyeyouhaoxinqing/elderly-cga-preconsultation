@@ -18,6 +18,7 @@ from app.models.staff_account import StaffAccount
 from app.schemas.staff import StaffDto, StaffLoginRequest, StaffLoginResponse
 from app.utils.password import verify_password
 from app.utils.redis_client import get_redis
+from app.services.staff_permissions import permissions_for_role, ROLE_PERMISSIONS
 
 logger = logging.getLogger(__name__)
 SESSION_KEY_PREFIX = "staff_auth:"
@@ -35,6 +36,7 @@ def to_staff_dto(staff: StaffAccount) -> StaffDto:
         staff_no=staff.staff_no,
         staff_name=staff.staff_name,
         role_code=staff.role_code,
+        permissions=permissions_for_role(staff.role_code),
         department_name=staff.department_name,
     )
 
@@ -55,6 +57,9 @@ def login_staff(
         raise AppError(ErrorCode.ERR_STAFF_001)
     if staff.account_status != "启用":
         raise AppError(ErrorCode.ERR_STAFF_003)
+
+    if staff.role_code not in ROLE_PERMISSIONS:
+        raise AppError(ErrorCode.ERR_COMMON_002, '职工角色未配置或不受支持', 403)
 
     token = secrets.token_urlsafe(32)
     config = get_app_config()
@@ -92,6 +97,8 @@ def get_staff_context(db: Session, request: Request) -> StaffAccount:
     )
     if staff is None:
         raise AppError(ErrorCode.ERR_STAFF_002)
+    if staff.role_code not in ROLE_PERMISSIONS:
+        raise AppError(ErrorCode.ERR_COMMON_002, '职工角色未配置或不受支持', 403)
     return staff
 
 

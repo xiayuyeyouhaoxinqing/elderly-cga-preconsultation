@@ -7,15 +7,22 @@ import {
   mockScales,
   mockTasks,
 } from '@/lib/mock/data';
+
 import { getVisibleQuestions, getScalePreviewQuestions } from '@/lib/mock/assessment';
 import type { ScalePreview } from '@/lib/types/scalePreview';
 import type {
+  AssessmentReport,
   AssessmentScaleConfigDetail,
   AssessmentScaleConfigSummary,
   AssistanceAuthorization,
   AssistanceAuthorizationInput,
   CareTask,
   EducationMaterialConfig,
+  EducationGrade,
+  EducationUnderstandingBoard,
+  EducationUnderstandingItem,
+  EducationUnderstandingReviewInput,
+  EducationUnderstandingStatus,
   InteractionRuleConfig,
   InteractionSession,
   NursingPlan,
@@ -76,6 +83,42 @@ const mockEducationMaterials: EducationMaterialConfig[] = [
     enabled: true,
   },
 ];
+
+const educationUnderstandingLabels: Record<string, string> = {
+  unconfirmed: '未复核',
+  understood: '已掌握',
+  partial: '部分掌握',
+  not_understood: '未掌握',
+};
+
+// 演示材料：level 3 归医学常识宣教并需要 Teach-back，level 1 归常规宣教。
+const mockEducationUnderstandingMaterials = [
+  {
+    materialId: 'EDU-ALLERGY-V1-L3',
+    category: 'allergy',
+    categoryLabel: '药物过敏',
+    level: 3,
+    title: '造影剂过敏史必须提前告知',
+    acknowledged: false,
+  },
+  {
+    materialId: 'EDU-TOBACCO-V1-L1',
+    category: 'tobacco',
+    categoryLabel: '吸烟',
+    level: 1,
+    title: '吸烟对伤口愈合的影响',
+    acknowledged: true,
+  },
+] as const;
+
+type MockEducationReview = {
+  understanding: 'understood' | 'partial' | 'not_understood';
+  needRetell: boolean;
+  comment: string;
+  reviewedAt: string;
+};
+
+const mockEducationReviews: Record<string, Record<string, MockEducationReview>> = {};
 
 const mockInteractionRules: InteractionRuleConfig[] = [
   {
@@ -236,6 +279,8 @@ const MOCK_STAFF_USERS: Record<
   string,
   { password: string; user: User }
 > = {
+  C001: { password: 'demo-config-only', user: { id: 'C001', username: 'C001', role: 'nurse', staffRole: 'config_admin', name: '演示配置员' } },
+  D001: { password: 'demo-doctor-only', user: { id: 'D001', username: 'D001', role: 'nurse', staffRole: 'doctor', name: '演示医生' } },
   N001: {
     password: '123456',
     user: {
@@ -493,6 +538,18 @@ function maskDemoPhone(value: string | undefined): string | undefined {
 }
 
 export class MockCareRepository implements CareRepository {
+  async listScaleReleases(): Promise<import('@/lib/types/scaleRelease').ScaleRelease[]> {
+    throw new Error('量表上传审核须连接API环境');
+  }
+  async getScaleRelease(): Promise<import('@/lib/types/scaleRelease').ScaleRelease> {
+    throw new Error('量表上传审核须连接API环境');
+  }
+  async uploadScaleRelease(): Promise<import('@/lib/types/scaleRelease').ScaleRelease> {
+    throw new Error('量表上传审核须连接API环境');
+  }
+  async changeScaleRelease(): Promise<import('@/lib/types/scaleRelease').ScaleRelease> {
+    throw new Error('量表上传审核须连接API环境');
+  }
   private readonly intakes = new Map<string, Preconsultation>();
   private readonly intakeRequests = new Map<string, string>();
 
@@ -1254,6 +1311,151 @@ export class MockCareRepository implements CareRepository {
       answerValues: {},
       scores: [],
     };
+  }
+
+  async getAssessmentReport(
+    taskId: string,
+    signal?: AbortSignal
+  ): Promise<AssessmentReport> {
+    await wait(signal);
+    const task = mockTasks.find((item) => item.id === taskId);
+    const snapshot = await this.getQuestionnaire(taskId, signal);
+    const items = snapshot.questions.map((question) => ({
+      questionCode: question.questionCode,
+      questionText: question.questionText,
+      displayValue: undefined,
+      unit: question.unit,
+      valueSource: undefined,
+      valueSourceLabel: '未标注来源',
+      assistAllowed: question.assistAllowed ?? false,
+      abnormalFlag: false,
+    }));
+    const stat = {
+      selfCount: 0,
+      assistanceCount: 0,
+      nurseCount: 0,
+      aiCount: 0,
+      otherCount: 0,
+      unansweredCount: items.length,
+      assistanceRatio: undefined,
+    };
+    return {
+      taskId,
+      taskNo: snapshot.taskNo,
+      reportTitle: '门诊综合评估报告',
+      status: snapshot.status,
+      collectionMode: task?.collectionMode ?? 'traditional_form',
+      patient: {
+        patientName: task?.patientName,
+        sex: task?.sex,
+        age: task?.age,
+        departmentName: task?.department,
+        bedNo: task?.bedNo,
+        inpatientNo: task?.inpatientNo,
+        encounterNo: task?.encounterNo,
+      },
+      assistance: { status: 'none', scope: [], scopeLabels: [] },
+      scales: [
+        {
+          scaleId: 'mock-scale',
+          scaleName: '演示量表',
+          answeredCount: 0,
+          totalCount: items.length,
+          sourceStat: stat,
+          sections: [{ sectionName: '演示小节', items }],
+        },
+      ],
+      overallStat: stat,
+      cautions: [],
+      generatedAt: new Date().toISOString(),
+    };
+  }
+
+  async getEducationUnderstanding(
+    taskId: string,
+    signal?: AbortSignal
+  ): Promise<EducationUnderstandingBoard> {
+    await wait(signal);
+    const task = mockTasks.find((item) => item.id === taskId);
+    const reviews = mockEducationReviews[taskId] ?? {};
+    const items: EducationUnderstandingItem[] =
+      mockEducationUnderstandingMaterials.map((material) => {
+        const grade: EducationGrade =
+          material.level <= 1 ? 'routine' : 'medical';
+        const review = reviews[material.materialId];
+        const understanding: EducationUnderstandingStatus =
+          review?.understanding ?? 'unconfirmed';
+        return {
+        eventId: `MOCK-${material.materialId}`,
+        materialId: material.materialId,
+        category: material.category,
+        categoryLabel: material.categoryLabel,
+        level: material.level,
+        grade,
+        gradeLabel: grade === 'medical' ? '医学常识宣教' : '常规宣教',
+        title: material.title,
+        priority: grade === 'medical' ? 'high' : 'low',
+        teachbackRequired: grade === 'medical',
+        patientAcknowledged: material.acknowledged,
+        acknowledgedAt: material.acknowledged
+          ? new Date().toISOString()
+          : undefined,
+        understanding,
+        understandingLabel: educationUnderstandingLabels[understanding],
+        needRetell: review?.needRetell ?? false,
+        nurseComment: review?.comment ?? '',
+        reviewedBy: review ? '演示护士' : undefined,
+        reviewedAt: review?.reviewedAt,
+        deliveredAt: new Date().toISOString(),
+      };
+    });
+    const understoodCount = items.filter(
+      (item) => item.understanding === 'understood'
+    ).length;
+    return {
+      taskId,
+      taskNo: task?.taskNo ?? taskId,
+      patientName: task?.patientName,
+      items,
+      stat: {
+        totalCount: items.length,
+        routineCount: items.filter((item) => item.grade === 'routine').length,
+        medicalCount: items.filter((item) => item.grade === 'medical').length,
+        acknowledgedCount: items.filter((item) => item.patientAcknowledged)
+          .length,
+        understoodCount,
+        partialCount: items.filter((item) => item.understanding === 'partial')
+          .length,
+        notUnderstoodCount: items.filter(
+          (item) => item.understanding === 'not_understood'
+        ).length,
+        unconfirmedCount: items.filter(
+          (item) => item.understanding === 'unconfirmed'
+        ).length,
+        needRetellCount: items.filter((item) => item.needRetell).length,
+        understandingRatio: items.length
+          ? understoodCount / items.length
+          : undefined,
+      },
+      generatedAt: new Date().toISOString(),
+    };
+  }
+
+  async reviewEducationUnderstanding(
+    taskId: string,
+    materialId: string,
+    input: EducationUnderstandingReviewInput,
+    signal?: AbortSignal
+  ): Promise<EducationUnderstandingBoard> {
+    await wait(signal);
+    const bucket = (mockEducationReviews[taskId] ??= {});
+    bucket[materialId] = {
+      understanding: input.understanding,
+      needRetell: input.needRetell,
+      comment: input.comment,
+      reviewedAt: new Date().toISOString(),
+    };
+    return this.getEducationUnderstanding(taskId, signal);
   }
 
   async pauseDialogue(_sessionId: string, signal?: AbortSignal) {

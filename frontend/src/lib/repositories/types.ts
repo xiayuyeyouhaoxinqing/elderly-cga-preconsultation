@@ -3,8 +3,10 @@ import type {
 } from '@/lib/api/contracts';
 import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/preconsultation';
 import type { ScalePreview } from '@/lib/types/scalePreview';
+import type { ScaleRelease, ReleaseAction, ReleaseCommand } from '@/lib/types/scaleRelease';
 import type {
   AssessmentScale,
+  AssessmentReport,
   AssessmentConsent,
   AssistanceAuthorization,
   AssistanceAuthorizationInput,
@@ -23,6 +25,8 @@ import type {
   AssessmentScaleConfigSummary,
   EducationMaterialConfig,
   EducationMaterialUpdate,
+  EducationUnderstandingBoard,
+  EducationUnderstandingReviewInput,
   InteractionRuleConfig,
   InteractionRuleMatch,
   InteractionRuleUpdate,
@@ -213,6 +217,10 @@ export interface SendMessageInput {
 }
 
 export interface CareRepository {
+  listScaleReleases(beforeId?: string, signal?: AbortSignal): Promise<ScaleRelease[]>;
+  getScaleRelease(versionId: string, signal?: AbortSignal): Promise<ScaleRelease>;
+  uploadScaleRelease(rawJson: string): Promise<ScaleRelease>;
+  changeScaleRelease(versionId: string, action: ReleaseAction, input: ReleaseCommand): Promise<ScaleRelease>;
   getPreconsultation(taskId: string, signal?: AbortSignal): Promise<Preconsultation>;
   savePreconsultation(taskId: string, input: IntakeWrite): Promise<Preconsultation>;
   reviewPreconsultation(taskId: string, input: IntakeReview): Promise<Preconsultation>;
@@ -384,6 +392,20 @@ export interface CareRepository {
     taskId: string,
     signal?: AbortSignal
   ): Promise<QuestionnaireSnapshot>;
+  getAssessmentReport(
+    taskId: string,
+    signal?: AbortSignal
+  ): Promise<AssessmentReport>;
+  getEducationUnderstanding(
+    taskId: string,
+    signal?: AbortSignal
+  ): Promise<EducationUnderstandingBoard>;
+  reviewEducationUnderstanding(
+    taskId: string,
+    materialId: string,
+    input: EducationUnderstandingReviewInput,
+    signal?: AbortSignal
+  ): Promise<EducationUnderstandingBoard>;
   getAssessmentConsent(taskId: string, signal?: AbortSignal): Promise<AssessmentConsent>;
   decideAssessmentConsent(
     taskId: string, consent: AssessmentConsent, decision: 'agree' | 'decline'

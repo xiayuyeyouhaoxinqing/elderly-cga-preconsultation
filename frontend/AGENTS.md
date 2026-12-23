@@ -33,6 +33,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 后端联调适配架构
 
+- 职工DTO保留staffRole与permissions，导航/配置编辑状态由`staffPermissions.ts`派生。
+  API缺失能力时拒绝显示受限入口；演示账号的角色映射仅用于Mock导航。配置管理员不加载任务、不订阅患者提醒。
+
+- `/nurse/config/scale-releases` 通过 Repository 上传JSON与流转版本。保留文件原文交给服务端校验，审核发送事件ID和内容哈希。
+  自动刷新版本内容时保留用户正在填写的说明。Mock模式显示联调入口说明。
+
+- 报告版本页与医生审核页通过 `reportVersionRepository` 处理送审和签署。
+  签署版预览、Word和浏览器打印读取固定报告版本。导航及操作按钮不进入打印版。
+
+- 量表预览页的页内检索由 `src/lib/scalePreviewSearch.ts` 在已加载快照内执行。
+  匹配题干与选项标签，保留原分组和条目编号，不修改快照，不跨版本复用检索词。
+
 - `/nurse/scales/[scaleId]/[versionCode]` 为量表只读预览页，经 `previewScale`
   Repository 加载所选生效版本。选项仅显示标签，API失败保留错误及重试入口，禁止用Mock补齐。
   演示预览使用独立提示，不把原型题目宣称为正式量表内容。
@@ -101,6 +113,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 传统问卷患者进度只统计必填且非派生题；派生题只读展示。医护复核页展示患者答案真实标签、
   计分和风险解释，不渲染 AI 证据或虚构的人机差异。API 与 Mock Repository 保持同一问卷
   接口，后端返回的选项编码仅用于请求和审计，用户界面优先展示标签/值。
+- 患者传统问卷在进度区域显示已答及未答必答题数量，支持跨分组定位首道未答题。
+  定位与正式提交共用答题状态判定；提交须校验全部可见题目，避免跨分组跳转遗漏校验。
 - `/nurse/tasks/[id]/nursing-plan` 通过 `CareRepository` 查询和生成患者画像与护理计划，
   支持摘要编辑、计划项接受/修改/拒绝、护士备注和最终确认；API 与 Mock 模式保持同一
   闭环。真实模型生成接口单独使用 120 秒超时，避免普通请求超时提前中断结果展示。
@@ -153,3 +167,5 @@ pnpm check
   `next start` 进程启动时间和 `.next/BUILD_ID` 写入时间，生产进程应晚于构建完成时间。
 
 涉及页面交互的修改还需使用真实浏览器验证桌面端和 390px 手机视图，并检查浏览器控制台无错误。
+
+医生报告审核列表通过 reportStatusFilter 筛选已授权数据，任务历史和已打开详情保持各自的显示范围。

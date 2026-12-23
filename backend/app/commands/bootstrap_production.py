@@ -25,6 +25,7 @@ from app.models import base as model_base
 from app.models.base import init_db
 from app.models.staff_account import StaffAccount
 from app.utils.password import hash_password
+from app.services.staff_permissions import ROLE_PERMISSIONS
 
 
 def _required_env(name: str) -> str:
@@ -44,6 +45,8 @@ def _upsert_staff() -> str:
         raise SystemExit("BOOTSTRAP_STAFF_PASSWORD 至少需要 12 位")
 
     role_code = os.getenv("BOOTSTRAP_STAFF_ROLE", "nurse").strip() or "nurse"
+    if role_code not in ROLE_PERMISSIONS:
+        raise SystemExit('BOOTSTRAP_STAFF_ROLE 必须为 nurse/assessor/doctor/config_admin')
     department_name = os.getenv("BOOTSTRAP_STAFF_DEPARTMENT", "").strip() or None
     if model_base.SessionLocal is None:
         raise RuntimeError("数据库未初始化")

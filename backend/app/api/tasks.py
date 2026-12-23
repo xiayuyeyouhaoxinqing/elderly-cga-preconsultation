@@ -19,11 +19,16 @@ from app.models.base import get_db
 from app.models.patient_task import Patient, PatientEncounter
 from app.models.staff_account import StaffAccount
 from app.schemas.assessment_consent import AssessmentConsentDecision, AssessmentConsentDto
+from app.schemas.assessment_report import AssessmentReportDto
 from app.schemas.assessment_review import AssessmentReviewRequest
 from app.schemas.assistance_authorization import (
     AssistanceAuthorizationDto,
     AssistanceAuthorizationRequest,
     AssistanceAuthorizationRevokeRequest,
+)
+from app.schemas.education_understanding import (
+    EducationUnderstandingDto,
+    EducationUnderstandingReviewRequest,
 )
 from app.schemas.interaction_tools import (
     EducationAcknowledgeRequest,
@@ -35,16 +40,22 @@ from app.schemas.nursing_plan import (
     NursingPlanGenerateRequest,
     NursingPlanUpdateRequest,
 )
+from app.schemas.preconsultation import (
+    PreconsultationDto,
+    PreconsultationReview,
+    PreconsultationWrite,
+)
 from app.schemas.questionnaire import (
     QuestionnaireAnswersRequest,
     QuestionnaireDto,
 )
-from app.schemas.preconsultation import PreconsultationDto, PreconsultationReview, PreconsultationWrite
 from app.schemas.response import ApiResponse, ok
 from app.schemas.task import BackendTaskDto, CreateTaskRequest, CreateTaskResponse
 from app.services import (
     assessment_consent_service,
+    assessment_report_service,
     assistance_authorization_service,
+    education_understanding_service,
     preconsultation_service,
     questionnaire_service,
     task_service,
@@ -313,6 +324,22 @@ def submit_questionnaire(
     )
 
 
+@router.get(
+    "/{task_ref}/assessment-report",
+    response_model=ApiResponse[AssessmentReportDto],
+    summary="生成门诊评估报告",
+)
+def get_assessment_report(
+    task_ref: str,
+    db: DbSession,
+    staff: Annotated[StaffAccount, Depends(require_staff)],
+) -> dict:
+    """汇总问卷答案、逐题来源与不可代答项，供护士打印归档。"""
+    return ok(
+        assessment_report_service.build_report(db, task_ref, staff_id=staff.id)
+    )
+
+
 @router.post(
     "/{task_ref}/preparation/retry",
     response_model=ApiResponse[BackendTaskDto],
@@ -411,6 +438,48 @@ def acknowledge_education(
             task_ref,
             req,
             patient_id=patient.id,
+        )
+    )
+
+
+@router.get(
+    "/{task_ref}/education-understanding",
+    response_model=ApiResponse[EducationUnderstandingDto],
+    summary="查询分级宣教掌握度看板",
+)
+def get_education_understanding(
+    task_ref: str,
+    db: DbSession,
+    staff: Annotated[StaffAccount, Depends(require_staff)],
+) -> dict:
+    """汇总任务下宣教材料的分级、患者确认与护士复核掌握度。"""
+    return ok(
+        education_understanding_service.build_understanding(
+            db, task_ref, staff_id=staff.id
+        )
+    )
+
+
+@router.post(
+    "/{task_ref}/education-understanding/{material_id}/review",
+    response_model=ApiResponse[EducationUnderstandingDto],
+    summary="记录宣教掌握度复核",
+)
+def review_education_understanding(
+    task_ref: str,
+    material_id: str,
+    req: EducationUnderstandingReviewRequest,
+    db: DbSession,
+    staff: Annotated[StaffAccount, Depends(require_staff)],
+) -> dict:
+    """追加一条护士复核事件，并返回刷新后的掌握度看板。"""
+    return ok(
+        education_understanding_service.record_review(
+            db,
+            task_ref,
+            material_id,
+            req,
+            staff=staff,
         )
     )
 

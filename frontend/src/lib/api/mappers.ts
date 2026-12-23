@@ -1,10 +1,13 @@
 import type {
   ApiId,
+  AssessmentReportDto,
+  AssessmentReportSourceStatDto,
   BackendTaskDto,
   AssessmentScaleDto,
   CreateTaskRequest,
   DialogHistoryResponse,
   DialogMessageDto,
+  EducationUnderstandingDto,
   ExtractedFieldDto,
   InHospitalPatientDto,
   PatientRecordDto,
@@ -15,11 +18,14 @@ import type {
   StaffLoginResponse,
 } from '@/lib/api/contracts';
 import type {
+  AssessmentReport,
+  AssessmentReportSourceStat,
   AssessmentScale,
   AssessmentQuestion,
   AssessmentOption,
   CareTask,
   CollectionMode,
+  EducationUnderstandingBoard,
   InteractionMessage,
   InteractionSession,
   MessageFeedback,
@@ -323,6 +329,154 @@ export function mapQuestionnaireDto(dto: QuestionnaireDto): QuestionnaireSnapsho
   };
 }
 
+function mapReportStat(stat: AssessmentReportSourceStatDto): AssessmentReportSourceStat {
+  return {
+    selfCount: stat.self_count ?? 0,
+    assistanceCount: stat.assistance_count ?? 0,
+    nurseCount: stat.nurse_count ?? 0,
+    aiCount: stat.ai_count ?? 0,
+    otherCount: stat.other_count ?? 0,
+    unansweredCount: stat.unanswered_count ?? 0,
+    assistanceRatio:
+      stat.assistance_ratio === null || stat.assistance_ratio === undefined
+        ? undefined
+        : stat.assistance_ratio,
+  };
+}
+
+export function mapAssessmentReport(dto: AssessmentReportDto): AssessmentReport {
+  return {
+    taskId: id(dto.task_id),
+    taskNo: dto.task_no,
+    reportTitle: dto.report_title,
+    status: dto.status,
+    collectionMode: dto.collection_mode,
+    patient: {
+      patientName: dto.patient.patient_name ?? undefined,
+      sex: dto.patient.sex ?? undefined,
+      age: dto.patient.age ?? undefined,
+      departmentName: dto.patient.department_name ?? undefined,
+      bedNo: dto.patient.bed_no ?? undefined,
+      inpatientNo: dto.patient.inpatient_no ?? undefined,
+      encounterNo: dto.patient.encounter_no ?? undefined,
+    },
+    submittedAt: dto.submitted_at ?? undefined,
+    submitterType: dto.submitter_type ?? undefined,
+    assistance: {
+      status: dto.assistance.status,
+      helperName: dto.assistance.helper_name ?? undefined,
+      helperRelation: dto.assistance.helper_relation ?? undefined,
+      scope: dto.assistance.scope ?? [],
+      scopeLabels: dto.assistance.scope_labels ?? [],
+      authorizedAt: dto.assistance.authorized_at ?? undefined,
+      revokedAt: dto.assistance.revoked_at ?? undefined,
+    },
+    scales: dto.scales.map((scale) => ({
+      scaleId: id(scale.scale_id),
+      scaleName: scale.scale_name,
+      versionCode: scale.version_code ?? undefined,
+      versionSource: scale.version_source ?? undefined,
+      totalScore: scale.total_score ?? undefined,
+      riskLevel: scale.risk_level ?? undefined,
+      resultSummary: scale.result_summary ?? undefined,
+      answeredCount: scale.answered_count ?? 0,
+      totalCount: scale.total_count ?? 0,
+      sourceStat: mapReportStat(scale.source_stat),
+      sections: scale.sections.map((section) => ({
+        sectionName: section.section_name ?? undefined,
+        items: section.items.map((item) => ({
+          questionCode: item.question_code,
+          questionText: item.question_text,
+          displayValue: item.display_value ?? undefined,
+          unit: item.unit ?? undefined,
+          valueSource: item.value_source ?? undefined,
+          valueSourceLabel: item.value_source_label,
+          assistAllowed: item.assist_allowed,
+          abnormalFlag: item.abnormal_flag,
+        })),
+      })),
+    })),
+    overallStat: mapReportStat(dto.overall_stat),
+    cautions: dto.cautions.map((caution) => ({
+      scaleName: caution.scale_name,
+      questionText: caution.question_text,
+      reason: caution.reason,
+      answered: caution.answered,
+      displayValue: caution.display_value ?? undefined,
+    })),
+    generatedAt: dto.generated_at,
+  };
+}
+
+export function mapEducationUnderstanding(
+  dto: EducationUnderstandingDto
+): EducationUnderstandingBoard {
+  const items = (dto.items ?? []).map((item) => ({
+    eventId: item.event_id,
+    materialId: item.material_id,
+    category: item.category,
+    categoryLabel: item.category_label,
+    level: item.level ?? 0,
+    grade: item.grade,
+    gradeLabel: item.grade_label,
+    title: item.title,
+    priority: item.priority ?? 'medium',
+    teachbackRequired: item.teachback_required ?? item.grade === 'medical',
+    patientAcknowledged: item.patient_acknowledged ?? false,
+    acknowledgedAt: item.acknowledged_at ?? undefined,
+    understanding: item.understanding ?? 'unconfirmed',
+    understandingLabel: item.understanding_label ?? '未复核',
+    needRetell: item.need_retell ?? false,
+    nurseComment: item.nurse_comment ?? '',
+    reviewedBy: item.reviewed_by ?? undefined,
+    reviewedAt: item.reviewed_at ?? undefined,
+    deliveredAt: item.delivered_at ?? undefined,
+  }));
+  const statDto = dto.stat ?? {};
+  const total = statDto.total_count ?? items.length;
+  const understood =
+    statDto.understood_count ??
+    items.filter((item) => item.understanding === 'understood').length;
+  const ratio =
+    statDto.understanding_ratio === null
+      ? undefined
+      : (statDto.understanding_ratio ??
+        (total ? understood / total : undefined));
+  return {
+    taskId: id(dto.task_id),
+    taskNo: dto.task_no,
+    patientName: dto.patient_name ?? undefined,
+    items,
+    stat: {
+      totalCount: total,
+      routineCount:
+        statDto.routine_count ??
+        items.filter((item) => item.grade === 'routine').length,
+      medicalCount:
+        statDto.medical_count ??
+        items.filter((item) => item.grade === 'medical').length,
+      acknowledgedCount:
+        statDto.acknowledged_count ??
+        items.filter((item) => item.patientAcknowledged).length,
+      understoodCount: understood,
+      partialCount:
+        statDto.partial_count ??
+        items.filter((item) => item.understanding === 'partial').length,
+      notUnderstoodCount:
+        statDto.not_understood_count ??
+        items.filter((item) => item.understanding === 'not_understood').length,
+      unconfirmedCount:
+        statDto.unconfirmed_count ??
+        items.filter((item) => item.understanding === 'unconfirmed').length,
+      needRetellCount:
+        statDto.need_retell_count ??
+        items.filter((item) => item.needRetell).length,
+      understandingRatio: ratio,
+    },
+    generatedAt: dto.generated_at,
+  };
+}
+
 export function mapDialogMessage(dto: DialogMessageDto): InteractionMessage {
   const backendRole = dto.role ?? dto.role_type ?? 'system';
   const role =
@@ -497,6 +651,8 @@ export function mapStaffUser(response: StaffLoginResponse): User {
   return {
     id: id(response.staff.id),
     username: response.staff.staff_no,
+    staffRole: response.staff.role_code,
+    permissions: response.staff.permissions ?? [],
     role: response.staff.role_code === 'patient' ? 'patient' : 'nurse',
     name: response.staff.staff_name,
     department: response.staff.department_name,
