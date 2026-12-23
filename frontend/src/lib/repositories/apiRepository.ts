@@ -33,6 +33,14 @@ import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/pre
 import type { ScalePreview } from '@/lib/types/scalePreview';
 import type { ScaleRelease, ReleaseAction, ReleaseCommand } from '@/lib/types/scaleRelease';
 import type { ScaleReleaseDto } from '@/lib/api/contracts';
+import type {
+  InterventionPlanDto,
+  InterventionPlanSaveRequest,
+} from '@/lib/api/contracts';
+import type {
+  InterventionPlan,
+  InterventionPlanInput,
+} from '@/lib/types/interventionPlan';
 import { useTaskStore } from '@/lib/stores/useTaskStore';
 import {
   mapCreateTaskRequest,
@@ -376,6 +384,57 @@ function mapNursingPlan(item: NursingPlanDto): NursingPlan {
           ? planItem.nurse_action
           : 'pending',
       nurseComment: planItem.nurse_comment ?? null,
+    })),
+  };
+}
+
+function mapInterventionPlan(item: InterventionPlanDto): InterventionPlan {
+  return {
+    id: Number(item.id),
+    taskId: String(item.task_id),
+    planNo: item.plan_no,
+    status: item.status,
+    version: Number(item.version),
+    items: item.items.map((planItem) => ({
+      id: Number(planItem.id),
+      problem: planItem.problem,
+      goal: planItem.goal,
+      action: planItem.action,
+      ownerName: planItem.owner_name,
+      ownerStaffId:
+        planItem.owner_staff_id === null || planItem.owner_staff_id === undefined
+          ? null
+          : Number(planItem.owner_staff_id),
+      referral: planItem.referral,
+      reassessDate: planItem.reassess_date,
+    })),
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+    confirmedBy: item.confirmed_by ?? null,
+    confirmedAt: item.confirmed_at ?? null,
+    revisions: (item.revisions ?? []).map((revision) => ({
+      id: Number(revision.id),
+      version: Number(revision.version),
+      action: revision.action,
+      operator: revision.operator,
+      operatorRole: revision.operator_role,
+      comment: revision.comment,
+      createdAt: revision.created_at,
+    })),
+  };
+}
+
+function toInterventionSaveBody(
+  input: InterventionPlanInput
+): InterventionPlanSaveRequest {
+  return {
+    items: input.items.map((item) => ({
+      problem: item.problem,
+      goal: item.goal,
+      action: item.action,
+      owner_name: item.ownerName,
+      referral: item.referral,
+      reassess_date: item.reassessDate,
     })),
   };
 }
@@ -1043,6 +1102,78 @@ export class ApiCareRepository implements CareRepository {
       { method: 'POST', signal }
     );
     return mapNursingPlan(response);
+  }
+
+  async listInterventionPlans(taskId: string, signal?: AbortSignal) {
+    const response = await apiRequest<InterventionPlanDto[]>(
+      `/api/tasks/${encodeURIComponent(taskId)}/intervention-plans`,
+      { signal }
+    );
+    return (response ?? []).map(mapInterventionPlan);
+  }
+
+  async getInterventionPlan(planId: number, signal?: AbortSignal) {
+    const response = await apiRequest<InterventionPlanDto>(
+      `/api/intervention-plans/${encodeURIComponent(String(planId))}`,
+      { signal }
+    );
+    return mapInterventionPlan(response);
+  }
+
+  async createInterventionPlan(
+    taskId: string,
+    input: InterventionPlanInput,
+    signal?: AbortSignal
+  ) {
+    const response = await apiRequest<InterventionPlanDto>(
+      `/api/tasks/${encodeURIComponent(taskId)}/intervention-plans`,
+      {
+        method: 'POST',
+        body: toInterventionSaveBody(input),
+        signal,
+      }
+    );
+    return mapInterventionPlan(response);
+  }
+
+  async saveInterventionPlan(
+    planId: number,
+    input: InterventionPlanInput,
+    signal?: AbortSignal
+  ) {
+    const response = await apiRequest<InterventionPlanDto>(
+      `/api/intervention-plans/${encodeURIComponent(String(planId))}`,
+      {
+        method: 'PUT',
+        body: toInterventionSaveBody(input),
+        signal,
+      }
+    );
+    return mapInterventionPlan(response);
+  }
+
+  async submitInterventionPlan(planId: number, signal?: AbortSignal) {
+    const response = await apiRequest<InterventionPlanDto>(
+      `/api/intervention-plans/${encodeURIComponent(String(planId))}/submit`,
+      { method: 'POST', signal }
+    );
+    return mapInterventionPlan(response);
+  }
+
+  async confirmInterventionPlan(
+    planId: number,
+    comment: string,
+    signal?: AbortSignal
+  ) {
+    const response = await apiRequest<InterventionPlanDto>(
+      `/api/intervention-plans/${encodeURIComponent(String(planId))}/confirm`,
+      {
+        method: 'POST',
+        body: { comment },
+        signal,
+      }
+    );
+    return mapInterventionPlan(response);
   }
 
   async getDialogueSnapshot(task: CareTask, signal?: AbortSignal) {
