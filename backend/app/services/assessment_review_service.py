@@ -8,7 +8,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.services.assessment_consent_service import task_consent_status
@@ -55,16 +55,10 @@ def _validate_questionnaire_review(
     if task.task_status != "pending_review":
         raise AppError(ErrorCode.ERR_COMMON_003, "仅可复核当前待复核的问卷", 409)
     if request.expected_submission_id is not None:
-        latest_id = db.scalar(
-            select(func.max(AssessmentSubmission.id))
-            .join(AssessmentInstance, AssessmentInstance.id == AssessmentSubmission.assessment_instance_id)
-            .where(
-                AssessmentInstance.task_id == task.id,
-                AssessmentInstance.deleted == 0,
-                AssessmentSubmission.submission_type == "patient_self",
-                AssessmentSubmission.deleted == 0,
-            )
-        )
+        from app.services import questionnaire_service
+        instance_ids=list(db.scalars(select(AssessmentInstance.id).where(AssessmentInstance.task_id==task.id,AssessmentInstance.deleted==0)))
+        latest=questionnaire_service._latest_submissions(db,instance_ids)
+        latest_id=max((s.id for s in latest.values()),default=None)
         if request.expected_submission_id != latest_id:
             raise AppError(ErrorCode.ERR_COMMON_003, "患者已更新提交，请刷新后复核", 409)
     if request.status != "returned":
@@ -175,6 +169,21 @@ def submit_assessment_review(
     )
     if not instances:
         raise AppError(ErrorCode.ERR_COMMON_001, "当前任务没有可复核的评估实例")
+    if task.collection_mode == 'traditional_form':
+        from app.services import questionnaire_service, standard_tools
+        from app.models.assessment_template import AssessmentScaleVersion
+        standard_ids={instance.scale_version_id for instance in instances
+                      if standard_tools.tool_code(db.get(AssessmentScaleVersion,instance.scale_version_id).scale_snapshot)}
+        if standard_ids:
+            snapshot=questionnaire_service.get_questionnaire(db,str(task.id),staff_id=staff_id)
+            values={str(a.question_id):(a.display_value or '').strip() for a in snapshot.answers}
+            standard_questions={q.id:q.question_code for q in snapshot.questions if q.scale_version_id in standard_ids}
+            codes={code:str(key) for key,code in standard_questions.items()}
+            for answers in (request.nurse_answers,request.final_answers):
+                for key,value in answers.items():
+                    resolved=key if key.isdigit() else codes.get(key)
+                    if resolved and int(resolved) in standard_questions and value.strip()!=values.get(resolved,''):
+                        raise AppError(ErrorCode.ERR_COMMON_001,'标准工具原始答案须通过标准工具现场采集入口追加修改，再重新复核',422)
     if task.collection_mode == "traditional_form" and task_consent_status(db, task.id) in {
         "pending", "declined",
     }:

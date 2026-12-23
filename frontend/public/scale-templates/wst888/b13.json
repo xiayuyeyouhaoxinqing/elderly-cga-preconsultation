@@ -1,0 +1,241 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b13_v1",
+  "scale_code": "cga_b13",
+  "name": "睡眠障碍量表（阿森斯失眠量表）",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.13，PDF物理页20（印刷页18）",
+  "sections": [
+    {
+      "code": "b13",
+      "name": "睡眠筛查阳性者自评：过去1个月每星期至少发生3次以上的情况；原表6分判定重叠，系统保留待临床复核",
+      "questions": [
+        {
+          "code": "q1",
+          "text": "入睡时间（关灯后到睡着）",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "s0",
+              "label": "没问题",
+              "score": 0
+            },
+            {
+              "code": "s1",
+              "label": "轻微延迟",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "显著延迟",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "延迟严重或没有睡觉",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "code": "q2",
+          "text": "夜间苏醒",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "s0",
+              "label": "没问题",
+              "score": 0
+            },
+            {
+              "code": "s1",
+              "label": "轻微延迟",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "显著延迟",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "延迟严重或没有睡觉",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "code": "q3",
+          "text": "比期望的时间早醒",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "s0",
+              "label": "没问题",
+              "score": 0
+            },
+            {
+              "code": "s1",
+              "label": "轻微提早",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "显著提早",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "严重提早或没有睡觉",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "code": "q4",
+          "text": "总睡眠时间",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "s0",
+              "label": "没问题",
+              "score": 0
+            },
+            {
+              "code": "s1",
+              "label": "轻微不足",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "显著不足",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "严重不足或没有睡觉",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "code": "q5",
+          "text": "总睡眠质量（无论睡多长）",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "s0",
+              "label": "满意",
+              "score": 0
+            },
+            {
+              "code": "s1",
+              "label": "轻微不满",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "显著不满",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "严重不满或没有睡觉",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "code": "q6",
+          "text": "白天情绪",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "s0",
+              "label": "正常",
+              "score": 0
+            },
+            {
+              "code": "s1",
+              "label": "轻微低落",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "显著低落",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "严重低落",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "code": "q7",
+          "text": "白天身体功能（体力或精神，如记忆力、认知力或注意力）",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "s0",
+              "label": "足够",
+              "score": 0
+            },
+            {
+              "code": "s1",
+              "label": "轻微影响",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "显著影响",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "严重影响",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "code": "q8",
+          "text": "白天思睡",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "s0",
+              "label": "无思睡",
+              "score": 0
+            },
+            {
+              "code": "s1",
+              "label": "轻微思睡",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "显著思睡",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "严重思睡",
+              "score": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": []
+}

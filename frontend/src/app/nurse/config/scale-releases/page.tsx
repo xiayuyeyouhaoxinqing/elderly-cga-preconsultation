@@ -116,6 +116,14 @@ export default function ScaleReleasesPage() {
         <p className="mt-2 text-xs text-foreground-muted">首版格式支持普通题目、选项加总与闭区间解释。现场测试、条件分支等特殊工具须按标准另行配置核对。</p>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
           <span className="font-medium">WS/T 888—2026 待审核草稿</span>
+          <p className="w-full text-foreground-muted">新版草稿绑定固定标准计算器，专业工具须由责任职工现场采集；全部草稿需经医生审核发布。</p>
+          {[
+            ['03','B.3 简易体能'],['05','B.5 视觉功能'],['07','B.7 耳语试验'],['08','B.8 认知功能'],
+            ['12','B.12 便秘症状'],['13','B.13 睡眠障碍（6分待复核）'],['15','B.15 疼痛行为'],
+            ['17','B.17 吞咽障碍'],['18','B.18 营养风险'],['19','B.19 微营养'],
+            ['20','B.20 营养不良标准'],['21','B.21 谵妄评估'],
+          ].map(([number,label])=><a key={number} href={`/scale-templates/wst888/b${number}.json`}
+            download={`wst888-b${number}.json`} className="inline-flex min-h-11 items-center text-primary underline">下载 {label}</a>)}
           <a href="/scale-templates/wst888/b01.json" download="wst888-b01.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.1 基本日常活动</a>
           <a href="/scale-templates/wst888/b02.json" download="wst888-b02.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.2 工具性日常活动</a>
           <a href="/scale-templates/wst888/b04.json" download="wst888-b04.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.4 视力简易评估</a>

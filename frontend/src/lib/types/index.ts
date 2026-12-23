@@ -292,6 +292,7 @@ export interface AssessmentQuestion {
   options?: AssessmentOption[];
   validationRule?: QuestionValidationRule;
   assistAllowed?: boolean;
+  staffOnly?: boolean;
   conditionalLogic?: {
     showIf: QuestionDisplayCondition[];
   };
