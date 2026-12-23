@@ -30,6 +30,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - 患者端传统问卷在进度下方提供独立的大字和高对比设置。样式限于填写区域，
   阅读偏好仅在当前浏览器保存两个布尔值，Mock 与 API 模式共用该入口。
+  底部操作栏主操作单独一行，保存/上一步分列；保留底部空间，避免大字模式竖排和末题遮挡。
 
 ## 后端联调适配架构
 

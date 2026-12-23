@@ -121,7 +121,10 @@ export default function ScaleReleasesPage() {
           <a href="/scale-templates/wst888/b04.json" download="wst888-b04.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.4 视力简易评估</a>
           <a href="/scale-templates/wst888/b06.json" download="wst888-b06.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.6 听力简易评估</a>
           <a href="/scale-templates/wst888/b09.json" download="wst888-b09.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.9 居家环境筛查</a>
+          <a href="/scale-templates/wst888/b10.json" download="wst888-b10.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.10 衰弱评估</a>
+          <a href="/scale-templates/wst888/b11.json" download="wst888-b11.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.11 尿失禁问卷</a>
           <a href="/scale-templates/wst888/b14.json" download="wst888-b14.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.14 慢性疼痛数字评定</a>
+          <a href="/scale-templates/wst888/b16.json" download="wst888-b16.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.16 压力性损伤风险</a>
         </div>
       </section>}
       <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
