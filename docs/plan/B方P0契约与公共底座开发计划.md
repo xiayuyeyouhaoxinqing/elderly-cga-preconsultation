@@ -40,18 +40,18 @@
 
 ### 2. 公共底座（PR2）
 
-- [ ] 2.1 错误码与配置：`app/errors/codes.py` 增加文件、导出、计划、复评域错误码；`app/configs/app_config.py` 增加受保护文件存储根目录、单文件大小上限、允许类型（带默认值并与 `config.example.yaml` 同步，不写密钥）。
-- [ ] 2.2 操作审计：新增 `app/models/audit.py`、`app/services/audit_service.py`；只追加不修改删除；与业务写入同一事务；记录 `trace_id`、操作者类型/ID、动作、对象类型/ID、前后数据、结果、原因、IP；查询接口按权限限制。
-- [ ] 2.3 受保护文件：新增 `protected_file` 模型与 `app/services/file_storage_service.py`；实现大小/类型/空文件校验、文件名净化、内容 SHA-256、受控路径存储；下载授权由业务传入校验回调，匿名与跨任务访问拒绝；文件不进入公开静态目录。
-- [ ] 2.4 导出任务与幂等：新增 `export_job` 模型与 `app/services/export_job_service.py`；幂等键唯一；状态 `pending/running/succeeded/failed`；行锁领取、失败可重试、重复请求返回同一任务、超过次数拒绝；P0 只提供状态机与任务框架，不生成 PDF。
-- [ ] 2.5 迁移：从当前 Alembic head 派生一条迁移，创建上述公共表与约束；记录升级与回退说明。
+- [X] 2.1 错误码与配置：`app/errors/codes.py` 增加文件、导出、计划、复评域错误码；`app/configs/app_config.py` 增加受保护文件存储根目录、单文件大小上限、允许类型（带默认值并与 `config.example.yaml` 同步，不写密钥）。
+- [X] 2.2 操作审计：新增 `app/models/audit.py`、`app/services/audit_service.py`；只追加不修改删除；与业务写入同一事务；记录 `trace_id`、操作者类型/ID、动作、对象类型/ID、前后数据、结果、原因、IP；查询接口按权限限制。
+- [X] 2.3 受保护文件：新增 `protected_file` 模型与 `app/services/file_storage_service.py`；实现大小/类型/空文件校验、文件名净化、内容 SHA-256、受控路径存储；下载授权由业务传入校验回调，匿名与跨任务访问拒绝；文件不进入公开静态目录。
+- [X] 2.4 导出任务与幂等：新增 `export_job` 模型与 `app/services/export_job_service.py`；幂等键唯一；状态 `pending/running/succeeded/failed`；行锁领取、失败可重试、重复请求返回同一任务、超过次数拒绝；P0 只提供状态机与任务框架，不生成 PDF。
+- [X] 2.5 迁移：从当前 Alembic head 派生一条迁移，创建上述公共表与约束；记录升级与回退说明。
 - [ ] 2.6 测试：单元测试覆盖审计只追加、文件校验与路径穿越、匿名/跨任务拒绝、导出幂等与并发领取、失败重试；涉及行锁与 JSONB 的用真实 PostgreSQL 验证（SQLite 仅作辅助）。
 
 ### 3. B5 机构文书（PR3，可在公共底座后独立合入）
 
-- [ ] 3.1 基于既有 `consent_document` / `consent_document_version` / `consent_clause` 增加配置与版本接口：配置管理员维护文书与版本，发布后新任务绑定，旧任务保留原版本；写入操作留审计。
-- [ ] 3.2 文书源文件走受保护文件存取；院方正式文件缺失时用合成文件并在页面/接口标注“临床待配置”。
-- [ ] 3.3 复用 `bind_outpatient_consent` 与患者同意/拒绝流程，不改变既有权限与状态语义；补回归测试。
+- [X] 3.1 基于既有 `consent_document` / `consent_document_version` / `consent_clause` 增加配置与版本接口：配置管理员维护文书与版本，发布后新任务绑定，旧任务保留原版本；写入操作留审计。
+- [X] 3.2 文书源文件走受保护文件存取；院方正式文件缺失时用合成文件并在页面/接口标注“临床待配置”。
+- [X] 3.3 复用 `bind_outpatient_consent` 与患者同意/拒绝流程，不改变既有权限与状态语义；补回归测试。
 
 ### 4. 验证与交付
 
@@ -81,3 +81,13 @@
 - 本地缺少 Python 3.11/uv/PostgreSQL 时无法完成运行验证，需负责人提供环境；在此之前只提交可静态检查的代码和文档并如实标注。
 - 与 A 共享文件（`models/__init__.py`、错误码、配置）采用最小增量合并，避免同时大改；新迁移从同步后的 `dev` head 派生。
 - 机构正式文书、模板版式与电子签章不在 P0；当前沿用系统内签署。
+
+
+## 7. 执行记录（2026-12-23）
+
+- PR1 文档：`docs/sql/B方新增数据设计.md`、`docs/api/B方接口契约.md` 与 5 份合成样例已完成并提交（分支 `docs/b-contract-foundation`）。
+- PR2 公共底座：分支 `feat/b-common-foundation`（父提交 8483023）完成错误码/配置/权限映射、审计服务与 `/api/audit-logs`、受保护文件服务、导出任务服务、迁移 `20261223_b_common_foundation`。
+- PR3 B5 机构文书：分支 `feat/consent-document-config`（父提交为 PR2 提交，迁移依赖 PR2）完成文书配置/版本/发布接口、`consent_document_version` 两列与迁移 `20261223_consent_document_config`、合成文书绑定回归。
+- 验证环境：本机使用 Python 3.11.18 创建 `backend/.venv` 并安装依赖；执行
+  `python -m pytest tests/unit-test/test_b_common_foundation.py tests/integ-test/test_b_common_foundation_sqlite.py tests/integ-test/test_b_consent_document_sqlite.py tests/unit-test/test_staff_permissions.py tests/integ-test/test_outpatient_assessment_report_sqlite.py -q`，结果 **40 passed**。
+- 未执行项：真实 PostgreSQL/Redis 不可用（15432/6379 未监听），行锁并发领取、JSONB 与迁移升级/降级未在真实 PostgreSQL 验证；完整 `tests/unit-test` 全量运行未完成（存在长时间运行用例被中止）。PR 中不得宣称上述项已通过。
