@@ -8,6 +8,7 @@ import { reportVersionRepository as repository, type ReportVersion, type ReportV
 import { runtimeConfig } from '@/lib/runtime/config';
 import { useUserStore } from '@/lib/stores/useUserStore';
 import { hasStaffPermission } from '@/lib/staffPermissions';
+import { filterReportVersions, type ReportStatusFilter } from '@/lib/reportStatusFilter';
 
 const states = { draft: '草稿', pending_review: '待审核', returned: '已退回', signed: '已签署' };
 const actionClass = 'inline-flex min-h-11 items-center rounded-xl border border-primary px-4 py-2 text-sm font-medium text-primary hover:bg-primary-tint disabled:opacity-50';
@@ -17,6 +18,7 @@ type Reviewer = Awaited<ReturnType<typeof repository.reviewers>>[number];
 export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) {
   const user = useUserStore(state => state.user);
   const [rows, setRows] = useState<ReportVersionSummary[]>([]);
+  const [statusFilter, setStatusFilter] = useState<ReportStatusFilter>('all');
   const [reviewers, setReviewers] = useState<Reviewer[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [selected, setSelected] = useState<ReportVersion | null>(null);
@@ -73,6 +75,7 @@ export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) 
   }
 
   const latest = rows[0];
+  const visibleRows = taskId ? rows : filterReportVersions(rows, statusFilter);
   const canSend = taskId && selected?.id === latest?.id && selected?.state === 'draft';
   const canDecide = !taskId && selected?.state === 'pending_review' && selected.reviewerStaffId === user?.id;
   return <NurseLayout wide>
@@ -99,8 +102,18 @@ export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) 
               onClick={() => void update(() => repository.save(taskId, latest?.id, limitations, reason), '报告快照已保存。')}>保存报告草稿</button>
           </div>}
           <h2 className="font-semibold">{taskId ? '历史版本' : '已分派报告'}</h2>
+          {!taskId && <div className="flex flex-wrap items-center gap-3">
+            <label htmlFor="report-status">报告状态</label>
+            <select id="report-status" className="min-h-11 rounded-xl border border-border bg-white px-3"
+              value={statusFilter} disabled={busy} onChange={event => setStatusFilter(event.target.value as ReportStatusFilter)}>
+              <option value="all">全部</option><option value="pending_review">待审核</option>
+              <option value="returned">已退回</option><option value="signed">已签署</option>
+            </select>
+            {loaded && <span role="status">匹配 {visibleRows.length} 份，共 {rows.length} 份</span>}
+          </div>}
           {!loaded ? <p role="status">正在读取报告…</p> : rows.length === 0 ? <p className="text-foreground-muted">暂无报告版本。</p> :
-            <ul className="grid gap-2 sm:grid-cols-2">{rows.map(row => <li key={row.id}>
+            visibleRows.length === 0 ? <p>当前状态下暂无报告，可切换“全部”查看。</p> :
+            <ul className="grid gap-2 sm:grid-cols-2">{visibleRows.map(row => <li key={row.id}>
               <button className={`${actionClass} w-full flex-wrap justify-between gap-2 ${row.id === selectedId ? 'bg-primary-tint' : ''}`}
                 type="button" aria-pressed={row.id === selectedId} disabled={busy} onClick={() => choose(row.id)}>
                 <span className="break-all">{row.patientName ?? row.reportNo} · 第{row.versionNo}版</span>
