@@ -31,6 +31,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 患者端传统问卷在进度下方提供独立的大字和高对比设置。样式限于填写区域，
   阅读偏好仅在当前浏览器保存两个布尔值，Mock 与 API 模式共用该入口。
   底部操作栏主操作单独一行，保存/上一步分列；保留底部空间，避免大字模式竖排和末题遮挡。
+  与职工现场采集共用`components/assessment/reading.css`，不得改变全站主题或缓存临床答案。
 
 ## 后端联调适配架构
 
@@ -43,6 +44,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `/nurse/tasks/[id]/standard-tools` 经`standardToolRepository`采集固定标准工具，条件由服务端
   注册表提供，切换分支清除原分支值。保存追加新记录并发送版本哈希和前一提交ID；失败保留页面输入。
   患者问卷隐藏staffOnly字段；专业工具由职工采集。原始采集修改须在此入口进行，文本复核不重算固定结果。
+  `StandardToolWorkspace`提供工具目录、必填定位、大字/高对比和页面内未提交状态。
+  `standardToolDraft`按当前分支准备输入、处理空值与数值等价；临床计分仍仅由后端完成。
+  NurseLayout的可选confirmNavigation只在现场采集页启用，用Next Link的onNavigate提示离场；
+  退出账号不阻挡，刷新/关闭使用beforeunload。不能声称能防止崩溃或强制关闭导致的数据丢失。
 
 - 报告版本页与医生审核页通过 `reportVersionRepository` 处理送审和签署。
   签署版预览、Word和浏览器打印读取固定报告版本。导航及操作按钮不进入打印版。

@@ -32,7 +32,7 @@ import {
   CloudArrowUpIcon,
 } from '@heroicons/react/24/outline';
 import QuestionSpeechButton, { type ActiveQuestionSpeech } from './QuestionSpeechButton';
-import './reading.css';
+import '@/components/assessment/reading.css';
 
 const EMPTY_FORM_ANSWERS: Record<string, PrototypeAnswerValue> = {};
 
