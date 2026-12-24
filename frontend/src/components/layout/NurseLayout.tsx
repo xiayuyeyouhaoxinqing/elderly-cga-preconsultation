@@ -26,6 +26,7 @@ import {
   CpuChipIcon,
   UserIcon,
   XMarkIcon,
+  ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 
 interface NurseLayoutProps {
@@ -38,6 +39,7 @@ const navigation = [
   { name: '工作台', href: '/nurse/dashboard', icon: HomeIcon },
   { name: '患者管理', href: '/nurse/patients', icon: UserGroupIcon },
   { name: '任务管理', href: '/nurse/tasks', icon: ClipboardDocumentListIcon },
+  { name: '复评', href: '/nurse/reassessments', icon: ArrowPathIcon },
   { name: '实时监控', href: '/nurse/monitor', icon: ComputerDesktopIcon },
   { name: 'AI质评', href: '/nurse/quality', icon: StarIcon },
   { name: '已发布量表', href: '/nurse/scales', icon: ClipboardDocumentListIcon },

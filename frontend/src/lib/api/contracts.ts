@@ -953,3 +953,92 @@ export interface InterventionPlanDto {
   updated_at: string;
   capabilities: PlanCapabilitiesDto;
 }
+
+/**
+ * 复评 DTO —— 对齐 B2 正式契约（`/api/reassessments*`）。
+ *
+ * 口径取自 B 的实现代码：工具只有 pending / collected 两态；options 带 suggested_date；
+ * 详情带 collection_task_id 与每个工具的 source/collection 实例 id；comparison 的
+ * score_change 仅在无版本差异、两侧 result_kind 都是 score、total_score 双非 null 时给值。
+ */
+export interface HistoricalResultDto {
+  submission_id: number;
+  assessment_instance_id: number;
+  assessed_at: string;
+  scale_version_code: string | null;
+  scale_version_hash: string | null;
+  result: Record<string, unknown>;
+  missing_fields: string[];
+}
+
+export interface ReassessmentOptionDto {
+  tool_code: string;
+  tool_name: string;
+  scale_version_code: string | null;
+  has_history: boolean;
+}
+
+export interface ReassessmentOptionsDto {
+  source_task_id: number;
+  source_plan_version_id: number | null;
+  scheduled_date_min: string;
+  suggested_date: string | null;
+  tools: ReassessmentOptionDto[];
+}
+
+export interface ReassessmentToolDto {
+  tool_code: string;
+  tool_name: string;
+  state: string;
+  source_instance_id: number;
+  collection_instance_id: number;
+  previous_result: HistoricalResultDto | null;
+  current_result: HistoricalResultDto | null;
+}
+
+export interface ReassessmentCapabilitiesDto {
+  can_cancel: boolean;
+  can_collect: boolean;
+}
+
+export interface ReassessmentBatchDto {
+  id: number;
+  batch_no: string;
+  patient_id: number;
+  patient_name: string;
+  source_task_id: number;
+  source_task_no: string;
+  source_plan_version_id: number | null;
+  collection_task_id: number;
+  scheduled_date: string;
+  state: string;
+  tool_count: number;
+  completed_count: number;
+  created_by: StaffRefDto | null;
+  created_at: string;
+  tools: ReassessmentToolDto[];
+  capabilities: ReassessmentCapabilitiesDto;
+}
+
+export interface ReassessmentComparisonItemDto {
+  tool_code: string;
+  tool_name: string;
+  previous: HistoricalResultDto | null;
+  current: HistoricalResultDto | null;
+  score_change: number | null;
+  level_change: { from: string | null; to: string | null } | null;
+  version_diff: Record<string, { from: string | null; to: string | null }> | null;
+  missing_fields: string[];
+}
+
+export interface ReassessmentComparisonDto {
+  batch_id: number;
+  items: ReassessmentComparisonItemDto[];
+}
+
+export interface ReassessmentCreateRequest {
+  source_task_id: number;
+  source_plan_version_id: number | null;
+  scheduled_date: string;
+  tool_codes: string[];
+}

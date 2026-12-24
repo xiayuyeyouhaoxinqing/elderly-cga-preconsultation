@@ -16,6 +16,15 @@ import type {
   PlanContentInput,
   StaffRef,
 } from '@/lib/types/interventionPlan';
+import type {
+  HistoricalResult,
+  LevelChange,
+  ReassessmentBatch,
+  ReassessmentComparison,
+  ReassessmentCreateInput,
+  ReassessmentListFilters,
+  ReassessmentOptions,
+} from '@/lib/types/reassessment';
 import { planContentToRequest } from '@/lib/interventionPlanForm';
 import type {
   AssessmentReport,
@@ -397,6 +406,351 @@ function latestMockPlan(taskId: string): InterventionPlan | null {
 }
 
 const PLAN_CONFLICT = '计划状态或版本已变化，请刷新后重试';
+
+// ============================================================
+// 复评（B2）：内存批次表 + 演示数据
+// ============================================================
+
+const MOCK_REASSESS_TOOLS: Array<{ code: string; name: string; versionCode: string }> = [
+  { code: 'cga_adl', name: 'ADL 日常生活能力', versionCode: 'ADL-2.0' },
+  { code: 'cga_braden', name: 'Braden 压疮风险', versionCode: 'BRADEN-3.0' },
+  { code: 'cga_fall', name: '跌倒/坠床风险', versionCode: 'FALL-1.0' },
+];
+
+const mockReassessmentBatches = new Map<number, ReassessmentBatch>();
+let mockReassessmentBatchId = 6000;
+let mockReassessmentSubmissionId = 7000;
+let mockReassessmentSeeded = false;
+
+function mockDateOffset(days: number): string {
+  const target = new Date(Date.now() + days * 24 * 3600 * 1000);
+  const year = target.getFullYear();
+  const month = `${target.getMonth() + 1}`.padStart(2, '0');
+  const day = `${target.getDate()}`.padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function mockIsoOffset(hours: number): string {
+  return new Date(Date.now() + hours * 3600 * 1000).toISOString();
+}
+
+function mockHistoricalResult(input: {
+  toolCode: string;
+  versionCode: string;
+  totalScore: number | null;
+  riskLevel: string | null;
+  assessedAt: string;
+  extra?: Record<string, unknown>;
+}): HistoricalResult {
+  const missingFields: string[] = [];
+  if (input.totalScore === null) missingFields.push('total_score');
+  if (input.riskLevel === null) missingFields.push('risk_level');
+  return {
+    submissionId: mockReassessmentSubmissionId++,
+    assessmentInstanceId: mockReassessmentSubmissionId,
+    assessedAt: input.assessedAt,
+    scaleVersionCode: input.versionCode,
+    scaleVersionHash: `${input.toolCode}@${input.versionCode}`,
+    result: {
+      result_kind: 'score',
+      total_score: input.totalScore,
+      risk_level: input.riskLevel,
+      scale_name: MOCK_REASSESS_TOOLS.find((item) => item.code === input.toolCode)?.name ?? input.toolCode,
+      ...(input.extra ?? {}),
+    },
+    missingFields,
+  };
+}
+
+function reassessmentCapabilities(state: ReassessmentBatch['state']) {
+  return {
+    canCancel: state === 'scheduled',
+    canCollect: state === 'scheduled' || state === 'in_progress',
+  };
+}
+
+function seedMockReassessments(): void {
+  if (mockReassessmentSeeded) return;
+  mockReassessmentSeeded = true;
+  const task1 = mockTasks.find((task) => task.id === '1');
+  const task2 = mockTasks.find((task) => task.id === '2');
+
+  if (task1) {
+    const adlBefore = mockHistoricalResult({
+      toolCode: 'cga_adl',
+      versionCode: 'ADL-1.0',
+      totalScore: 62,
+      riskLevel: '中度依赖',
+      assessedAt: mockIsoOffset(-26 * 24),
+    });
+    const adlAfter = mockHistoricalResult({
+      toolCode: 'cga_adl',
+      versionCode: 'ADL-2.0',
+      totalScore: 55,
+      riskLevel: '中度依赖',
+      assessedAt: mockIsoOffset(-5 * 24),
+    });
+    const bradenBefore = mockHistoricalResult({
+      toolCode: 'cga_braden',
+      versionCode: 'BRADEN-3.0',
+      totalScore: 18,
+      riskLevel: '低风险',
+      assessedAt: mockIsoOffset(-26 * 24),
+    });
+    const bradenAfter = mockHistoricalResult({
+      toolCode: 'cga_braden',
+      versionCode: 'BRADEN-3.0',
+      totalScore: 18,
+      riskLevel: '低风险',
+      assessedAt: mockIsoOffset(-5 * 24),
+    });
+    const fallBefore = mockHistoricalResult({
+      toolCode: 'cga_fall',
+      versionCode: 'FALL-1.0',
+      totalScore: null,
+      riskLevel: '中风险',
+      assessedAt: mockIsoOffset(-26 * 24),
+    });
+    const fallAfter = mockHistoricalResult({
+      toolCode: 'cga_fall',
+      versionCode: 'FALL-1.0',
+      totalScore: null,
+      riskLevel: '高风险',
+      assessedAt: mockIsoOffset(-5 * 24),
+    });
+
+    const completed: ReassessmentBatch = {
+      id: 6001,
+      batchNo: 'RA-4f2c1a9b7d3e4c5f8a1b2c3d4e5f6a7b',
+      patientId: Number(task1.patientId),
+      patientName: task1.patientName,
+      sourceTaskId: Number(task1.id),
+      sourceTaskNo: task1.taskNo,
+      sourcePlanVersionId: null,
+      // mock 未建独立复评子任务，采集任务指向来源任务，保证「去采集」跳转可达。
+      collectionTaskId: Number(task1.id),
+      scheduledDate: mockDateOffset(-6),
+      state: 'completed',
+      toolCount: 3,
+      completedCount: 3,
+      createdBy: MOCK_NURSE,
+      createdAt: mockIsoOffset(-30 * 24),
+      tools: [
+        {
+          toolCode: 'cga_adl',
+          toolName: 'ADL 日常生活能力',
+          state: 'collected',
+          sourceInstanceId: 3101,
+          collectionInstanceId: 4101,
+          previousResult: adlBefore,
+          currentResult: adlAfter,
+        },
+        {
+          toolCode: 'cga_braden',
+          toolName: 'Braden 压疮风险',
+          state: 'collected',
+          sourceInstanceId: 3102,
+          collectionInstanceId: 4102,
+          previousResult: bradenBefore,
+          currentResult: bradenAfter,
+        },
+        {
+          toolCode: 'cga_fall',
+          toolName: '跌倒/坠床风险',
+          state: 'collected',
+          sourceInstanceId: 3103,
+          collectionInstanceId: 4103,
+          previousResult: fallBefore,
+          currentResult: fallAfter,
+        },
+      ],
+      capabilities: reassessmentCapabilities('completed'),
+    };
+
+    const inProgress: ReassessmentBatch = {
+      id: 6002,
+      batchNo: 'RA-9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d',
+      patientId: Number(task1.patientId),
+      patientName: task1.patientName,
+      sourceTaskId: Number(task1.id),
+      sourceTaskNo: task1.taskNo,
+      sourcePlanVersionId: null,
+      collectionTaskId: Number(task1.id),
+      scheduledDate: mockDateOffset(-1),
+      state: 'in_progress',
+      toolCount: 2,
+      completedCount: 1,
+      createdBy: MOCK_NURSE,
+      createdAt: mockIsoOffset(-72),
+      tools: [
+        {
+          toolCode: 'cga_adl',
+          toolName: 'ADL 日常生活能力',
+          state: 'collected',
+          sourceInstanceId: 3101,
+          collectionInstanceId: 4104,
+          previousResult: adlBefore,
+          currentResult: mockHistoricalResult({
+            toolCode: 'cga_adl',
+            versionCode: 'ADL-2.0',
+            totalScore: 58,
+            riskLevel: '中度依赖',
+            assessedAt: mockIsoOffset(-12),
+          }),
+        },
+        {
+          toolCode: 'cga_fall',
+          toolName: '跌倒/坠床风险',
+          state: 'pending',
+          sourceInstanceId: 3103,
+          collectionInstanceId: 4105,
+          previousResult: fallBefore,
+          currentResult: null,
+        },
+      ],
+      capabilities: reassessmentCapabilities('in_progress'),
+    };
+
+    mockReassessmentBatches.set(completed.id, completed);
+    mockReassessmentBatches.set(inProgress.id, inProgress);
+  }
+
+  if (task2) {
+    const scheduled: ReassessmentBatch = {
+      id: 6003,
+      batchNo: 'RA-1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f',
+      patientId: Number(task2.patientId),
+      patientName: task2.patientName,
+      sourceTaskId: Number(task2.id),
+      sourceTaskNo: task2.taskNo,
+      sourcePlanVersionId: null,
+      collectionTaskId: Number(task2.id),
+      scheduledDate: mockDateOffset(7),
+      state: 'scheduled',
+      toolCount: 2,
+      completedCount: 0,
+      createdBy: MOCK_NURSE,
+      createdAt: mockIsoOffset(-24),
+      tools: [
+        {
+          toolCode: 'cga_adl',
+          toolName: 'ADL 日常生活能力',
+          state: 'pending',
+          sourceInstanceId: 3201,
+          collectionInstanceId: 4201,
+          previousResult: null,
+          currentResult: null,
+        },
+        {
+          toolCode: 'cga_braden',
+          toolName: 'Braden 压疮风险',
+          state: 'pending',
+          sourceInstanceId: 3202,
+          collectionInstanceId: 4202,
+          previousResult: null,
+          currentResult: null,
+        },
+      ],
+      capabilities: reassessmentCapabilities('scheduled'),
+    };
+    mockReassessmentBatches.set(scheduled.id, scheduled);
+  }
+}
+
+function mockReassessmentOptions(sourceTaskId: number): ReassessmentOptions {
+  seedMockReassessments();
+  const task = mockTasks.find((item) => item.id === String(sourceTaskId));
+  const plan = task ? latestMockPlan(task.id) : null;
+  const confirmedPlan = plan && plan.state === 'confirmed' ? plan : null;
+  const history = new Set<string>();
+  if (task) {
+    for (const batch of mockReassessmentBatches.values()) {
+      if (batch.sourceTaskId !== Number(task.id)) continue;
+      for (const tool of batch.tools) {
+        if (tool.currentResult) history.add(tool.toolCode);
+      }
+    }
+  }
+  return {
+    sourceTaskId,
+    sourcePlanVersionId: confirmedPlan ? confirmedPlan.id : null,
+    scheduledDateMin: mockDateOffset(0),
+    suggestedDate: confirmedPlan?.reassessmentDate ?? null,
+    tools: task
+      ? MOCK_REASSESS_TOOLS.map((tool) => ({
+          toolCode: tool.code,
+          toolName: tool.name,
+          scaleVersionCode: tool.versionCode,
+          hasHistory: history.has(tool.code),
+        }))
+      : [],
+  };
+}
+
+function computeMockComparison(batch: ReassessmentBatch): ReassessmentComparison {
+  const items = batch.tools.map((tool) => {
+    const before = tool.previousResult;
+    const after = tool.currentResult;
+    const missingFields: string[] = [];
+    if (!before) missingFields.push('previous_result');
+    if (!after) missingFields.push('current_result');
+    let scoreChange: number | null = null;
+    let levelChange: LevelChange | null = null;
+    let versionDiff: Record<string, LevelChange> | null = null;
+
+    if (before && after) {
+      const diffs: Record<string, LevelChange> = {};
+      if (before.scaleVersionHash !== after.scaleVersionHash) {
+        diffs.versionHash = { from: before.scaleVersionHash, to: after.scaleVersionHash };
+      }
+      if (before.scaleVersionCode !== after.scaleVersionCode) {
+        diffs.versionCode = { from: before.scaleVersionCode, to: after.scaleVersionCode };
+      }
+      versionDiff = Object.keys(diffs).length > 0 ? diffs : null;
+      missingFields.push(
+        ...before.missingFields.map((field) => `previous.${field}`),
+        ...after.missingFields.map((field) => `current.${field}`)
+      );
+
+      const beforeScore = before.result.total_score;
+      const afterScore = after.result.total_score;
+      const sameKind =
+        before.result.result_kind === after.result.result_kind &&
+        before.result.result_kind === 'score';
+      if (
+        !versionDiff &&
+        sameKind &&
+        typeof beforeScore === 'number' &&
+        typeof afterScore === 'number'
+      ) {
+        scoreChange = afterScore - beforeScore;
+      }
+
+      const beforeRisk = before.result.risk_level;
+      const afterRisk = after.result.risk_level;
+      if (
+        !versionDiff &&
+        typeof beforeRisk === 'string' &&
+        typeof afterRisk === 'string' &&
+        beforeRisk !== afterRisk
+      ) {
+        levelChange = { from: beforeRisk, to: afterRisk };
+      }
+    }
+
+    return {
+      toolCode: tool.toolCode,
+      toolName: tool.toolName,
+      previous: before,
+      current: after,
+      scoreChange,
+      levelChange,
+      versionDiff,
+      missingFields,
+    };
+  });
+  return { batchId: batch.id, items };
+}
 
 const mockNursingPlans = new Map<string, NursingPlan>();
 
@@ -1656,6 +2010,116 @@ export class MockCareRepository implements CareRepository {
     };
     found.chain.push(created);
     return structuredClone(created);
+  }
+
+  async listReassessmentOptions(sourceTaskId: string, signal?: AbortSignal) {
+    await wait(signal);
+    const numeric = Number(sourceTaskId);
+    if (!Number.isFinite(numeric) || numeric <= 0) {
+      return {
+        sourceTaskId: 0,
+        sourcePlanVersionId: null,
+        scheduledDateMin: mockDateOffset(0),
+        suggestedDate: null,
+        tools: [],
+      };
+    }
+    return mockReassessmentOptions(numeric);
+  }
+
+  async createReassessment(input: ReassessmentCreateInput, signal?: AbortSignal) {
+    await wait(signal);
+    seedMockReassessments();
+    const task = mockTasks.find((item) => item.id === String(input.sourceTaskId));
+    if (!task) throw new Error('源任务不存在');
+    if (input.scheduledDate < mockDateOffset(0)) throw new Error('排期不能早于今天');
+    if (input.toolCodes.length === 0) throw new Error('请至少选择一个复评工具');
+    const options = mockReassessmentOptions(input.sourceTaskId);
+    const allowed = new Set(options.tools.map((tool) => tool.toolCode));
+    if (!input.toolCodes.every((code) => allowed.has(code))) {
+      throw new Error('仅可选择原任务中唯一绑定的标准工具');
+    }
+
+    const historical = new Map<string, HistoricalResult>();
+    for (const batch of mockReassessmentBatches.values()) {
+      if (batch.sourceTaskId !== Number(task.id)) continue;
+      for (const tool of batch.tools) {
+        if (tool.currentResult) historical.set(tool.toolCode, tool.currentResult);
+      }
+    }
+
+    const id = mockReassessmentBatchId++;
+    const now = new Date().toISOString();
+    const batch: ReassessmentBatch = {
+      id,
+      batchNo: `RA-${id.toString(16).padStart(2, '0')}${Math.random()
+        .toString(16)
+        .slice(2)
+        .padEnd(30, '0')
+        .slice(0, 30)}`,
+      patientId: Number(task.patientId),
+      patientName: task.patientName,
+      sourceTaskId: Number(task.id),
+      sourceTaskNo: task.taskNo,
+      sourcePlanVersionId: options.sourcePlanVersionId,
+      collectionTaskId: Number(task.id),
+      scheduledDate: input.scheduledDate,
+      state: 'scheduled',
+      toolCount: input.toolCodes.length,
+      completedCount: 0,
+      createdBy: MOCK_NURSE,
+      createdAt: now,
+      tools: input.toolCodes.map((code, index) => ({
+        toolCode: code,
+        toolName: MOCK_REASSESS_TOOLS.find((tool) => tool.code === code)?.name ?? code,
+        state: 'pending',
+        sourceInstanceId: 5000 + index,
+        collectionInstanceId: 6000 + index,
+        previousResult: historical.get(code) ?? null,
+        currentResult: null,
+      })),
+      capabilities: reassessmentCapabilities('scheduled'),
+    };
+    mockReassessmentBatches.set(id, batch);
+    return structuredClone(batch);
+  }
+
+  async listReassessments(filters?: ReassessmentListFilters, signal?: AbortSignal) {
+    await wait(signal);
+    seedMockReassessments();
+    const rows = [...mockReassessmentBatches.values()]
+      .filter((batch) => (filters?.patientId ? batch.patientId === filters.patientId : true))
+      .filter((batch) => (filters?.state ? batch.state === filters.state : true))
+      .sort((a, b) => b.id - a.id);
+    return structuredClone(rows);
+  }
+
+  async getReassessment(batchId: number, signal?: AbortSignal) {
+    await wait(signal);
+    seedMockReassessments();
+    const batch = mockReassessmentBatches.get(batchId);
+    if (!batch) throw new Error('复评批次不存在');
+    return structuredClone(batch);
+  }
+
+  async getReassessmentComparison(batchId: number, signal?: AbortSignal) {
+    const batch = await this.getReassessment(batchId, signal);
+    return computeMockComparison(batch);
+  }
+
+  async cancelReassessment(batchId: number, signal?: AbortSignal) {
+    await wait(signal);
+    seedMockReassessments();
+    const batch = mockReassessmentBatches.get(batchId);
+    if (!batch) throw new Error('复评批次不存在');
+    if (batch.state !== 'scheduled') throw new Error('仅未开始的复评可取消');
+    const updated: ReassessmentBatch = {
+      ...batch,
+      state: 'cancelled',
+      capabilities: reassessmentCapabilities('cancelled'),
+    };
+    mockReassessmentBatches.set(batchId, updated);
+    return structuredClone(updated);
   }
 
   async getDialogueSnapshot(
