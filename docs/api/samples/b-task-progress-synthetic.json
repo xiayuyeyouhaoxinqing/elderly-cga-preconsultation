@@ -1,52 +1,254 @@
 {
-  "_note": "合成样例，仅用于契约评审与前端占位开发，不含真实患者信息",
+  "_note": "合成样例，仅用于契约评审与前端占位开发，不含真实患者信息；规则、操作员及证据引用均为虚构",
   "code": "OK",
   "message": "成功",
   "data": {
     "task_id": 90001,
     "task_no": "SYN-T-20261223-001",
     "progress_stage": "pending_onsite",
-    "path_version": "a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0",
+    "path_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "screening_completed": true,
     "tools": [
       {
-        "tool_code": "cga_b03",
-        "tool_name": "B.3 体能测试（合成示例）",
+        "tool_code": "cga_b13",
+        "tool_name": "B.13 睡眠障碍量表（阿森斯失眠量表）",
         "applicability": "applicable",
-        "disposition": "pending_onsite",
-        "reason_code": null,
-        "reason_text": null,
+        "collection_state": "pending_review",
+        "collection_result": {
+          "task_id": 90001,
+          "instance_id": 90102,
+          "scale_code": "synthetic_b13",
+          "standard_tool_code": "cga_b13",
+          "version_id": 90202,
+          "version_code": "synthetic-v1",
+          "version_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+          "source": "合成演示，非患者或临床数据",
+          "calculator_id": "wst888_2026_b13_v1",
+          "submission_id": 90302,
+          "submission_status": "submitted",
+          "submission_type": "patient_self",
+          "submitter_type": "patient",
+          "submitter_id": 90090,
+          "operator_snapshot": null,
+          "submitted_at": "2026-12-23T02:10:00Z",
+          "raw_values": {
+            "q1": "s0",
+            "q2": "s0",
+            "q3": "s0",
+            "q4": "s0",
+            "q5": "s0",
+            "q6": "s0",
+            "q7": "s0",
+            "q8": "s0"
+          },
+          "answers": [],
+          "total_score": 0,
+          "result_summary": "合成零分结果，待复核",
+          "risk_level": null,
+          "result_kind": "score",
+          "clinical_note": null,
+          "latest_review": null,
+          "disposition": null
+        },
+        "disposition": null,
         "override_reason": null,
-        "evidence_refs": [],
+        "requires_onsite": false,
+        "updated_by": null,
+        "updated_at": "2026-12-23T02:10:00Z"
+      },
+      {
+        "tool_code": "cga_b16",
+        "tool_name": "B.16 压力性损伤风险评估量表",
+        "applicability": "applicable",
+        "collection_state": "pending_onsite",
+        "collection_result": null,
+        "disposition": null,
+        "override_reason": null,
+        "requires_onsite": true,
+        "updated_by": null,
+        "updated_at": null
+      },
+      {
+        "tool_code": "cga_b18",
+        "tool_name": "B.18 营养风险筛查表（NRS2002）",
+        "applicability": "applicable",
+        "collection_state": "completed",
+        "collection_result": {
+          "task_id": 90001,
+          "instance_id": 90103,
+          "scale_code": "synthetic_b18",
+          "standard_tool_code": "cga_b18",
+          "version_id": 90203,
+          "version_code": "synthetic-v1",
+          "version_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+          "source": "合成演示，非患者或临床数据",
+          "calculator_id": "wst888_2026_b18_v1",
+          "submission_id": 90303,
+          "submission_status": "submitted",
+          "submission_type": "nurse_independent",
+          "submitter_type": "nurse",
+          "submitter_id": 90201,
+          "operator_snapshot": {
+            "staff_id": 90201,
+            "staff_no": "SYN-NUR-001",
+            "staff_name": "合成操作员"
+          },
+          "submitted_at": "2026-12-23T02:10:00Z",
+          "raw_values": {
+            "low_bmi": false,
+            "weight_loss": false,
+            "reduced_intake": false,
+            "severe_disease": false
+          },
+          "answers": [],
+          "total_score": null,
+          "result_summary": "合成初筛完成，终筛未触发",
+          "risk_level": null,
+          "result_kind": "not_triggered",
+          "clinical_note": null,
+          "latest_review": null,
+          "disposition": null
+        },
+        "disposition": null,
+        "override_reason": null,
         "requires_onsite": true,
         "updated_by": "SYN-NUR-001",
         "updated_at": "2026-12-23T02:10:00Z"
       },
       {
-        "tool_code": "cga_b14",
-        "tool_name": "B.14 疼痛数字评定",
+        "tool_code": "cga_b07",
+        "tool_name": "B.7 耳语试验",
         "applicability": "applicable",
-        "disposition": "completed",
-        "reason_code": null,
-        "reason_text": null,
+        "collection_state": "completed",
+        "collection_result": {
+          "task_id": 90001,
+          "instance_id": 90104,
+          "scale_code": "synthetic_b07",
+          "standard_tool_code": "cga_b07",
+          "version_id": 90204,
+          "version_code": "synthetic-v1",
+          "version_hash": "3333333333333333333333333333333333333333333333333333333333333333",
+          "source": "合成演示，非患者或临床数据",
+          "calculator_id": "wst888_2026_b07_v1",
+          "submission_id": 90304,
+          "submission_status": "submitted",
+          "submission_type": "nurse_independent",
+          "submitter_type": "nurse",
+          "submitter_id": 90201,
+          "operator_snapshot": {
+            "staff_id": 90201,
+            "staff_no": "SYN-NUR-001",
+            "staff_name": "合成操作员"
+          },
+          "submitted_at": "2026-12-23T02:10:00Z",
+          "raw_values": {
+            "left_words": "书、杯、车、树",
+            "left": 4,
+            "right_words": "鞋、门、鱼、灯",
+            "right": 4,
+            "observation": "合成非评分现场记录"
+          },
+          "answers": [],
+          "total_score": null,
+          "result_summary": "合成非评分结果，记录双耳原始表现",
+          "risk_level": null,
+          "result_kind": "qualitative",
+          "clinical_note": null,
+          "latest_review": null,
+          "disposition": null
+        },
+        "disposition": null,
         "override_reason": null,
-        "evidence_refs": [90011],
-        "requires_onsite": false,
+        "requires_onsite": true,
         "updated_by": "SYN-NUR-001",
-        "updated_at": "2026-12-23T02:05:00Z"
+        "updated_at": "2026-12-23T02:10:00Z"
       },
       {
-        "tool_code": "cga_b08",
-        "tool_name": "B.8 认知评估（合成示例）",
-        "applicability": "not_applicable",
-        "disposition": "not_applicable",
-        "reason_code": "SYN_RULE_SKIP",
-        "reason_text": "合成示例：规则判定不适用",
+        "tool_code": "cga_b03",
+        "tool_name": "B.3 简易体能状况量表",
+        "applicability": "applicable",
+        "collection_state": "pending_onsite",
+        "collection_result": null,
+        "disposition": {
+          "tool_code": "cga_b03",
+          "disposition": "refused",
+          "reason_code": "declined",
+          "reason_text": "合成：受评估者拒绝本次现场测试",
+          "operator": {
+            "staff_id": 90201,
+            "staff_no": "SYN-NUR-001",
+            "staff_name": "合成操作员"
+          },
+          "decided_at": "2026-12-23T02:10:00Z",
+          "rule_ref": null,
+          "evidence_refs": [],
+          "alternative_tool_code": null
+        },
         "override_reason": null,
-        "evidence_refs": [],
+        "requires_onsite": true,
+        "updated_by": "SYN-NUR-001",
+        "updated_at": "2026-12-23T02:10:00Z"
+      },
+      {
+        "tool_code": "cga_b17",
+        "tool_name": "B.17 吞咽障碍评估（洼田饮水试验）",
+        "applicability": "applicable",
+        "collection_state": "pending_onsite",
+        "collection_result": null,
+        "disposition": {
+          "tool_code": "cga_b17",
+          "disposition": "cannot_complete",
+          "reason_code": "acute_safety_risk",
+          "reason_text": "合成：无法安全完成本次测量",
+          "operator": {
+            "staff_id": 90201,
+            "staff_no": "SYN-NUR-001",
+            "staff_name": "合成操作员"
+          },
+          "decided_at": "2026-12-23T02:10:00Z",
+          "rule_ref": null,
+          "evidence_refs": [],
+          "alternative_tool_code": null
+        },
+        "override_reason": null,
+        "requires_onsite": true,
+        "updated_by": "SYN-NUR-001",
+        "updated_at": "2026-12-23T02:10:00Z"
+      },
+      {
+        "tool_code": "cga_b06",
+        "tool_name": "B.6 听力简易评估表",
+        "applicability": "not_applicable",
+        "collection_state": "pending",
+        "collection_result": null,
+        "disposition": {
+          "tool_code": "cga_b06",
+          "disposition": "not_applicable",
+          "reason_code": "alternative_selected",
+          "reason_text": "合成：按路径规则改用耳语试验",
+          "operator": {
+            "staff_id": 90201,
+            "staff_no": "SYN-NUR-001",
+            "staff_name": "合成操作员"
+          },
+          "decided_at": "2026-12-23T02:10:00Z",
+          "rule_ref": "synthetic-path-v1:hearing-alternative",
+          "evidence_refs": [
+            {
+              "kind": "screening_record",
+              "id": 90110
+            },
+            {
+              "kind": "protected_file",
+              "id": 90111
+            }
+          ],
+          "alternative_tool_code": "cga_b07"
+        },
+        "override_reason": "合成：受评估者更适合现场操作，职工依据路径规则改选",
         "requires_onsite": false,
         "updated_by": "SYN-NUR-001",
-        "updated_at": "2026-12-23T02:06:00Z"
+        "updated_at": "2026-12-23T02:10:00Z"
       }
     ],
     "updated_at": "2026-12-23T02:10:00Z"

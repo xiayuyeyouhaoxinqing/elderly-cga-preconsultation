@@ -1,7 +1,8 @@
 # B方 P0：契约与公共底座开发计划
 
 - 日期：2026-12-23
-- 基线：`dev` 提交 `8483023`（PR #33，标准量表第二批）
+- P0 初始基线：`dev` 提交 `8483023`（PR #33，标准量表第二批）
+- PR #34 契约修订基线：`dev` 提交 `5757421`，包括 PR #41 的执行契约和 PR #44 的 B7/B8 对齐说明
 - 依据：Issue #31、`docs/plan/交接B_另一GPT账号中坚研发.md`、`docs/plan/三方协作剩余工作总表.md`、根目录 `AGENT.md`
 - 批次关系：**P0 契约与公共底座（本计划）** → P1 B7+B8 → P2 B1+B2+B3+B4 → P3 B9
 
@@ -15,8 +16,8 @@
 
 ## 2. 前置依赖与确认项
 
-- A 确认 B7/B8 的结果/字段语义、现场原始测量与证据字段口径；P0 先出版本 v0.1 草案并逐项标注“待 A 确认”。
-- C 对 C6—C8 的 DTO、状态和错误场景给出反馈；样例先以合成数据提供。
+- B7/B8 的结果、状态、例外、原因字典和类型化证据以 [A 方执行契约](../api/B7_B8与A方执行契约对齐.md) 为准。现场测量 `payload` 的专业字段还需 A 确认。
+- C 核对 B7/B8 消费 DTO 和合成样例，并对 C6—C8 的业务 DTO、状态和错误场景给出反馈。B/C 契约经复核一致后启动 B7/B8 入库、迁移和真实联调。
 - 本地需 Python 3.11 + uv + PostgreSQL/Redis（当前机器待配置）；未执行的真实数据库验证在 PR 中如实写明，不宣称通过。
 
 ## 3. 实施步骤
@@ -31,12 +32,14 @@
   - 在 `docs/sql/数据库表业务设计.md` 增加一行指向本文件的入口。
 - [X] 1.2 新增 `docs/api/B方接口契约.md`：
   - 通用约定：`{code,message,data}`、错误码、幂等请求标识、权限能力、时间与空值语义；
-  - B7 任务编排：采集 / 待现场 / 待复核 / 已完成 + 不适用 / 拒绝 / 不能完成，状态转换与禁止跳转；
+  - B7 任务编排：分别定义采集流程、采集结果、例外处置、适用性与人工覆盖依据；
   - B8 现场记录：测量原值、重复测量、证据、操作者、限制、版本；
   - B1/B2/B3/B4/B6 给 C6—C8 的 DTO、接口路径草案、权限、错误场景（标“v0.1 待确认”）；
   - 提供可复制的合成响应样例，覆盖成功、校验失败、越权、状态冲突、重试中。
 - [X] 1.3 新增 `docs/api/samples/` 合成 JSON 样例（不含真实患者数据）。
-- [ ] 1.4 提交 PR1 到 `dev`，请求 A/C 评审确认。
+- [X] 1.4 提交 [PR #34](https://github.com/xiayuyeyouhaoxinqing/elderly-cga-preconsultation/pull/34) 到 `dev`，接收 A 方评审意见。
+- [X] 1.5 修订接口契约、原进度样例及数据设计。校验 B 方实际样例的零分、空值、未触发和非评分，以及例外原因、证据、规则和互选约束。
+- [ ] 1.6 A 复核修订结果，C 核对消费 DTO 和样例并反馈同步提交号与验证结果。
 
 ### 2. 公共底座（PR2）
 
@@ -77,7 +80,7 @@
 
 ## 6. 风险与待确认
 
-- A 尚未确认的字段/规则：契约保持 v0.1 草案标注，不擅自定稿；公共组件与 B5 不等 A。
+- 尚待确认：现场测量的专业字段、C 方消费契约以及仍处于草案的业务接口，分别在相应工作包评审。
 - 本地缺少 Python 3.11/uv/PostgreSQL 时无法完成运行验证，需负责人提供环境；在此之前只提交可静态检查的代码和文档并如实标注。
 - 与 A 共享文件（`models/__init__.py`、错误码、配置）采用最小增量合并，避免同时大改；新迁移从同步后的 `dev` head 派生。
 - 机构正式文书、模板版式与电子签章不在 P0；当前沿用系统内签署。
@@ -91,3 +94,10 @@
 - 验证环境：本机使用 Python 3.11.18 创建 `backend/.venv` 并安装依赖；执行
   `python -m pytest tests/unit-test/test_b_common_foundation.py tests/integ-test/test_b_common_foundation_sqlite.py tests/integ-test/test_b_consent_document_sqlite.py tests/unit-test/test_staff_permissions.py tests/integ-test/test_outpatient_assessment_report_sqlite.py -q`，结果 **40 passed**。
 - 未执行项：真实 PostgreSQL/Redis 不可用（15432/6379 未监听），行锁并发领取、JSONB 与迁移升级/降级未在真实 PostgreSQL 验证；完整 `tests/unit-test` 全量运行未完成（存在长时间运行用例被中止）。PR 中不得宣称上述项已通过。
+
+### PR #34 契约复核修订（2026-12-24）
+
+- [接口契约 §1](../api/B方接口契约.md) 与 [数据设计 §5](../sql/B方新增数据设计.md) 对齐三项口径：三类例外原因去除空白后必填；证据使用类型与 ID，不适用还需规则和证据；采集结果、流程、例外、适用性和人工覆盖各自记录。
+- [B 方进度样例](../api/samples/b-task-progress-synthetic.json) 包含 7 个合成工具条目，覆盖有效零分、未采集、未触发终筛、非评分、拒绝、不能完成和多种证据类型的不适用。
+- 在 `backend` 执行 `python -X utf8 -m pytest tests/unit-test/test_b_task_progress_sample.py tests/unit-test/test_tool_execution_contract.py tests/unit-test/test_b16_collection_policy.py -q`，结果 **21 passed**。B 方 12 项样例测试覆盖结果保真、流程与例外独立，以及空白原因、原因码不匹配、操作员缺失、时间缺少时区、整数证据、不适用缺规则或证据和非法互选的拒绝行为。
+- 待复核项：C 方 DTO 消费确认、现场专业采集字段、实际 API 对象权限和证据版本核验、业务入库及迁移。后四类运行行为需在对应实现分支联调验证。
