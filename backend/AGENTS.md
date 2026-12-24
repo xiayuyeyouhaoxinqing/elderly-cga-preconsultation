@@ -391,3 +391,7 @@ from medagent.configs.agent_config import get_agent_config
 - 护士复核 `returned` 会把任务和实例恢复到可填写态，下一次患者保存/提交创建新的
   患者提交版本；`confirmed` 将任务置为 `completed`。传统问卷不生成 AI/护士虚假对比。
 
+# 报告归档
+
+报告聚合字段进入既有签署快照。服务端 PDF 与 Word 共享文件内容来源，PDF 使用 `files.report_pdf_font` 或镜像内置的文泉驿正黑。归档索引、导出、重试和下载契约见[报告聚合与 PDF 归档](../docs/plan/B方P2报告聚合与PDF归档.md)。
+

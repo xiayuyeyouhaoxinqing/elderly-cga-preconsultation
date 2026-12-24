@@ -346,6 +346,36 @@ function mapReportStat(stat: AssessmentReportSourceStatDto): AssessmentReportSou
 }
 
 export function mapAssessmentReport(dto: AssessmentReportDto): AssessmentReport {
+  const supplementarySections: NonNullable<AssessmentReport['supplementarySections']> = [];
+  const intake = dto.preconsultation;
+  if (intake) {
+    const names: Record<string, string> = {
+      chief_complaint: '主诉', current_illness: '现病史', medical_history: '既往史',
+      allergies: '过敏史', medications: '用药', care_support: '照护支持',
+    };
+    const states: Record<string, string> = { confirmed: '已核验', submitted: '待核验', returned: '已退回' };
+    supplementarySections.push({
+      title: '预问诊记录',
+      lines: [`第${intake.revision}版 · ${states[intake.status] ?? intake.status}`,
+        ...Object.entries(intake.content).filter(([, value]) => value).map(([key, value]) =>
+          `${names[key] ?? key}（${intake.sources[key] === 'assistance' ? '协助人' :
+            intake.sources[key] === 'patient' ? '本人' : '来源未记录'}） ${value}`)],
+    });
+  }
+  const plan = dto.intervention_plan;
+  if (plan) {
+    supplementarySections.push({
+      title: '医生已确认干预计划',
+      lines: [
+        `${plan.plan_no} · 第${plan.version_no}版 · ${plan.confirmed_by.staff_name}`,
+        ...plan.problems.map(item => `问题 ${item.description}`),
+        ...plan.goals.map(item => `目标 ${item.description}${item.due_date ? ` · ${item.due_date}` : ''}`),
+        ...plan.measures.map(item => `措施 ${item.description} · ${item.responsible_name ?? item.responsible_role ?? '责任人未记录'}`),
+        ...plan.referrals.map(item => `转诊 ${item.department} · ${item.reason}`),
+        ...(plan.reassessment_date ? [`建议复评日期 ${plan.reassessment_date}`] : []),
+      ],
+    });
+  }
   return {
     taskId: id(dto.task_id),
     taskNo: dto.task_no,
@@ -414,6 +444,7 @@ export function mapAssessmentReport(dto: AssessmentReportDto): AssessmentReport 
       notes: finding.notes,
     })),
     generatedAt: dto.generated_at,
+    supplementarySections,
   };
 }
 

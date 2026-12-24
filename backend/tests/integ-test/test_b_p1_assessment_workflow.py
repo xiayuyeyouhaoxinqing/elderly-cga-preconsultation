@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 import json
+from io import BytesIO
 import os
 from pathlib import Path
 import socket
@@ -19,9 +20,10 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 import uvicorn
+from pypdf import PdfReader
 
 from app.errors.handlers import register_exception_handlers
-from app.api import assessment_followup, auth, report_versions, tasks, tool_execution
+from app.api import assessment_followup, auth, report_archives, report_versions, tasks, tool_execution
 from app.api.assessment_workflow import router
 from app.api.dependencies import require_staff
 from app.configs.app_config import get_app_config
@@ -29,9 +31,10 @@ from app.models import (
     AssessmentAnswer, AssessmentAnswerOption, AssessmentFieldRevision, AssessmentInstance,
     AssessmentOption, AssessmentPathRevision, AssessmentQuestion, AssessmentReportRevision,
     AssessmentScale, AssessmentScaleVersion, AssessmentScore, AssessmentSubmission,
-    CareTask, Patient, PatientEncounter, ProtectedFile, StaffAccount, get_db,
+    CareTask, InterventionPlanVersion, OperationAuditLog, Patient, PatientEncounter, PreconsultationRevision,
+    ProtectedFile, StaffAccount, get_db,
 )
-from app.services import staff_service
+from app.services import report_archive_service, staff_service
 from app.services.reassessment_service import _today
 from app.utils.password import hash_password
 
@@ -154,7 +157,8 @@ def workflow(b_p0_postgres_engine, monkeypatch, tmp_path):
         allow_methods=["*"], allow_headers=["*"],
     )
     register_exception_handlers(app)
-    for api_router in (router, assessment_followup.router, tool_execution.router, tasks.router, report_versions.router, auth.router):
+    for api_router in (router, assessment_followup.router, tool_execution.router, tasks.router,
+                       report_archives.router, report_versions.router, auth.router):
         app.include_router(api_router)
     app.dependency_overrides[get_db] = session
     app.dependency_overrides[require_staff] = staff_context
@@ -458,3 +462,78 @@ def test_p2_plan_revision_and_reassessment_collection(workflow):
     assert _body(client.post(cancel, headers=nurse))["state"] == "cancelled"
     assert _body(client.get("/api/reassessments", headers=outsider)) == []
     assert _body(client.post(cancel, headers=nurse))["state"] == "cancelled"
+
+
+def test_b3_b4_signed_sources_and_pdf(workflow, monkeypatch):
+    client, engine, ids = workflow
+    nurse, doctor, outsider = ({"actor": role} for role in ("N", "D", "O"))
+    task = ids["task"]
+    long_text = "合成中文，核对分页和原文。" * 250
+    with Session(engine) as db:
+        db.execute(delete(AssessmentReportRevision).where(AssessmentReportRevision.task_id == task))
+        intake = PreconsultationRevision(
+            task_id=task, revision_no=1, status="confirmed", content={"chief_complaint": "合成预问诊"},
+            sources={"chief_complaint": {"source": "patient"}}, actor_name="合成护士",
+            request_id="synthetic-b3", request_hash="0" * 64,
+        )
+        plan = InterventionPlanVersion(
+            task_id=task, plan_no="SYN-PLAN", version_no=1, lock_version=2, state="confirmed",
+            content={"problems": [{"description": "合成干预计划问题"}]},
+            lifecycle={"confirmed_at": datetime.now(UTC).isoformat(),
+                       "confirmed_by": {"staff_id": ids["D"], "staff_no": "D", "staff_name": "合成医生"}},
+        )
+        db.add_all([intake, plan])
+        db.commit()
+        intake_id = intake.id
+    created = _body(client.post(f"/api/report-versions/task/{task}", headers=nurse, json={"limitations": long_text}))
+    assert created["report"]["preconsultation"]["content"]["chief_complaint"] == "合成预问诊"
+    assert created["report"]["intervention_plan"]["problems"][0]["description"] == "合成干预计划问题"
+    assert created["report"]["tool_results"][0]["total_score"] == 0
+    assert {item["kind"] for item in created["report"]["data_sources"]} >= {
+        "preconsultation", "intervention_plan", "assessment_submission",
+    }
+    revision = f"/api/report-versions/{created['id']}"
+    assert client.post(revision + "/exports", headers=nurse, json={}).status_code == 409
+    _body(client.post(revision + "/submit", headers=nurse, json={
+        "expected_hash": created["content_hash"], "reviewer_id": ids["D"],
+    }))
+    signed = _body(client.post(revision + "/decision/sign", headers=doctor, json={
+        "expected_hash": created["content_hash"], "confirmed": True, "note": "合成签署意见",
+    }))
+    assert signed["state"] == "signed"
+    with Session(engine) as db:
+        db.get(PreconsultationRevision, intake_id).content = {"chief_complaint": "签署后新记录"}
+        db.commit()
+    assert _body(client.get(revision, headers=nurse))["report"]["preconsultation"] == signed["report"]["preconsultation"]
+
+    render = report_archive_service.make_report_pdf
+    def fail(_):
+        raise RuntimeError("synthetic controlled failure")
+    monkeypatch.setattr(report_archive_service, "make_report_pdf", fail)
+    failed = _body(client.post(revision + "/exports", headers=nurse, json={}))
+    assert failed["state"] == "failed" and failed["attempt_count"] == 1
+    assert failed["capabilities"]["can_retry"]
+    job_route = f"/api/export-jobs/{failed['id']}"
+    assert client.get(job_route + "/download", headers=nurse).status_code == 409
+    monkeypatch.setattr(report_archive_service, "make_report_pdf", render)
+    finished = _body(client.post(job_route + "/retry", headers=nurse))
+    assert finished["state"] == "succeeded" and finished["attempt_count"] == 2
+    assert _body(client.post(revision + "/exports", headers=doctor, json={}))["id"] == failed["id"]
+    assert _body(client.get(revision + "/exports/latest", headers=nurse))["state"] == "succeeded"
+    assert client.get(job_route + "/download", headers=outsider).status_code == 403
+    response = client.get(job_route + "/download", headers=doctor)
+    assert response.status_code == 200 and response.headers["cache-control"] == "private, no-store"
+    pdf = PdfReader(BytesIO(response.content))
+    assert len(pdf.pages) > 1
+    contents = "".join(page.extract_text() for page in pdf.pages)
+    for expected in ("合成预问诊", "合成干预计划问题", "合成签署意见", "总分 0"):
+        assert expected in contents
+    assert "签署后新记录" not in contents
+    assert b"/FontFile2" in response.content
+    assert _body(client.get("/api/report-archives?keyword=SYN-T1-CGA", headers=nurse))[0]["export"]["state"] == "succeeded"
+    assert _body(client.get("/api/report-archives", headers=outsider)) == []
+    with Session(engine) as db:
+        downloads = db.scalar(select(func.count()).select_from(OperationAuditLog).where(
+            OperationAuditLog.target_type == "export_job", OperationAuditLog.operation_type == "download",
+        ))
+        assert downloads == 1

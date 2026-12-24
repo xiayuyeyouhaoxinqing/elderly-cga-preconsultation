@@ -11,6 +11,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.assessment_followup import PlanContent
+from app.schemas.assessment_workflow import FieldPayload
+from app.schemas.tool_execution import OperatorSnapshot, ToolResult
+
 
 class ReportPatientDto(BaseModel):
     """报告抬头使用的患者快照，取自评估实例，避免实时主档变动影响归档内容。"""
@@ -105,6 +109,39 @@ class ReportWorkflowFindingDto(BaseModel):
     notes: list[str]
 
 
+class ReportPreconsultationDto(BaseModel):
+    revision: int
+    status: str
+    content: dict[str, str]
+    sources: dict[str, str]
+
+
+class ReportPlanDto(PlanContent):
+    plan_version_id: int
+    plan_no: str
+    version_no: int
+    confirmed_by: OperatorSnapshot
+    confirmed_at: datetime
+
+
+class ReportFieldDto(BaseModel):
+    id: int
+    tool_code: str
+    version_no: int
+    state: str
+    payload: FieldPayload
+    restrictions: list[str]
+    operator: OperatorSnapshot
+    recorded_at: datetime
+
+
+class ReportSourceDto(BaseModel):
+    kind: str
+    id: int
+    version: str | None = None
+    content_hash: str | None = None
+
+
 class AssessmentReportDto(BaseModel):
     """门诊综合评估报告完整快照。"""
 
@@ -127,4 +164,9 @@ class AssessmentReportDto(BaseModel):
     overall_stat: ReportSourceStatDto
     cautions: list[ReportCautionDto] = Field(default_factory=list)
     workflow_findings: list[ReportWorkflowFindingDto] = Field(default_factory=list)
+    preconsultation: ReportPreconsultationDto | None = None
+    intervention_plan: ReportPlanDto | None = None
+    tool_results: list[ToolResult] = Field(default_factory=list)
+    field_records: list[ReportFieldDto] = Field(default_factory=list)
+    data_sources: list[ReportSourceDto] = Field(default_factory=list)
     generated_at: datetime

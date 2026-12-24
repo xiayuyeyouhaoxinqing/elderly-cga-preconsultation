@@ -35,6 +35,7 @@ from app.schemas.questionnaire import (
 )
 from app.services import assessment_field_service, assessment_path_service, assistance_authorization_service, questionnaire_service
 from app.services.assist_scope_policy import allowed_scopes, evaluate
+from app.services.report_aggregation import report_sources
 
 REPORT_TITLE = "门诊综合评估报告"
 
@@ -313,5 +314,6 @@ def build_report(
         overall_stat=_stat(all_sources),
         cautions=cautions,
         workflow_findings=workflow_findings,
+        **report_sources(db, task),
         generated_at=now or datetime.now(UTC),
     )
