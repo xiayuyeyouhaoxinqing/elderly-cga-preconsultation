@@ -52,9 +52,9 @@ pnpm dev
 | C5 | 操作说明、手工验收用例、测试包说明与截图 | `docs/acceptance/`，`frontend/tests/README.md` | 本次交付 |
 | C6 | 干预计划前端（版本链 + 四段编辑 + 提交/确认/退回/修订） | `/nurse/tasks/{id}/intervention-plans` | 已按 B1 契约重构，待 B1 进 dev 后联调 |
 | C7 | 复评前端（批次列表/详情/结果对比/预约表单） | `/nurse/reassessments`、`/nurse/tasks/{id}/reassessments/new` | 已按 B2 实现校准并交付，待 B2 进 dev 后联调 |
-| C8 | 报告归档前端 | 消费契约 `docs/api/C8报告归档消费契约.md` | 契约口径已锁定，待开发（B3/B4 代码已在分支，不必等 dev） |
+| C8 | 报告归档前端（列表 + PDF 导出/下载/重试 + 导出明细） | `/nurse/report-archives` | 已按 B3/B4 实现校准并交付，待 B3/B4 进 dev 后联调 |
 
-前端测试基线：`pnpm -C frontend test` 43 个文件、245 项通过；检查命令 `pnpm -C frontend check`。手工验收步骤与实测记录见 [C5 手工验收用例](./docs/acceptance/C5手工验收用例.md)，功能操作说明见 [C5 操作说明](./docs/acceptance/C5操作说明.md)。
+前端测试基线：`pnpm -C frontend test` 44 个文件、258 项通过；检查命令 `pnpm -C frontend check`。手工验收步骤与实测记录见 [C5 手工验收用例](./docs/acceptance/C5手工验收用例.md)，功能操作说明见 [C5 操作说明](./docs/acceptance/C5操作说明.md)。
 
 ## 协作流程
 
