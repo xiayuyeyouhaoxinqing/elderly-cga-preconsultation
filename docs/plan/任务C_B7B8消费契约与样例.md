@@ -19,7 +19,7 @@
 - [X] `docs/api/samples/validate-c-tool-progress.mjs`：16 条离线断言，覆盖原因非空与词典、证据类型化、不适用依据、0/null/未触发分离、`completed` 不等于已计分。
 - [X] 正向校验 `node docs/api/samples/validate-c-tool-progress.mjs` → 16/16 通过；负向校验（空白原因、`evidence_refs=[90011]`、去规则引用、0 分改 null）→ 4 项 FAIL、exit 1。
 - [X] `docs/review/任务C_B7B8消费契约与样例.md`：验证记录与限制说明。
-- [ ] PR 提交后勾选本条并推送（`docs/c-b7b8-consumption-contract`）。
+- [X] PR #50 已提交并勾选本条：`https://github.com/xiayuyeyouhaoxinqing/elderly-cga-preconsultation/pull/50`。
 
 ## 4 验证与边界
 
