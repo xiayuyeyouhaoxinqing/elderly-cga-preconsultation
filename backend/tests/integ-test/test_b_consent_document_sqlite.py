@@ -1,4 +1,4 @@
-"""B5 机构知情同意文书配置：SQLite 流程与既有绑定回归。"""
+"""B5 文书发布与历史绑定回归，支持 SQLite 与独立 PostgreSQL 测试库。"""
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
@@ -17,14 +17,18 @@ from app.configs.app_config import get_app_config
 from app.errors.codes import ErrorCode
 from app.errors.handlers import AppError, register_exception_handlers
 from app.models import (
+    CareTask,
     ConsentClause,
     ConsentDocument,
     ConsentDocumentVersion,
     ConsentRecord,
     OperationAuditLog,
+    Patient,
+    PatientEncounter,
     ProtectedFile,
 )
 from app.models.base import get_db
+from app.schemas.assessment_consent import AssessmentConsentDecision
 from app.schemas.consent_document import (
     ClauseInput,
     ConsentDocumentCreateRequest,
@@ -32,6 +36,7 @@ from app.schemas.consent_document import (
     ConsentVersionCreateRequest,
     ConsentVersionUpdateRequest,
 )
+from app.schemas.patient import OUTPATIENT_ACTIVE
 from app.services import assessment_consent_service, consent_document_service, file_storage_service
 
 
@@ -47,6 +52,9 @@ def _sqlite_integer(*_args, **_kwargs):
 
 def _tables():
     return [
+        Patient.__table__,
+        PatientEncounter.__table__,
+        CareTask.__table__,
         ConsentDocument.__table__,
         ConsentDocumentVersion.__table__,
         ConsentClause.__table__,
@@ -57,12 +65,14 @@ def _tables():
 
 
 @pytest.fixture
-def env(tmp_path):
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool,
-    )
-    for table in _tables():
-        table.create(engine)
+def env(tmp_path, b_p0_postgres_engine):
+    engine = b_p0_postgres_engine
+    if engine is None:
+        engine = create_engine(
+            "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool,
+        )
+        for table in _tables():
+            table.create(engine)
     staff = SimpleNamespace(
         id=1, staff_no="SYN-CFG-001", staff_name="合成配置员", role_code="config_admin",
     )
@@ -75,6 +85,25 @@ def _clause(code="c1", title="合成条款一"):
         clause_code=code, clause_title=title, original_content="合成原文：仅用于工程流程验证。",
         patient_content="合成通俗说明。", confirmation_required=True, teachback_required=False, sort_no=1,
     )
+
+
+def _outpatient_task(db, suffix, now):
+    patient = Patient(patient_no=f"SYN-P-{suffix}", patient_name="合成患者")
+    db.add(patient)
+    db.flush()
+    encounter = PatientEncounter(
+        patient_id=patient.id, encounter_no=f"SYN-E-{suffix}",
+        admission_time=now, encounter_status=OUTPATIENT_ACTIVE,
+    )
+    db.add(encounter)
+    db.flush()
+    task = CareTask(
+        task_no=f"SYN-T-{suffix}", patient_id=patient.id, encounter_id=encounter.id,
+        task_type="assessment", task_name="合成门诊评估", task_source="manual", task_status="pending",
+    )
+    db.add(task)
+    db.flush()
+    return patient, encounter, task
 
 
 def test_consent_document_draft_publish_and_binding_pins_version(env, monkeypatch):
@@ -133,7 +162,7 @@ def test_consent_document_draft_publish_and_binding_pins_version(env, monkeypatc
         ConsentPublishRequest(clinical_status="pending_clinical", note="合成测试文书，临床待配置", effective_time=now),
     )
     assert published_v1.publish_status == "published"
-    task1 = SimpleNamespace(id=90001, patient_id=80001, encounter_id=70001)
+    patient1, encounter1, task1 = _outpatient_task(db, "001", now)
     assessment_consent_service.bind_outpatient_consent(db, task1, now=now)
     db.commit()
     record1 = db.scalar(select(ConsentRecord).where(ConsentRecord.task_id == task1.id))
@@ -147,13 +176,28 @@ def test_consent_document_draft_publish_and_binding_pins_version(env, monkeypatc
     model_v1 = db.get(ConsentDocumentVersion, v1.id)
     db.refresh(model_v1)
     assert model_v1.publish_status == "retired" and model_v1.expire_time is not None
-    task2 = SimpleNamespace(id=90002, patient_id=80002, encounter_id=70002)
+    patient2, encounter2, task2 = _outpatient_task(db, "002", now)
     assessment_consent_service.bind_outpatient_consent(db, task2, now=now)
     db.commit()
     record2 = db.scalar(select(ConsentRecord).where(ConsentRecord.task_id == task2.id))
     assert record2.consent_version_id == v2.id
     db.refresh(record1)
     assert record1.consent_version_id == v1.id
+
+    old_decision = assessment_consent_service.patient_assessment_consent(
+        db, task1.task_no, patient1, encounter1,
+        AssessmentConsentDecision(record_id=record1.id, version="v1", decision="agree"),
+    )
+    new_decision = assessment_consent_service.patient_assessment_consent(
+        db, task2.task_no, patient2, encounter2,
+        AssessmentConsentDecision(record_id=record2.id, version="v2", decision="decline"),
+    )
+    assert (old_decision.version, old_decision.status) == ("v1", "agreed")
+    assert (new_decision.version, new_decision.status) == ("v2", "declined")
+    assessment_consent_service.require_assessment_consent(db, task1.task_no, patient1, encounter1)
+    with pytest.raises(AppError) as exc:
+        assessment_consent_service.require_assessment_consent(db, task2.task_no, patient2, encounter2)
+    assert exc.value.http_status == 403
 
     with pytest.raises(AppError) as exc:
         consent_document_service.update_version(
