@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 import uvicorn
 
 from app.errors.handlers import register_exception_handlers
-from app.api import auth, report_versions, tasks, tool_execution
+from app.api import assessment_followup, auth, report_versions, tasks, tool_execution
 from app.api.assessment_workflow import router
 from app.api.dependencies import require_staff
 from app.configs.app_config import get_app_config
@@ -32,6 +32,7 @@ from app.models import (
     CareTask, Patient, PatientEncounter, ProtectedFile, StaffAccount, get_db,
 )
 from app.services import staff_service
+from app.services.reassessment_service import _today
 from app.utils.password import hash_password
 
 SYNTHETIC_PASSWORD = "P1-synthetic-only-2026"
@@ -153,7 +154,7 @@ def workflow(b_p0_postgres_engine, monkeypatch, tmp_path):
         allow_methods=["*"], allow_headers=["*"],
     )
     register_exception_handlers(app)
-    for api_router in (router, tool_execution.router, tasks.router, report_versions.router, auth.router):
+    for api_router in (router, assessment_followup.router, tool_execution.router, tasks.router, report_versions.router, auth.router):
         app.include_router(api_router)
     app.dependency_overrides[get_db] = session
     app.dependency_overrides[require_staff] = staff_context
@@ -365,3 +366,95 @@ def test_browser_workflow_and_frozen_report(workflow, monkeypatch, tmp_path):
     assert "合成现场限制：本次无法进行耳语测量" in text
     assert "现场限制（已核验）" in text
     assert "签署之后新增的现场限制" not in text
+
+
+def test_p2_plan_revision_and_reassessment_collection(workflow):
+    client, engine, ids = workflow
+    nurse, doctor, outsider = ({"actor": role} for role in ("N", "D", "O"))
+    task = ids["task"]
+    content = {
+        "problems": [{"description": "合成问题"}],
+        "goals": [{"description": "合成目标", "problem_index": 0}],
+        "measures": [{"description": "合成措施", "responsible_role": "护士", "problem_index": 0}],
+        "reassessment_date": _today().isoformat(),
+    }
+    create = f"/api/tasks/{task}/intervention-plans"
+    assert client.post(create, headers=outsider, json=content).status_code == 403
+    plan = _body(client.post(create, headers=nurse, json=content))
+    assert _body(client.post(create, headers=nurse, json=content))["id"] == plan["id"]
+    path = f"/api/intervention-plans/{plan['id']}"
+    assert _body(client.get(f"/api/intervention-plans?task_id={task}", headers=doctor))[0]["id"] == plan["id"]
+    pending = _body(client.post(path + "/submit", headers=nurse, json={"expected_version_no": plan["lock_version"]}))
+    decision = {"expected_version_no": pending["lock_version"], "note": "合成退回意见"}
+    assert client.post(path + "/decision/return", headers=nurse, json=decision).status_code == 403
+    returned = _body(client.post(path + "/decision/return", headers=doctor, json=decision))
+    assert client.put(path, headers=nurse, json={**content, "expected_version_no": 1}).status_code == 409
+    patched = _body(client.put(path, headers=nurse, json={
+        **content, "expected_version_no": returned["lock_version"],
+        "goals": [{"description": "合成修正目标", "problem_index": 0}],
+    }))
+    pending = _body(client.post(path + "/submit", headers=nurse, json={"expected_version_no": patched["lock_version"]}))
+    decision = {"expected_version_no": pending["lock_version"], "note": "合成确认意见"}
+    confirmed = _body(client.post(path + "/decision/confirm", headers=doctor, json=decision))
+    assert _body(client.post(path + "/decision/confirm", headers=doctor, json=decision)) == confirmed
+    revised = _body(client.post(path + "/revisions", headers=nurse, json={"revision_reason": "合成修订"}))
+    assert revised["previous_version_id"] == plan["id"]
+    history = _body(client.get(path + "/revisions", headers=nurse))
+    assert [item["state"] for item in history] == ["draft", "confirmed"]
+    assert [item["note"] for item in history[1]["decisions"]] == ["合成退回意见", "合成确认意见"]
+    assert _body(client.get("/api/intervention-plans", headers=outsider)) == []
+
+    options = _body(client.get(f"/api/reassessments/options?source_task_id={task}", headers=nurse))
+    assert options["source_plan_version_id"] == confirmed["id"]
+    request = {
+        "source_task_id": task, "source_plan_version_id": confirmed["id"],
+        "scheduled_date": _today().isoformat(), "tool_codes": ["cga_b13"], "request_key": "p2-collect",
+    }
+    assert client.post("/api/reassessments", headers=nurse, json={
+        **request, "source_plan_version_id": revised["id"],
+    }).status_code == 422
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = [pool.submit(client.post, "/api/reassessments", headers=nurse, json=request) for _ in range(2)]
+        batch = _body(first.result(timeout=10))
+        assert _body(second.result(timeout=10))["id"] == batch["id"]
+    assert batch["state"] == "scheduled"
+    previous = batch["tools"][0]["previous_result"]
+    assert previous["result"]["total_score"] == 0
+    endpoint = f"/api/reassessments/{batch['id']}"
+    assert client.get(endpoint, headers=outsider).status_code == 403
+
+    with Session(engine) as db:
+        instance = db.scalar(select(AssessmentInstance).where(AssessmentInstance.task_id == batch["collection_task_id"]))
+        version_id = instance.scale_version_id
+        for index in range(2, 9):
+            question = AssessmentQuestion(
+                scale_version_id=version_id, question_code=f"q{index}", question_name=f"合成条目{index}",
+                original_text="合成", patient_text="合成", question_type="single_choice", value_type="text",
+                required=True, scored=True,
+            )
+            db.add(question)
+            db.flush()
+            db.add(AssessmentOption(question_id=question.id, option_code="s0",
+                                    option_value="s0", option_label="合成选项", clinical_score=0))
+        db.commit()
+        instance_id = instance.id
+    _body(client.post(
+        f"/api/tasks/{batch['collection_task_id']}/standard-tools/{instance_id}",
+        headers=nurse, json={"expected_version_hash": previous["scale_version_hash"],
+                             "expected_submission_id": None, "answers": {f"q{i}": "s0" for i in range(1, 9)}},
+    ))
+    assert _body(client.get(endpoint, headers=nurse))["state"] == "completed"
+    result = _body(client.get(endpoint + "/comparison", headers=nurse))["items"][0]
+    assert result["score_change"] == 0 and result["version_diff"] is None
+    assert result["current"]["submission_id"] != previous["submission_id"]
+    with Session(engine) as db:
+        recorded = db.get(AssessmentSubmission, previous["submission_id"])
+        recorded.total_score = 3
+        db.commit()
+    assert _body(client.get(endpoint + "/comparison", headers=nurse))["items"][0]["score_change"] == 0
+    assert client.post(endpoint + "/cancel", headers=nurse).status_code == 409
+    second_batch = _body(client.post("/api/reassessments", headers=nurse, json={**request, "request_key": "p2-cancel"}))
+    cancel = f"/api/reassessments/{second_batch['id']}/cancel"
+    assert _body(client.post(cancel, headers=nurse))["state"] == "cancelled"
+    assert _body(client.get("/api/reassessments", headers=outsider)) == []
+    assert _body(client.post(cancel, headers=nurse))["state"] == "cancelled"
