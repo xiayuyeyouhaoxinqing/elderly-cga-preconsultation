@@ -65,6 +65,7 @@ from app.models.staff_account import StaffAccount
 from app.models.preconsultation import PreconsultationRevision
 from app.models.scale_release import AssessmentScaleReleaseEvent
 from app.models.report_revision import AssessmentReportRevision
+from app.models.assessment_followup import InterventionPlanVersion, ReassessmentBatch
 from app.models.assessment_workflow import AssessmentFieldRevision, AssessmentPathRevision
 from app.models.audit import OperationAuditLog
 from app.models.attachment import ProtectedFile
@@ -73,6 +74,8 @@ from app.models.export_job import ReportExportJob
 __all__ = [
     "AssessmentReportRevision",
     "AssessmentFieldRevision",
+    "InterventionPlanVersion",
+    "ReassessmentBatch",
     "AssessmentPathRevision",
     "OperationAuditLog",
     "ProtectedFile",
