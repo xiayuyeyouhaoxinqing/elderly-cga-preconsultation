@@ -92,9 +92,12 @@ def create_app() -> FastAPI:
 
     # 注册业务路由
     from app.api import (
+        assessment_followup,
+        assessment_workflow,
         audit,
         auth,
         consent,
+        consent_documents,
         dialog,
         extraction,
         patients,
@@ -113,6 +116,8 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(tasks.router)
     app.include_router(tool_execution.router)
+    app.include_router(assessment_workflow.router)
+    app.include_router(assessment_followup.router)
     app.include_router(dialog.router)
     app.include_router(sse.router)
     app.include_router(patients.router)
@@ -126,6 +131,7 @@ def create_app() -> FastAPI:
     app.include_router(consent.router)
     app.include_router(voice_dialog.router)
     app.include_router(audit.router)
+    app.include_router(consent_documents.router)
 
     # 健康检查
     @app.get("/health", tags=["system"])
