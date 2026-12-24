@@ -27,6 +27,7 @@ import {
   UserIcon,
   XMarkIcon,
   ArrowPathIcon,
+  ArchiveBoxIcon,
 } from '@heroicons/react/24/outline';
 
 interface NurseLayoutProps {
@@ -45,6 +46,7 @@ const navigation = [
   { name: '已发布量表', href: '/nurse/scales', icon: ClipboardDocumentListIcon },
   { name: '系统配置', href: '/nurse/config', icon: Cog6ToothIcon },
   { name: '报告审核', href: '/nurse/report-reviews', icon: ClipboardDocumentListIcon },
+  { name: '报告归档', href: '/nurse/report-archives', icon: ArchiveBoxIcon },
 ];
 
 const subscribeToHydration = () => () => undefined;

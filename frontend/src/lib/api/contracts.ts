@@ -1042,3 +1042,69 @@ export interface ReassessmentCreateRequest {
   scheduled_date: string;
   tool_codes: string[];
 }
+
+// ============================================================
+// 报告归档与 PDF 导出（C8 / B3-B4）
+// 口径：backend/app/api/report_archives.py、services/export_job_service.py
+// ============================================================
+
+export interface ExportSummaryDto {
+  job_id: number | null;
+  state: 'none' | 'pending' | 'running' | 'succeeded' | 'failed';
+  error_code: string | null;
+  can_retry: boolean;
+}
+
+export interface ReportArchiveCapabilitiesDto {
+  can_view_history: boolean;
+  can_download_word: boolean;
+  can_export_pdf: boolean;
+}
+
+export interface ReportArchiveItemDto {
+  report_no: string;
+  task_id: number;
+  task_no: string;
+  patient_id: number;
+  patient_name: string;
+  latest_revision_id: number;
+  latest_version_no: number;
+  latest_state: 'draft' | 'pending_review' | 'returned' | 'signed';
+  signed_revision_id: number | null;
+  signed_version_no: number | null;
+  signed_at: string | null;
+  export: ExportSummaryDto;
+  capabilities: ReportArchiveCapabilitiesDto;
+  updated_at: string;
+}
+
+export interface ExportFileDto {
+  file_no: string;
+  original_name: string;
+  media_type: string;
+  byte_size: number;
+  sha256: string;
+}
+
+export interface ExportJobDto {
+  id: number;
+  job_no: string;
+  report_revision_id: number;
+  task_id: number;
+  export_type: 'pdf';
+  state: 'pending' | 'running' | 'succeeded' | 'failed';
+  attempt_count: number;
+  max_attempts: number;
+  error_code: string | null;
+  error_message: string | null;
+  requested_by_staff_id: number;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  file: ExportFileDto | null;
+  capabilities: { can_download: boolean; can_retry: boolean };
+}
+
+export interface ExportCreateRequest {
+  export_type: 'pdf';
+}
