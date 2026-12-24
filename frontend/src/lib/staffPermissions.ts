@@ -1,9 +1,18 @@
 import type { User } from '@/lib/types';
 
 const demoPermissions: Record<string, string[]> = {
-  nurse: ['care:access', 'scales:read'],
-  assessor: ['care:access', 'scales:read'],
-  doctor: ['care:access', 'scales:read', 'config:read', 'scales:review', 'reports:sign'],
+  nurse: ['care:access', 'scales:read', 'interventions:read', 'interventions:write'],
+  assessor: ['care:access', 'scales:read', 'interventions:read'],
+  doctor: [
+    'care:access',
+    'scales:read',
+    'config:read',
+    'scales:review',
+    'reports:sign',
+    'interventions:read',
+    'interventions:write',
+    'interventions:confirm',
+  ],
   config_admin: ['scales:read', 'config:read', 'config:write'],
 };
 

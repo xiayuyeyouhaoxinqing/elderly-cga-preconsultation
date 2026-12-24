@@ -1,0 +1,47 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b21_v1",
+  "scale_code": "cga_b21",
+  "name": "谵妄（意识模糊）评估",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.21，PDF物理页27（印刷页25）",
+  "sections": [
+    {
+      "code": "b21",
+      "name": "由评估人员判断：条目1任一问题是即阳性；1和2均阳性且3或4阳性才符合组合，医生确认诊断",
+      "questions": [
+        {
+          "code": "acute",
+          "text": "条目1问题1：与基础水平相比，有精神状态急性变化的证据",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "fluctuation",
+          "text": "条目1问题2：1天中异常行为存在波动（时有时无或时轻时重）",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "attention",
+          "text": "条目2：注意力难集中，易分散或不能跟上话题",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "thought",
+          "text": "条目3：思维混乱或不连贯、话题分散、不合逻辑或突然转话题",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "consciousness",
+          "text": "条目4：意识水平异常（过度警觉、嗜睡或昏睡）",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "rules": []
+}

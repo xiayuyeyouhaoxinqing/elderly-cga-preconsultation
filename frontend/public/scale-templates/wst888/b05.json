@@ -1,0 +1,35 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b05_v1",
+  "scale_code": "cga_b05",
+  "name": "视觉功能简易评估表",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.5，PDF物理页13（印刷页11）",
+  "sections": [
+    {
+      "code": "b05",
+      "name": "视觉功能：是0分、否1分；结果附各阳性条目的原表提示",
+      "questions": [
+        {
+          "code": "q1",
+          "text": "阅读、行走和看电视时，觉得吃力",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "q2",
+          "text": "看东西时觉得有东西遮挡或视物有缺损",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "q3",
+          "text": "看东西时实物变形、扭曲",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "rules": []
+}

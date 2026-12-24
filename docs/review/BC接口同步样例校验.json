@@ -1,0 +1,114 @@
+{
+  "pr": 34,
+  "head_sha": "392ac886919a764452cea84a12cd5a4410bbe121",
+  "dev_sha": "6f2f08a4fd17f2885d99df1c4b79277261e907c2",
+  "check_kind": "offline_contract_review_not_integration",
+  "b_findings": [
+    {
+      "path": "data.tools[0].collection_state",
+      "issue": "missing_separate_field"
+    },
+    {
+      "path": "data.tools[0].collection_result",
+      "issue": "missing_separate_field"
+    },
+    {
+      "path": "data.tools[0].disposition",
+      "value": "pending_onsite",
+      "issue": "legacy_string_mixes_state_and_disposition"
+    },
+    {
+      "path": "data.tools[1].collection_state",
+      "issue": "missing_separate_field"
+    },
+    {
+      "path": "data.tools[1].collection_result",
+      "issue": "missing_separate_field"
+    },
+    {
+      "path": "data.tools[1].disposition",
+      "value": "completed",
+      "issue": "legacy_string_mixes_state_and_disposition"
+    },
+    {
+      "path": "data.tools[1].evidence_refs[0]",
+      "issue": "invalid_typed_reference",
+      "errors": [
+        {
+          "path": [],
+          "type": "model_type"
+        }
+      ]
+    },
+    {
+      "path": "data.tools[2].collection_state",
+      "issue": "missing_separate_field"
+    },
+    {
+      "path": "data.tools[2].collection_result",
+      "issue": "missing_separate_field"
+    },
+    {
+      "path": "data.tools[2].disposition",
+      "value": "not_applicable",
+      "issue": "legacy_string_mixes_state_and_disposition"
+    },
+    {
+      "path": "data.tools[2]",
+      "issue": "invalid_exception_decision",
+      "errors": [
+        {
+          "path": [
+            "operator"
+          ],
+          "type": "missing"
+        },
+        {
+          "path": [
+            "decided_at"
+          ],
+          "type": "missing"
+        }
+      ]
+    },
+    {
+      "path": "data.tools[2].reason_code",
+      "value": "SYN_RULE_SKIP",
+      "issue": "not_in_agreed_reason_dictionary"
+    },
+    {
+      "path": "data.tools[2].rule_ref",
+      "issue": "required_rule_reference_missing"
+    },
+    {
+      "path": "data.tools[2].evidence_refs",
+      "issue": "required_evidence_missing"
+    }
+  ],
+  "a_reference_errors": [],
+  "b_coverage": {
+    "refused": false,
+    "cannot_complete": false,
+    "not_applicable": true,
+    "valid_zero_result": false
+  },
+  "gate": "blocked",
+  "summary": {
+    "b_tool_items": 3,
+    "b_findings": 14,
+    "a_reference_items": 5,
+    "a_reference_errors": 0,
+    "bc_acknowledgement_found": false
+  },
+  "observed_at": "2026-12-23T16:32:55.308288+00:00",
+  "source_links": [
+    "https://github.com/xiayuyeyouhaoxinqing/elderly-cga-preconsultation/blob/392ac886919a764452cea84a12cd5a4410bbe121/docs/api/B%E6%96%B9%E6%8E%A5%E5%8F%A3%E5%A5%91%E7%BA%A6.md",
+    "https://github.com/xiayuyeyouhaoxinqing/elderly-cga-preconsultation/blob/392ac886919a764452cea84a12cd5a4410bbe121/docs/api/samples/b-task-progress-synthetic.json",
+    "https://github.com/xiayuyeyouhaoxinqing/elderly-cga-preconsultation/blob/392ac886919a764452cea84a12cd5a4410bbe121/docs/sql/B%E6%96%B9%E6%96%B0%E5%A2%9E%E6%95%B0%E6%8D%AE%E8%AE%BE%E8%AE%A1.md"
+  ],
+  "limitations": [
+    "字段级离线校验，不是服务端集成或数据库验证。",
+    "Schema必填字段缺失会阻止后置验证，因此另直接核对原因词典、rule_ref及必需证据，未补造缺失字段。",
+    "gate=blocked是本次审查结论，不代表已新增GitHub强制检查。"
+  ]
+}

@@ -39,6 +39,11 @@
   outline-offset: 2px;
 }
 
+.standard-tool-workspace :is(input, textarea) {
+  scroll-margin-block-start: 9rem;
+  scroll-margin-block-end: 1.5rem;
+}
+
 .questionnaire-reading .questionnaire-question-anchor[data-invalid='true'] {
   outline: 2px solid var(--danger);
   outline-offset: 2px;

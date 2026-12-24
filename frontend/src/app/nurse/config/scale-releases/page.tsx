@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import Link from 'next/link';
 import NurseLayout from '@/components/layout/NurseLayout';
 import { careRepository } from '@/lib/repositories';
 import { runtimeConfig } from '@/lib/runtime/config';
 import { abortRequest, isRequestCancelled } from '@/lib/api/httpClient';
 import { hasStaffPermission } from '@/lib/staffPermissions';
+import { readScaleUploadFile } from '@/lib/scaleUploadFile';
 import { useUserStore } from '@/lib/stores/useUserStore';
 import type { ScaleRelease, ReleaseAction } from '@/lib/types/scaleRelease';
 
@@ -35,9 +36,11 @@ export default function ScaleReleasesPage() {
   const [loading, setLoading] = useState(api);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [uploadError, setUploadError] = useState('');
   const [message, setMessage] = useState('');
   const [comment, setComment] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!api || !canRead) return;
@@ -58,18 +61,20 @@ export default function ScaleReleasesPage() {
   }, [api, canRead, selectedId, refresh]);
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
-    setError(''); setMessage('');
-    if (file.size > 1024 * 1024) { setError('文件不能超过1MiB。'); return; }
+    setError(''); setMessage(''); setUploadError('');
+    const checked = await readScaleUploadFile(file);
+    if (!checked.ok) { setUploadError(checked.message); return; }
     setBusy(true);
     try {
-      const result = await careRepository.uploadScaleRelease(await file.text());
+      const result = await careRepository.uploadScaleRelease(checked.text);
       setBeforeId(undefined); setSelectedId(result.id); setDetail(result); setRefresh(n => n + 1);
       setComment(''); setConfirmed(false);
       setMessage('版本已保存。相同内容重复上传会返回原版本，不改变审核状态。');
-    } catch (err) { setError(err instanceof Error ? err.message : '上传失败'); }
+    } catch (err) { setUploadError(err instanceof Error ? err.message : '上传失败，请检查后重新选择文件。'); }
     finally { setBusy(false); }
   }
 
@@ -111,17 +116,32 @@ export default function ScaleReleasesPage() {
           <a href="/examples/scale-upload.json" download className="text-sm text-primary underline">下载格式示例（合成内容）</a>
         </div>
         <label htmlFor="scale-file" className="mt-4 block text-sm font-medium">选择结构化量表文件</label>
-        <input id="scale-file" type="file" accept=".json,application/json" disabled={busy} onChange={upload}
+        <input id="scale-file" ref={fileInputRef} type="file" accept=".json,application/json" disabled={busy} onChange={upload}
           className="mt-2 w-full min-w-0 rounded-xl border border-border p-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary-tint file:px-3 file:py-2 file:text-primary disabled:opacity-50" />
+        {uploadError && <div role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <p className="break-words">{uploadError}</p>
+          <button type="button" className={`${button} mt-3`} disabled={busy} onClick={() => fileInputRef.current?.click()}>重新选择文件</button>
+        </div>}
         <p className="mt-2 text-xs text-foreground-muted">首版格式支持普通题目、选项加总与闭区间解释。现场测试、条件分支等特殊工具须按标准另行配置核对。</p>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
           <span className="font-medium">WS/T 888—2026 待审核草稿</span>
+          <p className="w-full text-foreground-muted">新版草稿绑定固定标准计算器，专业工具须由责任职工现场采集；全部草稿需经医生审核发布。</p>
+          {[
+            ['03','B.3 简易体能'],['05','B.5 视觉功能'],['07','B.7 耳语试验'],['08','B.8 认知功能'],
+            ['12','B.12 便秘症状'],['13','B.13 睡眠障碍（6分待复核）'],['15','B.15 疼痛行为'],
+            ['17','B.17 吞咽障碍'],['18','B.18 营养风险'],['19','B.19 微营养'],
+            ['20','B.20 营养不良标准'],['21','B.21 谵妄评估'],
+          ].map(([number,label])=><a key={number} href={`/scale-templates/wst888/b${number}.json`}
+            download={`wst888-b${number}.json`} className="inline-flex min-h-11 items-center text-primary underline">下载 {label}</a>)}
           <a href="/scale-templates/wst888/b01.json" download="wst888-b01.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.1 基本日常活动</a>
           <a href="/scale-templates/wst888/b02.json" download="wst888-b02.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.2 工具性日常活动</a>
           <a href="/scale-templates/wst888/b04.json" download="wst888-b04.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.4 视力简易评估</a>
           <a href="/scale-templates/wst888/b06.json" download="wst888-b06.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.6 听力简易评估</a>
           <a href="/scale-templates/wst888/b09.json" download="wst888-b09.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.9 居家环境筛查</a>
+          <a href="/scale-templates/wst888/b10.json" download="wst888-b10.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.10 衰弱评估</a>
+          <a href="/scale-templates/wst888/b11.json" download="wst888-b11.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.11 尿失禁问卷</a>
           <a href="/scale-templates/wst888/b14.json" download="wst888-b14.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.14 慢性疼痛数字评定</a>
+          <a href="/scale-templates/wst888/b16.json" download="wst888-b16.json" className="inline-flex min-h-11 items-center text-primary underline">下载 B.16 压力性损伤风险</a>
         </div>
       </section>}
       <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">

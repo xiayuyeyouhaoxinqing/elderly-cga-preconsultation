@@ -183,6 +183,22 @@ def test_live_concurrent_upload_and_publication(release_context):
     ("b14.json", [7], 6, "中度疼痛"),
     ("b14.json", [8], 7, "重度疼痛"),
     ("b14.json", [11], 10, "重度疼痛"),
+    ("b10.json", [1, 1, 1, 1, 1], 0, "无衰弱"),
+    ("b10.json", [2, 2, 1, 1, 1], 2, "衰弱前期"),
+    ("b10.json", [2, 2, 2, 1, 1], 3, "衰弱"),
+    ("b10.json", [2, 2, 2, 2, 2], 5, "衰弱"),
+    ("b11.json", [1, 1, 1, [1]], 0, "总分越高，表示尿失禁的程度越严重。"),
+    ("b11.json", [6, 4, 11, [2, 3, 5]], 21, "总分越高，表示尿失禁的程度越严重。"),
+    ("b16.json", [1, 1, 1, 1, 1, 1], 6, "极高度危险"),
+    ("b16.json", [2, 2, 2, 1, 1, 1], 9, "极高度危险"),
+    ("b16.json", [2, 2, 2, 2, 1, 1], 10, "高度危险"),
+    ("b16.json", [2, 2, 2, 2, 2, 2], 12, "高度危险"),
+    ("b16.json", [3, 2, 2, 2, 2, 2], 13, "中度危险"),
+    ("b16.json", [3, 3, 2, 2, 2, 2], 14, "中度危险"),
+    ("b16.json", [3, 3, 3, 2, 2, 2], 15, "低度危险"),
+    ("b16.json", [3, 3, 3, 3, 3, 3], 18, "低度危险"),
+    ("b16.json", [4, 3, 3, 3, 3, 3], 19, None),
+    ("b16.json", [4, 4, 4, 4, 4, 3], 23, None),
 ])
 def test_live_standard_draft_to_scored_questionnaire(
     release_context, monkeypatch, filename, selected, total, interpretation,
@@ -223,19 +239,38 @@ def test_live_standard_draft_to_scored_questionnaire(
     try:
         questions = client.get(path, headers=cookie).json()['data']['questions']
         assert len(questions) == len(selected)
-        answers = {str(q['id']): f'option_{selection}' for q, selection in zip(questions, selected)}
+        answers = {str(q['id']): ([f'option_{i}' for i in selection] if isinstance(selection, list)
+                                 else f'option_{selection}') for q, selection in zip(questions, selected)}
         # 缺项不得作为零分提交，尤其区分B.9全否和未作答。
         incomplete = dict(answers)
         incomplete.pop(str(questions[-1]['id']))
         missing = client.post(path+'/submit', headers=cookie, json={'task_id':task_id, 'answers':incomplete})
-        assert missing.status_code == 422, missing.text
+        assert missing.status_code == (403 if filename.name == 'b16.json' else 422), missing.text
         assert client.get(path, headers=cookie).json()['data']['scores'] == []
         response = client.post(path+'/submit', headers=cookie, json={'task_id':task_id, 'answers':answers})
+        if filename.name == 'b16.json':
+            assert response.status_code == 403, response.text
+            tool = client.get(f'/api/tasks/{task_id}/standard-tools', headers=headers['N']).json()['data'][0]
+            raw = {q['question_code']: answers[str(q['id'])] for q in questions}
+            request = {'expected_version_hash': tool['version_hash'], 'expected_submission_id': None, 'answers': raw}
+            collect_path = f"/api/tasks/{task_id}/standard-tools/{tool['instance_id']}"
+            incomplete_raw = dict(raw); incomplete_raw.pop(questions[-1]['question_code'])
+            assert client.post(collect_path, headers=headers['N'], json={**request, 'answers': incomplete_raw}).status_code == 422
+            collected = client.post(collect_path, headers=headers['N'], json=request)
+            assert collected.status_code == 200, collected.text
+            response = client.get(path, headers=headers['N'])
         assert response.status_code == 200, response.text
         score = response.json()['data']['scores'][0]
         assert (score['total_score'], score['result_summary']) == (total, interpretation)
         persisted = client.get(path, headers=headers['N']).json()['data']['scores'][0]
         assert persisted == score
+        if filename.name == 'b11.json':
+            reread = client.get(path, headers=headers['N']).json()['data']
+            context_question = next(q for q in reread['questions'] if q['question_code'] == 'leak_context')
+            assert not context_question['scored']
+            context_answer = next(a for a in reread['answers'] if a['question_code'] == 'leak_context')
+            assert context_answer['clinical_score'] is None
+            assert len(context_answer['selected_options']) == len(selected[-1])
         report = client.post(f'/api/report-versions/task/{task_id}', headers=headers['N'],
                              json={'limitations':'合成工程验证，未进行临床复核'})
         assert report.status_code == 200, report.text
@@ -243,6 +278,10 @@ def test_live_standard_draft_to_scored_questionnaire(
         assert report_scale['version_code'] == draft['version_code']
         assert report_scale['version_hash'] == draft['content_hash']
         assert report_scale['version_source'] == payload['source']
+        assert (report_scale['total_score'], report_scale['result_summary']) == (total, interpretation)
+        if filename.name == 'b16.json' and total >= 19:
+            assert report_scale['risk_level'] is None
+            assert '复核' in report_scale['sections'][0]['section_name']
     finally:
         client.post('/api/patients/logout', headers=cookie)
 

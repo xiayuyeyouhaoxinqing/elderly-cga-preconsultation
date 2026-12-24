@@ -1,0 +1,135 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b15_v1",
+  "scale_code": "cga_b15",
+  "name": "慢性疼痛行为评估量表",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.15，PDF物理页22（印刷页20）",
+  "sections": [
+    {
+      "code": "b15",
+      "name": "慢性疼痛筛查阳性且无法自评者，由评估人员观察；条目1、2加插管条目3或非插管条目4，禁止四项累加",
+      "questions": [
+        {
+          "code": "intubated",
+          "text": "患者是否插管（条目3与4互选）",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "face",
+          "text": "面部表情",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "s1",
+              "label": "表情放松",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "部分紧绷（如皱眉）",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "完全紧绷（如眼睛紧闭）",
+              "score": 3
+            },
+            {
+              "code": "s4",
+              "label": "面部扭曲",
+              "score": 4
+            }
+          ]
+        },
+        {
+          "code": "arms",
+          "text": "上肢运动",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "s1",
+              "label": "没有活动",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "部分弯曲",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "完全弯曲且手指弯曲",
+              "score": 3
+            },
+            {
+              "code": "s4",
+              "label": "持续回缩",
+              "score": 4
+            }
+          ]
+        },
+        {
+          "code": "ventilation",
+          "text": "机械通气顺应性（插管）",
+          "type": "single_choice",
+          "required": false,
+          "options": [
+            {
+              "code": "s1",
+              "label": "完全能耐受",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "呛咳，大部分时间能耐受",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "对抗呼吸机",
+              "score": 3
+            },
+            {
+              "code": "s4",
+              "label": "不能控制通气",
+              "score": 4
+            }
+          ]
+        },
+        {
+          "code": "vocal",
+          "text": "发声（非插管）",
+          "type": "single_choice",
+          "required": false,
+          "options": [
+            {
+              "code": "s1",
+              "label": "无疼痛相关发声",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "呻吟≤3次/min且每次持续时间≤3 s",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "呻吟＞3次/min且每次持续时间＞3 s",
+              "score": 3
+            },
+            {
+              "code": "s4",
+              "label": "咆哮或使用“哦”“哎哟”等言语抱怨，或屏住呼吸",
+              "score": 4
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": []
+}
