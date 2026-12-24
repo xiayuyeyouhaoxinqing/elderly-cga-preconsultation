@@ -30,10 +30,13 @@ class ProtectedFile(BusinessBaseMixin, Base):
     uploader_type: Mapped[str] = mapped_column(String(16), nullable=False)
     uploader_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     access_scope: Mapped[str] = mapped_column(String(24), nullable=False, default="task", server_default="task")
+    request_key: Mapped[str | None] = mapped_column(String(128))
+    request_hash: Mapped[str | None] = mapped_column(String(64))
 
     __table_args__ = (
         UniqueConstraint("file_no", name="uq_protected_file_file_no"),
         UniqueConstraint("storage_key", name="uq_protected_file_storage_key"),
+        UniqueConstraint("task_id", "request_key", name="uq_protected_file_task_request"),
         CheckConstraint("byte_size > 0", name="ck_protected_file_size"),
         Index("idx_protected_file_task", "task_id", "category"),
         Index("idx_protected_file_patient", "patient_id"),

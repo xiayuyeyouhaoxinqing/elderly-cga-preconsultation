@@ -233,6 +233,11 @@ def read_bytes(record: ProtectedFile, *, root: str | Path | None = None) -> byte
     return path.read_bytes()
 
 
+def discard_uncommitted_file(record: ProtectedFile, *, root: str | Path | None = None) -> None:
+    """清理由调用方确认还未提交的文件。"""
+    _safe_path(storage_root(root), record.storage_key).unlink(missing_ok=True)
+
+
 def open_protected_file(
     db: Session,
     file_no: str,

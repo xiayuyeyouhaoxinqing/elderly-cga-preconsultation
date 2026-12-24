@@ -1,0 +1,24 @@
+# P1 医护评估工作流
+
+接口复用评估任务及现有量表结果、原因字典和类型化证据。所有接口使用职工会话并校验任务归属。护士和评估员可录入，分派审核医生可复核处置和确认现场记录。现阶段患者交互继续使用既有采集入口。
+
+| 方法与路径 | 用途 |
+| --- | --- |
+| `GET /api/tasks/{task_ref}/progress` | 查看独立的任务进度、工具采集状态、真实结果和例外。响应包含 `version_no`、`path_version` 和 `screening_answers`。 |
+| `PUT /api/tasks/{task_ref}/screening` | 保存整份筛查答案和本次互选，追加路径版本。 |
+| `PUT /api/tasks/{task_ref}/tools/{tool_code}/disposition` | 追加拒绝、不能完成或审核医生的人工不适用处置。非医生记录的例外仍待复核。 |
+| `GET /api/tasks/{task_ref}/field-records` | 查看各记录的最新版本，可按 `tool_code` 过滤。 |
+| `POST /api/tasks/{task_ref}/field-records` | 创建现场草稿，附带 `tool_code`。 |
+| `PUT /api/field-records/{record_id}` | 修订草稿或退回版本。 |
+| `POST /api/field-records/{record_id}/submit` | 提交待核验的现场记录。 |
+| `POST /api/field-records/{record_id}/decision/{decision}` | 审核医生选择 `confirm` 或 `return`，附非空 `note`。 |
+| `GET /api/field-records/{record_id}/history` | 查看同一记录的历史版本与具体证据。 |
+| `POST /api/files` 与 `GET /api/files/{file_no}/download` | 上传或下载同任务现场附件。上传采用 multipart，字段为 `task_id`、`file` 和可省略的 `category=field_evidence`。上传重试复用 `Idempotency-Key`。 |
+
+`task_ref` 接受任务主键或业务编号。`record_id` 为同一现场记录的任意所属版本 ID，修订和提交基于最新版本判断状态。JSON 写入传 `expected_version_no` 和 `request_key`，首次创建时版本号传 `0`。重试沿用同一请求键和内容；同键异参或过期版本返回 `409`。进度响应的采集结果随原业务采集更新。
+
+筛查的 `answers` 使用布尔值，缺少键表示尚未掌握，`false` 表示实际记录的未触发。可用键见 `app.schemas.assessment_workflow.ScreeningName`。听力及营养互选以 `hearing_choice`、`nutrition_choice` 传 `{tool_code, reason_text}`，疼痛分支使用已保存的持续疼痛与自评能力。互选工具均须在任务中绑定。新筛查版本会重新评估路径，旧决定保留在原版本。
+
+人工不适用由已分派的审核医生提交 `manual_not_applicable`、证据和 `rule_ref`，规则引用格式为 `${path_version}:manual:${tool_code}`。自动不适用和互选保存原筛查版本作为证据。所有例外保留空缺或已有真实采集值以及操作员和时间。
+
+现场记录的 `payload.raw_values` 以执行契约的题目编码为键；`payload.repeated_measurements` 保存 `{question_code, value, measured_at?}`。缺少部分测量时可随 `restrictions` 提交实际限制。附件传 `evidence_refs:[{kind:"protected_file",id}]`，展示摘要从授权对象生成。现场确认保留原始测量证据，正式结果继续使用量表提交及复核。

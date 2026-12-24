@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## B7/B8 评估工作流
+
+接口与状态见 [P1 医护评估工作流](../docs/api/B方P1评估工作流.md)。路径和现场记录按任务锁串行写入，历史版本只追加。附件服务核验任务与患者归属。涉及状态、重试或 JSONB 的修改使用 PostgreSQL 集成测试验证。
+
 ## 真实模型联调约定
 
 - 文本模型统一使用 `ModelConfig.chat_completion_options()` 构建 Chat Completions 参数。

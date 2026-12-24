@@ -12,10 +12,12 @@ from alembic import command
 DEFAULT_DATABASE_URL = (
     "postgresql://medical:medical_dev_password@localhost:15432/medical_evaluate"
 )
-EXPECTED_REVISION = "20261223_consent_document_config"
-EXPECTED_TABLE_COUNT = 56
+EXPECTED_REVISION = "20261224_assessment_workflow"
+EXPECTED_TABLE_COUNT = 58
 P0_TABLES = {"operation_audit_log", "protected_file", "export_job"}
+P1_TABLES = {"assessment_path_revision", "assessment_field_revision"}
 COMMON_REVISION = "20261223_b_common_foundation"
+CONSENT_REVISION = "20261223_consent_document_config"
 LEGACY_CONSENT_CODE = "SYN-B5-MIGRATION"
 LEGACY_CONSENT_TEXT = "合成迁移前文书原文"
 
@@ -78,6 +80,7 @@ def test_initial_migration_upgrade_and_downgrade():
             assert "assessment_scale_release_event" in table_names
             assert "assessment_report_revision" in table_names
             assert P0_TABLES <= table_names
+            assert P1_TABLES <= table_names
             inspector = inspect(test_engine)
             patient_columns = {
                 column["name"] for column in inspector.get_columns("patient")
@@ -128,6 +131,16 @@ def test_initial_migration_upgrade_and_downgrade():
             test_engine.dispose()
 
         command.check(alembic_config)
+        command.downgrade(alembic_config, CONSENT_REVISION)
+        consent_engine = create_engine(test_url)
+        try:
+            inspector = inspect(consent_engine)
+            assert P1_TABLES.isdisjoint(inspector.get_table_names())
+            assert {"request_key", "request_hash"}.isdisjoint(
+                column["name"] for column in inspector.get_columns("protected_file")
+            )
+        finally:
+            consent_engine.dispose()
         command.downgrade(alembic_config, COMMON_REVISION)
         common_engine = create_engine(test_url)
         try:
