@@ -11,10 +11,12 @@ import {
 import { getVisibleQuestions, getScalePreviewQuestions } from '@/lib/mock/assessment';
 import type { ScalePreview } from '@/lib/types/scalePreview';
 import type {
+  InterventionDecisionAction,
   InterventionPlan,
-  InterventionPlanInput,
-  InterventionPlanRevision,
+  PlanContentInput,
+  StaffRef,
 } from '@/lib/types/interventionPlan';
+import { planContentToRequest } from '@/lib/interventionPlanForm';
 import type {
   AssessmentReport,
   AssessmentScaleConfigDetail,
@@ -207,146 +209,194 @@ const mockScaleDetails: AssessmentScaleConfigDetail[] = mockScales.map(
   })
 );
 
-const mockInterventionPlans = new Map<string, InterventionPlan[]>();
-let mockInterventionPlanId = 900;
+const mockPlanChains = new Map<string, InterventionPlan[]>();
+let mockPlanVersionId = 5000;
 
-const MOCK_INTERVENTION_OPERATOR = '演示护士';
+const MOCK_NURSE: StaffRef = { staffId: 9001, name: '演示护士', roleCode: 'nurse', staffNo: 'N001' };
+const MOCK_DOCTOR: StaffRef = { staffId: 9002, name: '王医生', roleCode: 'doctor', staffNo: 'D001' };
 
-function mockInterventionRevision(
-  plan: InterventionPlan,
-  action: string,
-  comment: string,
-  version: number,
-  operator = MOCK_INTERVENTION_OPERATOR,
-  operatorRole = 'nurse'
-): InterventionPlanRevision {
+function planCapabilities(state: string) {
+  const editable = state === 'draft' || state === 'returned';
   return {
-    id: plan.revisions.length + 1,
-    version,
-    action,
-    operator,
-    operatorRole,
-    comment,
-    createdAt: new Date().toISOString(),
+    canEdit: editable,
+    canSubmit: editable,
+    canConfirm: state === 'pending_confirm',
+    canCreateRevision: state === 'confirmed',
   };
 }
 
-function buildMockInterventionPlans(taskId: string): InterventionPlan[] {
+function planFieldsFromInput(input: PlanContentInput) {
+  const request = planContentToRequest(input);
+  return {
+    problems: request.problems.map((item) => ({
+      description: item.description,
+      sourceType: item.source_type ?? 'manual',
+      sourceRef: item.source_ref ?? null,
+    })),
+    goals: request.goals.map((item) => ({
+      description: item.description,
+      targetValue: item.target_value ?? null,
+      dueDate: item.due_date ?? null,
+      problemIndex: item.problem_index ?? null,
+    })),
+    measures: request.measures.map((item) => ({
+      description: item.description,
+      responsibleRole: item.responsible_role ?? null,
+      responsibleName: item.responsible_name ?? null,
+      frequency: item.frequency ?? null,
+      dueDate: item.due_date ?? null,
+      problemIndex: item.problem_index ?? null,
+    })),
+    referrals: request.referrals.map((item) => ({
+      department: item.department,
+      reason: item.reason,
+      appointmentDate: item.appointment_date ?? null,
+    })),
+    reassessmentDate: request.reassessment_date ?? null,
+  };
+}
+
+function buildMockPlanChain(taskId: string): InterventionPlan[] {
   const now = Date.now();
   const iso = (offsetMs: number) => new Date(now + offsetMs).toISOString();
   const day = 24 * 3600 * 1000;
-  const reassessDate = iso(14 * day).slice(0, 10);
-
-  const draftRevision: InterventionPlanRevision = {
-    id: 1,
-    version: 1,
-    action: 'create',
-    operator: MOCK_INTERVENTION_OPERATOR,
-    operatorRole: 'nurse',
-    comment: '',
-    createdAt: iso(-6 * 3600 * 1000),
-  };
-
-  const draft: InterventionPlan = {
-    id: mockInterventionPlanId++,
-    taskId,
-    planNo: `IP-${taskId}-01`,
-    status: 'draft',
-    version: 1,
-    items: [
-      {
-        id: 1,
-        problem: '近一周夜间起床头晕，跌倒风险偏高',
-        goal: '住院期间不发生跌倒，患者能说出起床三步法',
-        action: '床头悬挂防跌倒标识；夜间如厕按铃呼叫陪护；每日晨间交接复查步态。',
-        ownerName: '李护士',
-        ownerStaffId: null,
-        referral: '如再次出现体位性头晕，转诊神经内科评估',
-        reassessDate,
-      },
-      {
-        id: 2,
-        problem: '合并高血压、糖尿病，用药种类多',
-        goal: '出院前能复述每日用药时间与剂量',
-        action: '发放分格药盒，护士每日核对服药记录并请患者回述。',
-        ownerName: '',
-        ownerStaffId: null,
-        referral: '',
-        reassessDate: '',
-      },
-    ],
-    createdAt: iso(-6 * 3600 * 1000),
-    updatedAt: iso(-6 * 3600 * 1000),
-    confirmedBy: null,
-    confirmedAt: null,
-    revisions: [draftRevision],
-  };
+  const dateOnly = (offsetMs: number) => new Date(now + offsetMs).toISOString().slice(0, 10);
+  const planNo = `IP-${taskId}-DEMO`;
 
   const confirmedAt = iso(-36 * 3600 * 1000);
-  const confirmed: InterventionPlan = {
-    id: mockInterventionPlanId++,
+  const first: InterventionPlan = {
+    id: mockPlanVersionId++,
+    planId: null,
+    planNo,
     taskId,
-    planNo: `IP-${taskId}-02`,
-    status: 'confirmed',
-    version: 2,
-    items: [
+    taskNo: `TASK-DEMO-${taskId}`,
+    patientId: 1,
+    patientName: '演示患者',
+    versionNo: 1,
+    lockVersion: 1,
+    previousVersionId: null,
+    state: 'confirmed',
+    problems: [
+      { description: '近一周夜间起床头晕，跌倒风险偏高', sourceType: 'manual', sourceRef: null },
+      { description: '合并高血压、糖尿病，用药种类多', sourceType: 'manual', sourceRef: null },
+    ],
+    goals: [
+      { description: '住院期间不发生跌倒', targetValue: '跌倒 0 次', dueDate: null, problemIndex: 0 },
+      { description: '出院前能复述每日用药时间与剂量', targetValue: null, dueDate: null, problemIndex: 1 },
+    ],
+    measures: [
       {
-        id: 1,
-        problem: '近一周夜间起床头晕，跌倒风险偏高',
-        goal: '住院期间不发生跌倒',
-        action: '床头悬挂防跌倒标识；夜间如厕按铃呼叫陪护。',
-        ownerName: '李护士',
-        ownerStaffId: null,
-        referral: '如再次出现体位性头晕，转诊神经内科评估',
-        reassessDate,
+        description: '床头悬挂防跌倒标识；夜间如厕按铃呼叫陪护',
+        responsibleRole: '责任护士',
+        responsibleName: '演示护士',
+        frequency: '每班',
+        dueDate: null,
+        problemIndex: 0,
       },
+      {
+        description: '每日晨间交接复查步态与体位性血压',
+        responsibleRole: '责任护士',
+        responsibleName: null,
+        frequency: '每日',
+        dueDate: null,
+        problemIndex: 0,
+      },
+      {
+        description: '发放分格药盒，每日核对服药记录并请患者回述',
+        responsibleRole: '责任护士',
+        responsibleName: '演示护士',
+        frequency: '每日',
+        dueDate: null,
+        problemIndex: 1,
+      },
+    ],
+    referrals: [
+      {
+        department: '神经内科',
+        reason: '如再次出现体位性头晕，需评估前庭与自主神经功能',
+        appointmentDate: null,
+      },
+    ],
+    reassessmentDate: dateOnly(14 * day),
+    createdBy: MOCK_NURSE,
+    revisionReason: null,
+    submittedBy: MOCK_NURSE,
+    submittedAt: iso(-40 * 3600 * 1000),
+    confirmedBy: MOCK_DOCTOR,
+    confirmedAt,
+    decidedBy: MOCK_DOCTOR,
+    decidedAt: confirmedAt,
+    decisionNote: '同意执行，复评日期按 14 天后安排。',
+    decisions: [
+      { state: 'confirmed', operator: MOCK_DOCTOR, at: confirmedAt, note: '同意执行，复评日期按 14 天后安排。' },
     ],
     createdAt: iso(-48 * 3600 * 1000),
     updatedAt: confirmedAt,
-    confirmedBy: '王医生',
-    confirmedAt,
-    revisions: [
-      {
-        id: 1,
-        version: 1,
-        action: 'create',
-        operator: MOCK_INTERVENTION_OPERATOR,
-        operatorRole: 'nurse',
-        comment: '',
-        createdAt: iso(-48 * 3600 * 1000),
-      },
-      {
-        id: 2,
-        version: 2,
-        action: 'confirm',
-        operator: '王医生',
-        operatorRole: 'doctor',
-        comment: '同意执行，复评日期按 14 天后安排。',
-        createdAt: confirmedAt,
-      },
-    ],
+    capabilities: planCapabilities('confirmed'),
   };
+  first.planId = first.id;
 
-  return [draft, confirmed];
+  const revisedFrom = first;
+  const second: InterventionPlan = {
+    ...structuredClone(revisedFrom),
+    id: mockPlanVersionId++,
+    planId: first.id,
+    versionNo: 2,
+    lockVersion: 1,
+    previousVersionId: revisedFrom.id,
+    state: 'draft',
+    revisionReason: '复诊前补充夜尿与用药核对措施',
+    submittedBy: null,
+    submittedAt: null,
+    confirmedBy: null,
+    confirmedAt: null,
+    decidedBy: null,
+    decidedAt: null,
+    decisionNote: null,
+    decisions: [],
+    createdAt: iso(-2 * 3600 * 1000),
+    updatedAt: iso(-2 * 3600 * 1000),
+    capabilities: planCapabilities('draft'),
+  };
+  second.measures = [
+    ...second.measures,
+    {
+      description: '记录夜尿次数，超过 2 次/晚时联系医生调整利尿剂时间',
+      responsibleRole: '责任护士',
+      responsibleName: null,
+      frequency: '每日',
+      dueDate: null,
+      problemIndex: 0,
+    },
+  ];
+
+  return [first, second];
 }
 
-function getMockInterventionPlans(taskId: string): InterventionPlan[] {
-  const existing = mockInterventionPlans.get(taskId);
+function planChainForTask(taskId: string): InterventionPlan[] {
+  const existing = mockPlanChains.get(taskId);
   if (existing) return existing;
-  const created = buildMockInterventionPlans(taskId);
-  mockInterventionPlans.set(taskId, created);
+  const created = buildMockPlanChain(taskId);
+  mockPlanChains.set(taskId, created);
   return created;
 }
 
-function findMockInterventionPlan(planId: number):
-  | { plans: InterventionPlan[]; index: number; plan: InterventionPlan }
+function findMockPlanVersion(planId: number):
+  | { chain: InterventionPlan[]; index: number; plan: InterventionPlan }
   | null {
-  for (const plans of mockInterventionPlans.values()) {
-    const index = plans.findIndex((plan) => plan.id === planId);
-    if (index >= 0) return { plans, index, plan: plans[index] };
+  for (const chain of mockPlanChains.values()) {
+    const index = chain.findIndex((plan) => plan.id === planId);
+    if (index >= 0) return { chain, index, plan: chain[index] };
   }
   return null;
 }
+
+function latestMockPlan(taskId: string): InterventionPlan | null {
+  const chain = planChainForTask(taskId);
+  return chain.length > 0 ? chain[chain.length - 1] : null;
+}
+
+const PLAN_CONFLICT = '计划状态或版本已变化，请刷新后重试';
 
 const mockNursingPlans = new Map<string, NursingPlan>();
 
@@ -1399,147 +1449,213 @@ export class MockCareRepository implements CareRepository {
     return structuredClone(confirmed);
   }
 
-  async listInterventionPlans(taskId: string, signal?: AbortSignal) {
+  async listInterventionPlans(taskId: string, state?: string, signal?: AbortSignal) {
     await wait(signal);
-    return structuredClone(getMockInterventionPlans(taskId));
+    const latest = latestMockPlan(taskId);
+    if (!latest) return [];
+    if (state && latest.state !== state) return [];
+    return [structuredClone(latest)];
   }
 
   async getInterventionPlan(planId: number, signal?: AbortSignal) {
     await wait(signal);
-    const found = findMockInterventionPlan(planId);
+    const found = findMockPlanVersion(planId);
     if (!found) throw new Error('干预计划不存在');
     return structuredClone(found.plan);
   }
 
+  async listInterventionPlanHistory(planId: number, signal?: AbortSignal) {
+    await wait(signal);
+    const found = findMockPlanVersion(planId);
+    if (!found) throw new Error('干预计划不存在');
+    return structuredClone([...found.chain].reverse());
+  }
+
   async createInterventionPlan(
     taskId: string,
-    input: InterventionPlanInput,
+    input: PlanContentInput,
     signal?: AbortSignal
   ) {
     await wait(signal);
-    const plans = getMockInterventionPlans(taskId);
+    const chain = planChainForTask(taskId);
+    const latest = chain[chain.length - 1] ?? null;
+    const fields = planFieldsFromInput(input);
+    if (latest) {
+      const sameContent =
+        latest.versionNo === 1 &&
+        latest.state === 'draft' &&
+        JSON.stringify({
+          problems: latest.problems,
+          goals: latest.goals,
+          measures: latest.measures,
+          referrals: latest.referrals,
+          reassessmentDate: latest.reassessmentDate,
+        }) === JSON.stringify(fields);
+      if (sameContent) return structuredClone(latest);
+      throw new Error('任务已有干预计划');
+    }
     const now = new Date().toISOString();
-    const base: InterventionPlan = {
-      id: mockInterventionPlanId++,
+    const created: InterventionPlan = {
+      id: mockPlanVersionId++,
+      planId: null,
+      planNo: `IP-${taskId}-${mockPlanVersionId}`,
       taskId,
-      planNo: `IP-${taskId}-${`${plans.length + 1}`.padStart(2, '0')}`,
-      status: 'draft',
-      version: 1,
-      items: input.items.map((item, index) => ({
-        id: index + 1,
-        problem: item.problem,
-        goal: item.goal,
-        action: item.action,
-        ownerName: item.ownerName,
-        ownerStaffId: null,
-        referral: item.referral,
-        reassessDate: item.reassessDate,
-      })),
-      createdAt: now,
-      updatedAt: now,
+      taskNo: `TASK-DEMO-${taskId}`,
+      patientId: 1,
+      patientName: '演示患者',
+      versionNo: 1,
+      lockVersion: 1,
+      previousVersionId: null,
+      state: 'draft',
+      ...fields,
+      createdBy: MOCK_NURSE,
+      revisionReason: null,
+      submittedBy: null,
+      submittedAt: null,
       confirmedBy: null,
       confirmedAt: null,
-      revisions: [],
+      decidedBy: null,
+      decidedAt: null,
+      decisionNote: null,
+      decisions: [],
+      createdAt: now,
+      updatedAt: now,
+      capabilities: planCapabilities('draft'),
     };
-    const created: InterventionPlan = {
-      ...base,
-      revisions: [mockInterventionRevision(base, 'create', '', 1)],
-    };
-    plans.unshift(created);
+    created.planId = created.id;
+    chain.push(created);
     return structuredClone(created);
   }
 
   async saveInterventionPlan(
     planId: number,
-    input: InterventionPlanInput,
+    input: PlanContentInput,
+    expectedVersionNo: number,
     signal?: AbortSignal
   ) {
     await wait(signal);
-    const found = findMockInterventionPlan(planId);
+    const found = findMockPlanVersion(planId);
     if (!found) throw new Error('干预计划不存在');
-    if (found.plan.status !== 'draft') {
-      throw new Error('只有草稿状态的干预计划可以修改');
+    if (found.plan.lockVersion !== expectedVersionNo) throw new Error(PLAN_CONFLICT);
+    if (found.plan.state !== 'draft' && found.plan.state !== 'returned') {
+      throw new Error('当前状态不可编辑');
     }
-    const version = found.plan.version + 1;
     const updated: InterventionPlan = {
       ...found.plan,
-      version,
-      items: input.items.map((item, index) => ({
-        id: found.plan.items[index]?.id ?? index + 1,
-        problem: item.problem,
-        goal: item.goal,
-        action: item.action,
-        ownerName: item.ownerName,
-        ownerStaffId: found.plan.items[index]?.ownerStaffId ?? null,
-        referral: item.referral,
-        reassessDate: item.reassessDate,
-      })),
+      ...planFieldsFromInput(input),
+      lockVersion: found.plan.lockVersion + 1,
+      submittedBy: null,
+      submittedAt: null,
       updatedAt: new Date().toISOString(),
-      revisions: [
-        ...found.plan.revisions,
-        mockInterventionRevision(found.plan, 'save', '', version),
-      ],
+      capabilities: planCapabilities(found.plan.state),
     };
-    found.plans[found.index] = updated;
+    found.chain[found.index] = updated;
     return structuredClone(updated);
   }
 
-  async submitInterventionPlan(planId: number, signal?: AbortSignal) {
-    await wait(signal);
-    const found = findMockInterventionPlan(planId);
-    if (!found) throw new Error('干预计划不存在');
-    if (found.plan.status !== 'draft') {
-      throw new Error('只有草稿状态的干预计划可以提交');
-    }
-    if (found.plan.items.length === 0) {
-      throw new Error('至少需要一条干预措施');
-    }
-    const incomplete = found.plan.items.some(
-      (item) => !item.problem.trim() || !item.goal.trim() || !item.action.trim()
-    );
-    if (incomplete) throw new Error('请先补全问题、目标与措施');
-    const version = found.plan.version + 1;
-    const updated: InterventionPlan = {
-      ...found.plan,
-      status: 'pending_confirm',
-      version,
-      updatedAt: new Date().toISOString(),
-      revisions: [
-        ...found.plan.revisions,
-        mockInterventionRevision(found.plan, 'submit', '', version),
-      ],
-    };
-    found.plans[found.index] = updated;
-    return structuredClone(updated);
-  }
-
-  async confirmInterventionPlan(
+  async submitInterventionPlan(
     planId: number,
-    comment: string,
+    expectedVersionNo: number,
     signal?: AbortSignal
   ) {
     await wait(signal);
-    const found = findMockInterventionPlan(planId);
+    const found = findMockPlanVersion(planId);
     if (!found) throw new Error('干预计划不存在');
-    if (found.plan.status !== 'pending_confirm') {
-      throw new Error('只有待确认状态的干预计划可以确认');
+    if (found.plan.lockVersion !== expectedVersionNo) throw new Error(PLAN_CONFLICT);
+    if (found.plan.state !== 'draft' && found.plan.state !== 'returned') {
+      throw new Error('当前状态不可提交');
     }
-    const version = found.plan.version + 1;
+    if (found.plan.problems.length === 0) throw new Error('至少需要一条问题');
+    const incomplete = found.plan.measures.some(
+      (item) => !item.responsibleRole && !item.responsibleName
+    );
+    if (incomplete) throw new Error('干预措施须填写责任角色或责任人');
     const now = new Date().toISOString();
     const updated: InterventionPlan = {
       ...found.plan,
-      status: 'confirmed',
-      version,
+      state: 'pending_confirm',
+      lockVersion: found.plan.lockVersion + 1,
+      submittedBy: MOCK_NURSE,
+      submittedAt: now,
       updatedAt: now,
-      confirmedBy: '王医生',
-      confirmedAt: now,
-      revisions: [
-        ...found.plan.revisions,
-        mockInterventionRevision(found.plan, 'confirm', comment, version, '王医生', 'doctor'),
-      ],
+      capabilities: planCapabilities('pending_confirm'),
     };
-    found.plans[found.index] = updated;
+    found.chain[found.index] = updated;
     return structuredClone(updated);
+  }
+
+  async decideInterventionPlan(
+    planId: number,
+    action: InterventionDecisionAction,
+    note: string,
+    expectedVersionNo: number,
+    signal?: AbortSignal
+  ) {
+    await wait(signal);
+    const found = findMockPlanVersion(planId);
+    if (!found) throw new Error('干预计划不存在');
+    if (found.plan.lockVersion !== expectedVersionNo) throw new Error(PLAN_CONFLICT);
+    if (found.plan.state !== 'pending_confirm') throw new Error('只有待确认的计划可以处理');
+    const now = new Date().toISOString();
+    const target = action === 'confirm' ? 'confirmed' : 'returned';
+    const updated: InterventionPlan = {
+      ...found.plan,
+      state: target,
+      lockVersion: found.plan.lockVersion + 1,
+      decidedBy: MOCK_DOCTOR,
+      decidedAt: now,
+      decisionNote: note.trim(),
+      decisions: [
+        ...found.plan.decisions,
+        { state: target, operator: MOCK_DOCTOR, at: now, note: note.trim() },
+      ],
+      ...(action === 'confirm'
+        ? { confirmedBy: MOCK_DOCTOR, confirmedAt: now }
+        : { confirmedBy: null, confirmedAt: null }),
+      updatedAt: now,
+      capabilities: planCapabilities(target),
+    };
+    found.chain[found.index] = updated;
+    return structuredClone(updated);
+  }
+
+  async reviseInterventionPlan(
+    planId: number,
+    revisionReason: string,
+    signal?: AbortSignal
+  ) {
+    await wait(signal);
+    const found = findMockPlanVersion(planId);
+    if (!found) throw new Error('干预计划不存在');
+    const latest = found.chain[found.chain.length - 1];
+    if (latest.id !== found.plan.id || latest.state !== 'confirmed') {
+      throw new Error('仅当前已确认版本可创建修订');
+    }
+    const reason = revisionReason.trim();
+    if (!reason) throw new Error('请填写修订原因');
+    const now = new Date().toISOString();
+    const created: InterventionPlan = {
+      ...structuredClone(latest),
+      id: mockPlanVersionId++,
+      versionNo: latest.versionNo + 1,
+      lockVersion: 1,
+      previousVersionId: latest.id,
+      state: 'draft',
+      revisionReason: reason,
+      submittedBy: null,
+      submittedAt: null,
+      confirmedBy: null,
+      confirmedAt: null,
+      decidedBy: null,
+      decidedAt: null,
+      decisionNote: null,
+      decisions: [],
+      createdAt: now,
+      updatedAt: now,
+      capabilities: planCapabilities('draft'),
+    };
+    found.chain.push(created);
+    return structuredClone(created);
   }
 
   async getDialogueSnapshot(

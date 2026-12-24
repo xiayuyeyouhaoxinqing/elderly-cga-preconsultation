@@ -860,56 +860,88 @@ export interface ScaleReleaseDto {
 }
 
 /**
- * 干预计划 DTO —— 合成契约，待 B1 对齐。
+ * 干预计划 DTO —— 对齐 B1 正式契约（`docs/api/B方B1干预计划与B2复评`）。
  *
- * B1 尚未提供正式 DTO，这里按交接单 C6 的字段描述先落一份：
- * 问题 / 目标 / 措施 / 责任人 / 转诊 / 复评日期，状态 draft / pending_confirm / confirmed，
- * 以及确认人与确认时间、修订记录。B1 合入后需核对路径、字段与权限码。
+ * 四段内容与生命周期字段平铺；version_no 是历史版本序号，lock_version 是并发令牌，
+ * 编辑 / 提交 / 医生决定时把 lock_version 作为 expected_version_no 回传。
  */
-export interface InterventionPlanItemDto {
-  id: number;
-  problem: string;
-  goal: string;
-  action: string;
-  owner_name: string;
-  owner_staff_id?: number | null;
-  referral: string;
-  reassess_date: string;
+export interface StaffRefDto {
+  staff_id: number;
+  name: string;
+  role_code?: string | null;
+  staff_no?: string | null;
 }
 
-export interface InterventionPlanRevisionDto {
-  id: number;
-  version: number;
-  action: string;
-  operator: string;
-  operator_role: string;
-  comment: string;
-  created_at: string;
+export interface PlanProblemDto {
+  description: string;
+  source_type: string;
+  source_ref: string | null;
+}
+
+export interface PlanGoalDto {
+  description: string;
+  target_value: string | null;
+  due_date: string | null;
+  problem_index: number | null;
+}
+
+export interface PlanMeasureDto {
+  description: string;
+  responsible_role: string | null;
+  responsible_name: string | null;
+  frequency: string | null;
+  due_date: string | null;
+  problem_index: number | null;
+}
+
+export interface PlanReferralDto {
+  department: string;
+  reason: string;
+  appointment_date: string | null;
+}
+
+export interface PlanDecisionDto {
+  state: string;
+  operator: StaffRefDto | null;
+  at: string;
+  note: string;
+}
+
+export interface PlanCapabilitiesDto {
+  can_edit: boolean;
+  can_submit: boolean;
+  can_confirm: boolean;
+  can_create_revision: boolean;
 }
 
 export interface InterventionPlanDto {
   id: number;
-  task_id: ApiId;
+  plan_id: number | null;
   plan_no: string;
-  status: string;
-  version: number;
-  items: InterventionPlanItemDto[];
+  task_id: number;
+  task_no: string;
+  patient_id: number;
+  patient_name: string;
+  version_no: number;
+  lock_version: number;
+  previous_version_id: number | null;
+  state: string;
+  problems: PlanProblemDto[];
+  goals: PlanGoalDto[];
+  measures: PlanMeasureDto[];
+  referrals: PlanReferralDto[];
+  reassessment_date: string | null;
+  created_by: StaffRefDto | null;
+  revision_reason: string | null;
+  submitted_by: StaffRefDto | null;
+  submitted_at: string | null;
+  confirmed_by: StaffRefDto | null;
+  confirmed_at: string | null;
+  decided_by: StaffRefDto | null;
+  decided_at: string | null;
+  decision_note: string | null;
+  decisions: PlanDecisionDto[];
   created_at: string;
   updated_at: string;
-  confirmed_by?: string | null;
-  confirmed_at?: string | null;
-  revisions?: InterventionPlanRevisionDto[];
-}
-
-export interface InterventionPlanItemRequest {
-  problem: string;
-  goal: string;
-  action: string;
-  owner_name: string;
-  referral: string;
-  reassess_date: string;
-}
-
-export interface InterventionPlanSaveRequest {
-  items: InterventionPlanItemRequest[];
+  capabilities: PlanCapabilitiesDto;
 }

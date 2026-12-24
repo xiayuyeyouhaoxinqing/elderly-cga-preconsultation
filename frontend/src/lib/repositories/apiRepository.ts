@@ -33,14 +33,14 @@ import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/pre
 import type { ScalePreview } from '@/lib/types/scalePreview';
 import type { ScaleRelease, ReleaseAction, ReleaseCommand } from '@/lib/types/scaleRelease';
 import type { ScaleReleaseDto } from '@/lib/api/contracts';
+import type { InterventionPlanDto, StaffRefDto } from '@/lib/api/contracts';
 import type {
-  InterventionPlanDto,
-  InterventionPlanSaveRequest,
-} from '@/lib/api/contracts';
-import type {
+  InterventionDecisionAction,
   InterventionPlan,
-  InterventionPlanInput,
+  PlanContentInput,
+  StaffRef,
 } from '@/lib/types/interventionPlan';
+import { planContentToRequest } from '@/lib/interventionPlanForm';
 import { useTaskStore } from '@/lib/stores/useTaskStore';
 import {
   mapCreateTaskRequest,
@@ -388,54 +388,79 @@ function mapNursingPlan(item: NursingPlanDto): NursingPlan {
   };
 }
 
-function mapInterventionPlan(item: InterventionPlanDto): InterventionPlan {
+function mapStaffRef(item: StaffRefDto | null | undefined): StaffRef | null {
+  if (!item) return null;
   return {
-    id: Number(item.id),
-    taskId: String(item.task_id),
-    planNo: item.plan_no,
-    status: item.status,
-    version: Number(item.version),
-    items: item.items.map((planItem) => ({
-      id: Number(planItem.id),
-      problem: planItem.problem,
-      goal: planItem.goal,
-      action: planItem.action,
-      ownerName: planItem.owner_name,
-      ownerStaffId:
-        planItem.owner_staff_id === null || planItem.owner_staff_id === undefined
-          ? null
-          : Number(planItem.owner_staff_id),
-      referral: planItem.referral,
-      reassessDate: planItem.reassess_date,
-    })),
-    createdAt: item.created_at,
-    updatedAt: item.updated_at,
-    confirmedBy: item.confirmed_by ?? null,
-    confirmedAt: item.confirmed_at ?? null,
-    revisions: (item.revisions ?? []).map((revision) => ({
-      id: Number(revision.id),
-      version: Number(revision.version),
-      action: revision.action,
-      operator: revision.operator,
-      operatorRole: revision.operator_role,
-      comment: revision.comment,
-      createdAt: revision.created_at,
-    })),
+    staffId: Number(item.staff_id),
+    name: item.name,
+    roleCode: item.role_code ?? null,
+    staffNo: item.staff_no ?? null,
   };
 }
 
-function toInterventionSaveBody(
-  input: InterventionPlanInput
-): InterventionPlanSaveRequest {
+function mapInterventionPlan(item: InterventionPlanDto): InterventionPlan {
+  const idOrNull = (value: number | null | undefined) =>
+    value === null || value === undefined ? null : Number(value);
   return {
-    items: input.items.map((item) => ({
-      problem: item.problem,
-      goal: item.goal,
-      action: item.action,
-      owner_name: item.ownerName,
-      referral: item.referral,
-      reassess_date: item.reassessDate,
+    id: Number(item.id),
+    planId: idOrNull(item.plan_id),
+    planNo: item.plan_no,
+    taskId: String(item.task_id),
+    taskNo: item.task_no,
+    patientId: Number(item.patient_id),
+    patientName: item.patient_name,
+    versionNo: Number(item.version_no),
+    lockVersion: Number(item.lock_version),
+    previousVersionId: idOrNull(item.previous_version_id),
+    state: item.state,
+    problems: (item.problems ?? []).map((problem) => ({
+      description: problem.description,
+      sourceType: problem.source_type ?? '',
+      sourceRef: problem.source_ref ?? null,
     })),
+    goals: (item.goals ?? []).map((goal) => ({
+      description: goal.description,
+      targetValue: goal.target_value ?? null,
+      dueDate: goal.due_date ?? null,
+      problemIndex: idOrNull(goal.problem_index),
+    })),
+    measures: (item.measures ?? []).map((measure) => ({
+      description: measure.description,
+      responsibleRole: measure.responsible_role ?? null,
+      responsibleName: measure.responsible_name ?? null,
+      frequency: measure.frequency ?? null,
+      dueDate: measure.due_date ?? null,
+      problemIndex: idOrNull(measure.problem_index),
+    })),
+    referrals: (item.referrals ?? []).map((referral) => ({
+      department: referral.department,
+      reason: referral.reason,
+      appointmentDate: referral.appointment_date ?? null,
+    })),
+    reassessmentDate: item.reassessment_date ?? null,
+    createdBy: mapStaffRef(item.created_by),
+    revisionReason: item.revision_reason ?? null,
+    submittedBy: mapStaffRef(item.submitted_by),
+    submittedAt: item.submitted_at ?? null,
+    confirmedBy: mapStaffRef(item.confirmed_by),
+    confirmedAt: item.confirmed_at ?? null,
+    decidedBy: mapStaffRef(item.decided_by),
+    decidedAt: item.decided_at ?? null,
+    decisionNote: item.decision_note ?? null,
+    decisions: (item.decisions ?? []).map((decision) => ({
+      state: decision.state,
+      operator: mapStaffRef(decision.operator),
+      at: decision.at,
+      note: decision.note,
+    })),
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+    capabilities: {
+      canEdit: Boolean(item.capabilities?.can_edit),
+      canSubmit: Boolean(item.capabilities?.can_submit),
+      canConfirm: Boolean(item.capabilities?.can_confirm),
+      canCreateRevision: Boolean(item.capabilities?.can_create_revision),
+    },
   };
 }
 
@@ -1104,9 +1129,14 @@ export class ApiCareRepository implements CareRepository {
     return mapNursingPlan(response);
   }
 
-  async listInterventionPlans(taskId: string, signal?: AbortSignal) {
+  async listInterventionPlans(taskId: string, state?: string, signal?: AbortSignal) {
+    const numericTaskId = Number(taskId);
+    // B1 的列表接口 task_id 只接受数字 ID；非数字（mock 生成的任务键）直接返回空列表。
+    if (!Number.isInteger(numericTaskId) || numericTaskId <= 0) return [];
+    const query = new URLSearchParams({ task_id: String(numericTaskId) });
+    if (state) query.set('state', state);
     const response = await apiRequest<InterventionPlanDto[]>(
-      `/api/tasks/${encodeURIComponent(taskId)}/intervention-plans`,
+      `/api/intervention-plans?${query.toString()}`,
       { signal }
     );
     return (response ?? []).map(mapInterventionPlan);
@@ -1120,16 +1150,24 @@ export class ApiCareRepository implements CareRepository {
     return mapInterventionPlan(response);
   }
 
+  async listInterventionPlanHistory(planId: number, signal?: AbortSignal) {
+    const response = await apiRequest<InterventionPlanDto[]>(
+      `/api/intervention-plans/${encodeURIComponent(String(planId))}/revisions`,
+      { signal }
+    );
+    return (response ?? []).map(mapInterventionPlan);
+  }
+
   async createInterventionPlan(
     taskId: string,
-    input: InterventionPlanInput,
+    input: PlanContentInput,
     signal?: AbortSignal
   ) {
     const response = await apiRequest<InterventionPlanDto>(
       `/api/tasks/${encodeURIComponent(taskId)}/intervention-plans`,
       {
         method: 'POST',
-        body: toInterventionSaveBody(input),
+        body: planContentToRequest(input),
         signal,
       }
     );
@@ -1138,38 +1176,68 @@ export class ApiCareRepository implements CareRepository {
 
   async saveInterventionPlan(
     planId: number,
-    input: InterventionPlanInput,
+    input: PlanContentInput,
+    expectedVersionNo: number,
     signal?: AbortSignal
   ) {
     const response = await apiRequest<InterventionPlanDto>(
       `/api/intervention-plans/${encodeURIComponent(String(planId))}`,
       {
         method: 'PUT',
-        body: toInterventionSaveBody(input),
+        body: {
+          ...planContentToRequest(input),
+          expected_version_no: expectedVersionNo,
+        },
         signal,
       }
     );
     return mapInterventionPlan(response);
   }
 
-  async submitInterventionPlan(planId: number, signal?: AbortSignal) {
+  async submitInterventionPlan(
+    planId: number,
+    expectedVersionNo: number,
+    signal?: AbortSignal
+  ) {
     const response = await apiRequest<InterventionPlanDto>(
       `/api/intervention-plans/${encodeURIComponent(String(planId))}/submit`,
-      { method: 'POST', signal }
+      {
+        method: 'POST',
+        body: { expected_version_no: expectedVersionNo },
+        signal,
+      }
     );
     return mapInterventionPlan(response);
   }
 
-  async confirmInterventionPlan(
+  async decideInterventionPlan(
     planId: number,
-    comment: string,
+    action: InterventionDecisionAction,
+    note: string,
+    expectedVersionNo: number,
     signal?: AbortSignal
   ) {
     const response = await apiRequest<InterventionPlanDto>(
-      `/api/intervention-plans/${encodeURIComponent(String(planId))}/confirm`,
+      `/api/intervention-plans/${encodeURIComponent(String(planId))}/decision/${action}`,
       {
         method: 'POST',
-        body: { comment },
+        body: { expected_version_no: expectedVersionNo, note: note.trim() },
+        signal,
+      }
+    );
+    return mapInterventionPlan(response);
+  }
+
+  async reviseInterventionPlan(
+    planId: number,
+    revisionReason: string,
+    signal?: AbortSignal
+  ) {
+    const response = await apiRequest<InterventionPlanDto>(
+      `/api/intervention-plans/${encodeURIComponent(String(planId))}/revisions`,
+      {
+        method: 'POST',
+        body: { revision_reason: revisionReason.trim() },
         signal,
       }
     );

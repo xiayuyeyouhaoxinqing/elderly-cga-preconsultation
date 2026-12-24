@@ -1,74 +1,166 @@
 /**
- * 干预计划（合成契约，待 B1 对齐）。
+ * 干预计划（对齐 B1 正式契约 `docs/api/B方B1干预计划与B2复评`）。
  *
- * 字段按交接单 C6 的描述：问题、目标、措施、责任人、转诊、复评日期；
- * 状态按服务端返回的草稿 / 待确认 / 已确认展示，前端不自行推进状态。
+ * 结构为四段：problems / goals / measures / referrals，加计划级 reassessmentDate。
+ * goals 与 measures 通过**零起始的 problemIndex** 指回本版本 problems；服务端越界即 422。
+ * 版本语义：versionNo 是历史版本序号，lockVersion 才是并发令牌，
+ * 提交编辑 / 提交确认 / 医生决定时传的 expectedVersionNo 取 lockVersion。
  */
 
-export type InterventionPlanStatus =
+export type InterventionPlanState =
   | 'draft'
   | 'pending_confirm'
   | 'confirmed'
-  | 'archived';
+  | 'returned';
 
-export type InterventionPlanRevisionAction =
-  | 'create'
-  | 'save'
-  | 'submit'
-  | 'confirm'
-  | 'return';
+export type InterventionDecisionAction = 'confirm' | 'return';
 
-export interface InterventionPlanItem {
-  id: number;
-  /** 问题 */
-  problem: string;
-  /** 目标 */
-  goal: string;
-  /** 措施 */
-  action: string;
-  /** 责任人姓名 */
-  ownerName: string;
-  /** 责任人职工 id（可选） */
-  ownerStaffId?: number | null;
-  /** 转诊 */
-  referral: string;
-  /** 复评日期，YYYY-MM-DD，空串表示未安排 */
-  reassessDate: string;
+export interface StaffRef {
+  staffId: number;
+  name: string;
+  roleCode?: string | null;
+  staffNo?: string | null;
 }
 
-export interface InterventionPlanRevision {
-  id: number;
-  version: number;
-  action: InterventionPlanRevisionAction | string;
-  operator: string;
-  operatorRole: string;
-  comment: string;
-  createdAt: string;
+export interface PlanProblem {
+  description: string;
+  /** 来源类型，服务端默认 manual；前端新建时不主动填写 */
+  sourceType: string;
+  sourceRef: string | null;
 }
 
+export interface PlanGoal {
+  description: string;
+  targetValue: string | null;
+  /** YYYY-MM-DD */
+  dueDate: string | null;
+  problemIndex: number | null;
+}
+
+export interface PlanMeasure {
+  description: string;
+  responsibleRole: string | null;
+  responsibleName: string | null;
+  frequency: string | null;
+  /** YYYY-MM-DD */
+  dueDate: string | null;
+  problemIndex: number | null;
+}
+
+export interface PlanReferral {
+  department: string;
+  reason: string;
+  /** YYYY-MM-DD */
+  appointmentDate: string | null;
+}
+
+export interface PlanDecisionEntry {
+  state: string;
+  operator: StaffRef | null;
+  at: string;
+  note: string;
+}
+
+export interface PlanCapabilities {
+  canEdit: boolean;
+  canSubmit: boolean;
+  canConfirm: boolean;
+  canCreateRevision: boolean;
+}
+
+/** 服务端返回的计划版本。四段内容与生命周期字段平铺，不做嵌套。 */
 export interface InterventionPlan {
   id: number;
-  taskId: string;
+  /** 该计划第一版（版本链根）的 id */
+  planId: number | null;
   planNo: string;
-  status: InterventionPlanStatus | string;
-  version: number;
-  items: InterventionPlanItem[];
+  taskId: string;
+  taskNo: string;
+  patientId: number;
+  patientName: string;
+
+  versionNo: number;
+  lockVersion: number;
+  previousVersionId: number | null;
+  state: InterventionPlanState | string;
+
+  problems: PlanProblem[];
+  goals: PlanGoal[];
+  measures: PlanMeasure[];
+  referrals: PlanReferral[];
+  reassessmentDate: string | null;
+
+  createdBy: StaffRef | null;
+  revisionReason: string | null;
+  submittedBy: StaffRef | null;
+  submittedAt: string | null;
+  confirmedBy: StaffRef | null;
+  confirmedAt: string | null;
+  decidedBy: StaffRef | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  decisions: PlanDecisionEntry[];
+
   createdAt: string;
   updatedAt: string;
-  confirmedBy?: string | null;
-  confirmedAt?: string | null;
-  revisions: InterventionPlanRevision[];
+  capabilities: PlanCapabilities;
 }
 
-export interface InterventionPlanItemInput {
-  problem: string;
-  goal: string;
-  action: string;
-  ownerName: string;
-  referral: string;
-  reassessDate: string;
+/** 表单可编辑的四段内容，空串表示未填写。 */
+export interface PlanProblemInput {
+  description: string;
+  sourceType: string;
+  sourceRef: string;
 }
 
-export interface InterventionPlanInput {
-  items: InterventionPlanItemInput[];
+export interface PlanGoalInput {
+  description: string;
+  targetValue: string;
+  dueDate: string;
+  /** 空串表示不关联具体问题 */
+  problemIndex: string;
+}
+
+export interface PlanMeasureInput {
+  description: string;
+  responsibleRole: string;
+  responsibleName: string;
+  frequency: string;
+  dueDate: string;
+  problemIndex: string;
+}
+
+export interface PlanReferralInput {
+  department: string;
+  reason: string;
+  appointmentDate: string;
+}
+
+export interface PlanContentInput {
+  problems: PlanProblemInput[];
+  goals: PlanGoalInput[];
+  measures: PlanMeasureInput[];
+  referrals: PlanReferralInput[];
+  reassessmentDate: string;
+}
+
+/** 提交给服务端的请求体（snake_case，由仓储层负责转换）。 */
+export interface PlanContentRequest {
+  problems: Array<{ description: string; source_type?: string; source_ref?: string | null }>;
+  goals: Array<{
+    description: string;
+    target_value?: string | null;
+    due_date?: string | null;
+    problem_index?: number | null;
+  }>;
+  measures: Array<{
+    description: string;
+    responsible_role?: string | null;
+    responsible_name?: string | null;
+    frequency?: string | null;
+    due_date?: string | null;
+    problem_index?: number | null;
+  }>;
+  referrals: Array<{ department: string; reason: string; appointment_date?: string | null }>;
+  reassessment_date?: string | null;
 }
