@@ -409,6 +409,7 @@ export interface QuestionnaireQuestionDto {
   sort_no: number;
   options?: QuestionnaireOptionDto[];
   assist_allowed?: boolean;
+  staff_only?: boolean;
 }
 
 export interface QuestionnaireAnswerDto {
@@ -856,4 +857,59 @@ export interface ScaleReleaseDto {
   source: string;
   snapshot: Record<string, unknown> | null;
   events: { id: number; action: string; operator: string; operator_role: string; comment: string; created_at: string }[];
+}
+
+/**
+ * 干预计划 DTO —— 合成契约，待 B1 对齐。
+ *
+ * B1 尚未提供正式 DTO，这里按交接单 C6 的字段描述先落一份：
+ * 问题 / 目标 / 措施 / 责任人 / 转诊 / 复评日期，状态 draft / pending_confirm / confirmed，
+ * 以及确认人与确认时间、修订记录。B1 合入后需核对路径、字段与权限码。
+ */
+export interface InterventionPlanItemDto {
+  id: number;
+  problem: string;
+  goal: string;
+  action: string;
+  owner_name: string;
+  owner_staff_id?: number | null;
+  referral: string;
+  reassess_date: string;
+}
+
+export interface InterventionPlanRevisionDto {
+  id: number;
+  version: number;
+  action: string;
+  operator: string;
+  operator_role: string;
+  comment: string;
+  created_at: string;
+}
+
+export interface InterventionPlanDto {
+  id: number;
+  task_id: ApiId;
+  plan_no: string;
+  status: string;
+  version: number;
+  items: InterventionPlanItemDto[];
+  created_at: string;
+  updated_at: string;
+  confirmed_by?: string | null;
+  confirmed_at?: string | null;
+  revisions?: InterventionPlanRevisionDto[];
+}
+
+export interface InterventionPlanItemRequest {
+  problem: string;
+  goal: string;
+  action: string;
+  owner_name: string;
+  referral: string;
+  reassess_date: string;
+}
+
+export interface InterventionPlanSaveRequest {
+  items: InterventionPlanItemRequest[];
 }

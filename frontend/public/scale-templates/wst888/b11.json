@@ -1,0 +1,198 @@
+{
+  "format": "cga.scale.v1",
+  "scale_code": "cga_b11",
+  "name": "尿失禁问卷表（简表）",
+  "scale_type": "尿失禁",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.11，PDF物理页18（印刷页16）",
+  "sections": [
+    {
+      "code": "score",
+      "name": "评估最近4周的漏尿情况（用于尿失禁筛查阳性者，由评估人员核实）",
+      "questions": [
+        {
+          "code": "frequency",
+          "text": "漏尿频次",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "从不",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "大约每周1次或更少",
+              "score": 1
+            },
+            {
+              "code": "option_3",
+              "label": "每周2～3次",
+              "score": 2
+            },
+            {
+              "code": "option_4",
+              "label": "大约每天1次",
+              "score": 3
+            },
+            {
+              "code": "option_5",
+              "label": "每天＞1次",
+              "score": 4
+            },
+            {
+              "code": "option_6",
+              "label": "一直",
+              "score": 5
+            }
+          ]
+        },
+        {
+          "code": "amount",
+          "text": "漏尿量",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "没有",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "少量",
+              "score": 2
+            },
+            {
+              "code": "option_3",
+              "label": "中等量",
+              "score": 4
+            },
+            {
+              "code": "option_4",
+              "label": "大量",
+              "score": 6
+            }
+          ]
+        },
+        {
+          "code": "impact",
+          "text": "漏尿对日常生活的影响程度（0分为无任何影响，10分为影响极重）",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "0",
+              "score": 0
+            },
+            {
+              "code": "option_2",
+              "label": "1",
+              "score": 1
+            },
+            {
+              "code": "option_3",
+              "label": "2",
+              "score": 2
+            },
+            {
+              "code": "option_4",
+              "label": "3",
+              "score": 3
+            },
+            {
+              "code": "option_5",
+              "label": "4",
+              "score": 4
+            },
+            {
+              "code": "option_6",
+              "label": "5",
+              "score": 5
+            },
+            {
+              "code": "option_7",
+              "label": "6",
+              "score": 6
+            },
+            {
+              "code": "option_8",
+              "label": "7",
+              "score": 7
+            },
+            {
+              "code": "option_9",
+              "label": "8",
+              "score": 8
+            },
+            {
+              "code": "option_10",
+              "label": "9",
+              "score": 9
+            },
+            {
+              "code": "option_11",
+              "label": "10",
+              "score": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "context",
+      "name": "漏尿发生情境（可多选，不计分）",
+      "questions": [
+        {
+          "code": "leak_context",
+          "text": "什么时候发生漏尿（请选择适合您的情况）",
+          "type": "multiple_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "从不漏尿"
+            },
+            {
+              "code": "option_2",
+              "label": "在未到达厕所之前就有漏尿"
+            },
+            {
+              "code": "option_3",
+              "label": "在咳嗽和打喷嚏时漏尿"
+            },
+            {
+              "code": "option_4",
+              "label": "在睡着时漏尿"
+            },
+            {
+              "code": "option_5",
+              "label": "在活动和体育运动时漏尿"
+            },
+            {
+              "code": "option_6",
+              "label": "在小便结束和穿好衣服时漏尿"
+            },
+            {
+              "code": "option_7",
+              "label": "没有明显原因的漏尿"
+            },
+            {
+              "code": "option_8",
+              "label": "一直漏尿"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "band_1",
+      "minimum": 0,
+      "maximum": 21,
+      "result": "总分越高，表示尿失禁的程度越严重。"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b18_v1",
+  "scale_code": "cga_b18",
+  "name": "营养风险筛查表（NRS2002）",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.18，PDF物理页24（印刷页22）",
+  "sections": [
+    {
+      "code": "b18",
+      "name": "初筛任一是才进行终筛；全否每隔1周再评估，不生成终筛零分；终筛由营养、疾病及年龄加分组成",
+      "questions": [
+        {
+          "code": "low_bmi",
+          "text": "初筛：体质指数＜20.5 kg/m²",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "weight_loss",
+          "text": "初筛：最近3个月有无体质量减轻",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "reduced_intake",
+          "text": "初筛：最近1周有无膳食摄入量减少",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "severe_disease",
+          "text": "初筛：疾病是否严重（重症监护室、大手术后等）",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "nutrition",
+          "text": "终筛营养状态受损程度（按原表由评估人员判定）",
+          "type": "single_choice",
+          "required": false,
+          "options": [
+            {
+              "code": "s0",
+              "label": "正常营养状态",
+              "score": 0
+            },
+            {
+              "code": "s1",
+              "label": "3个月体质量丢失＞5%，或进食量为平时的50%～75%",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "2个月体质量丢失＞5%，或进食量为平时的25%～50%，或BMI 18.5～20.5 kg/m²",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "1个月体质量丢失＞5%（或3个月＞15%），或进食量为平时的25%以下，或BMI＜18.5 kg/m²",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "code": "disease",
+          "text": "终筛疾病严重程度（按原表由评估人员判定）",
+          "type": "single_choice",
+          "required": false,
+          "options": [
+            {
+              "code": "s0",
+              "label": "正常能量需求",
+              "score": 0
+            },
+            {
+              "code": "s1",
+              "label": "髋骨骨折、肝硬化、慢性阻塞性肺疾病、长期血液透析、糖尿病、肿瘤",
+              "score": 1
+            },
+            {
+              "code": "s2",
+              "label": "腹部大手术、脑卒中、重症肺炎、血液系统恶性肿瘤",
+              "score": 2
+            },
+            {
+              "code": "s3",
+              "label": "颅脑损伤、骨髓移植、重症监护（APACHE＞10分）",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "code": "age",
+          "text": "年龄（岁，≥70岁加1分）",
+          "type": "integer",
+          "required": false,
+          "minimum": 0,
+          "maximum": 130
+        }
+      ]
+    }
+  ],
+  "rules": []
+}

@@ -91,6 +91,26 @@ Cookie不缓存角色，每次按数据库当前账号复核；未知角色不�
 `/api/scale-releases` 提供配置员上传提交与医生审核。上传后内容固定，修改通过新版本，旧配置入口不得覆盖。
 流转按量表主档、版本顺序加锁，校验最新事件、哈希和上传人，发布保留既有评估实例绑定的版本。
 
+传统问卷的不计分多选答案保留 `clinical_score=null`，不能伪装成实际0分；总分仅汇总有分值的条目。
+标准B.16的19–23分原文未定义风险等级，保持空判定，由报告分组提示人工复核，禁止外推正常等级。
+
+`cga.scale.v2`通过`standard_tool=wst888_2026_bXX_v1`绑定封闭标准计算器。
+规范字段、选项与来源由`app/standards/wst888_v1.json`固定，校验和判定见`standard_tools.py`；
+既有版本标识下不得改变算法或标准目录，规则修订必须新增计算器版本。禁止执行上传表达式。
+`/api/tasks/{task}/standard-tools`提供责任职工读取与逐工具追加采集；按就诊→任务顺序加锁，
+锁后刷新任务归属，核对版本哈希与前一提交ID。记录为带计算器证据的nurse_independent，
+原始答案来源为nurse。旧式文本复核不覆盖固定计算结果，修改须通过此入口追加结构化提交。
+非评分、未触发终筛保留null总分，B.13的6分保留冲突提示。专业工具患者接口拒绝写入。
+
+`/api/standard-tools/execution-contract`提供21项字段、单位、条件、互选和处置Schema；
+`/api/tasks/{task}/tool-results`及`/{instance}?submission_id=...`只读回放实际提交。
+身份按临床快照核验，禁止凭名称套用标准；不得重算旧版本或从结果推断任务完成/医生签署。
+复核的`applies_to_selected_submission=false`不能当作该提交已复核；`disposition=null`不是适用。
+B.16仍为原v1，由standard_collection_policy按完整临床快照识别并限制为职工采集；
+患者/代答入口拒绝写入。职工得分以原选项/规则计算，calculation_detail保存collection_policy，
+不得伪造calculator或改变旧版本哈希。最新采集选择包括该标记，文本复核不能遮盖原值。
+对接边界见`docs/api/工具执行与现场采集契约.md`，B7/B8负责证据权限与追加处置存储。
+
 `/api/report-versions` 为既有报告预览提供固定版本。责任职工创建草稿并分派，审核权限限当前所分派的医生。
 写入按就诊、任务、报告版本的顺序加锁。签署绑定哈希、审核意见和医生身份，旧快照保留。
 

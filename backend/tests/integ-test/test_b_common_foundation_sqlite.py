@@ -1,8 +1,10 @@
-"""B 方公共底座 SQLite 流程验证：受保护文件、导出任务幂等/重试、审计查询。"""
+"""B 方公共底座流程验证，支持 SQLite 与独立 PostgreSQL 测试库。"""
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from threading import Barrier
 
 import pytest
-from sqlalchemy import BigInteger, create_engine, select
+from sqlalchemy import BigInteger, create_engine, event, select, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session
@@ -51,12 +53,14 @@ def _tables():
 
 
 @pytest.fixture
-def env(tmp_path):
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool,
-    )
-    for table in _tables():
-        table.create(engine)
+def env(tmp_path, b_p0_postgres_engine):
+    engine = b_p0_postgres_engine
+    if engine is None:
+        engine = create_engine(
+            "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool,
+        )
+        for table in _tables():
+            table.create(engine)
     now = datetime.now(UTC)
     with Session(engine) as db:
         patient = Patient(patient_no="SYN-P-001", patient_name="合成患者甲")
@@ -272,6 +276,73 @@ def test_export_job_claim_complete_and_retry_exhaustion(env):
         db, target_type="export_job", result_status="failure",
     )
     assert len(failed_audits) == 2
+
+
+def test_postgres_concurrent_creation_reuses_job_and_audit(env):
+    db, _, ids = env
+    engine = db.get_bind()
+    if engine.dialect.name != "postgresql":
+        pytest.skip("需要 PostgreSQL 验证并发唯一约束")
+    nurse_id = ids["nurse"].id
+    revision_id = ids["rev1"]
+    before_insert = Barrier(2, timeout=5)
+
+    def synchronize_inserts(_conn, _cursor, statement, _params, _context, _executemany):
+        if statement.startswith("INSERT INTO export_job "):
+            before_insert.wait()
+
+    def create_job():
+        with Session(engine) as session:
+            session.execute(text("SET LOCAL lock_timeout = '4s'"))
+            nurse = session.get(StaffAccount, nurse_id)
+            return export_job_service.create_export_job(
+                session, revision_id=revision_id, staff=nurse,
+            ).id
+
+    event.listen(engine, "before_cursor_execute", synchronize_inserts)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            first = workers.submit(create_job)
+            second = workers.submit(create_job)
+            assert first.result(timeout=10) == second.result(timeout=10)
+    finally:
+        event.remove(engine, "before_cursor_execute", synchronize_inserts)
+
+    assert _job_count(db) == 1
+    audits = db.scalars(
+        select(OperationAuditLog).where(
+            OperationAuditLog.target_type == "export_job",
+            OperationAuditLog.after_data.contains({"report_revision_id": revision_id}),
+        )
+    ).all()
+    assert len(audits) == 1
+    assert audits[0].after_data["state"] == "pending"
+
+
+def test_postgres_claim_skips_locked_job(env):
+    db, _, ids = env
+    engine = db.get_bind()
+    if engine.dialect.name != "postgresql":
+        pytest.skip("需要 PostgreSQL 验证 SKIP LOCKED")
+    first_id = export_job_service.create_export_job(
+        db, revision_id=ids["rev1"], staff=ids["nurse"],
+    ).id
+    second_id = export_job_service.create_export_job(
+        db, revision_id=ids["rev3"], staff=ids["other_nurse"],
+    ).id
+
+    with Session(engine) as locker, Session(engine) as worker:
+        locker.execute(select(ReportExportJob).where(ReportExportJob.id == first_id).with_for_update())
+        worker.execute(text("SET LOCAL lock_timeout = '3s'"))
+        claimed = export_job_service.claim_next_pending_job(worker)
+        assert claimed.id == second_id
+        assert claimed.attempt_count == 1
+        locker.rollback()
+
+        claimed = export_job_service.claim_next_pending_job(worker)
+        assert claimed.id == first_id
+        assert claimed.attempt_count == 1
+        assert export_job_service.claim_next_pending_job(worker) is None
 
 
 def test_audit_query_filters_and_cursor(env):

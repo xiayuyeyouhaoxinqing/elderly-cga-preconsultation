@@ -1,0 +1,1427 @@
+{
+  "b03": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b03_v1",
+      "scale_code": "cga_b03",
+      "name": "简易体能状况量表",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.3，PDF物理页12（印刷页10）",
+      "sections": [
+        {
+          "code": "b03",
+          "name": "由评估人员现场操作：平衡三位置各10秒，4 m步速测量两次，起坐双手交叉胸前；时间按0.01秒记录",
+          "questions": [
+            {
+              "code": "parallel",
+              "text": "A.并排站立（保持10 s；不尝试则结束平衡测试）",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "held",
+                  "label": "保持10 s"
+                },
+                {
+                  "code": "failed",
+                  "label": "未保持10 s"
+                },
+                {
+                  "code": "not_attempted",
+                  "label": "不尝试（结束平衡测试）"
+                }
+              ]
+            },
+            {
+              "code": "semi",
+              "text": "B.半足距站立（并排未选择不尝试时进行）",
+              "type": "single_choice",
+              "required": false,
+              "options": [
+                {
+                  "code": "held",
+                  "label": "保持10 s"
+                },
+                {
+                  "code": "failed",
+                  "label": "未保持10 s"
+                },
+                {
+                  "code": "not_attempted",
+                  "label": "不尝试（结束平衡测试）"
+                }
+              ]
+            },
+            {
+              "code": "tandem",
+              "text": "C.全足距站立保持时间（秒；如不尝试填0并在观察记录注明）",
+              "type": "decimal",
+              "required": false,
+              "minimum": 0,
+              "maximum": 10
+            },
+            {
+              "code": "walk_completed",
+              "text": "是否能完成4 m步速测试（两次测量取最佳值）",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "walk1",
+              "text": "第一次4 m步行时间（秒，按0.01秒记录）",
+              "type": "decimal",
+              "required": false,
+              "minimum": 0.01,
+              "maximum": 3600
+            },
+            {
+              "code": "walk2",
+              "text": "第二次4 m步行时间（秒，按0.01秒记录）",
+              "type": "decimal",
+              "required": false,
+              "minimum": 0.01,
+              "maximum": 3600
+            },
+            {
+              "code": "chair_completed",
+              "text": "是否能完成双手交叉胸前的5次起-坐试验",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "chair",
+              "text": "5次起-坐时间（秒，按0.01秒记录；超过60秒计0分）",
+              "type": "decimal",
+              "required": false,
+              "minimum": 0.01,
+              "maximum": 3600
+            },
+            {
+              "code": "observation",
+              "text": "现场操作、未尝试或不能完成原因（原始观察）",
+              "type": "textarea",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "staff",
+    "conditions": {
+      "semi": {
+        "code": "parallel",
+        "values": [
+          "held",
+          "failed"
+        ]
+      },
+      "tandem": {
+        "code": "semi",
+        "values": [
+          "held",
+          "failed"
+        ]
+      },
+      "walk1": {
+        "code": "walk_completed",
+        "values": [
+          true
+        ]
+      },
+      "walk2": {
+        "code": "walk_completed",
+        "values": [
+          true
+        ]
+      },
+      "chair": {
+        "code": "chair_completed",
+        "values": [
+          true
+        ]
+      }
+    }
+  },
+  "b05": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b05_v1",
+      "scale_code": "cga_b05",
+      "name": "视觉功能简易评估表",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.5，PDF物理页13（印刷页11）",
+      "sections": [
+        {
+          "code": "b05",
+          "name": "视觉功能：是0分、否1分；结果附各阳性条目的原表提示",
+          "questions": [
+            {
+              "code": "q1",
+              "text": "阅读、行走和看电视时，觉得吃力",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "q2",
+              "text": "看东西时觉得有东西遮挡或视物有缺损",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "q3",
+              "text": "看东西时实物变形、扭曲",
+              "type": "boolean",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "patient",
+    "conditions": {}
+  },
+  "b07": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b07_v1",
+      "scale_code": "cga_b07",
+      "name": "耳语试验",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.7，PDF物理页14（印刷页12）",
+      "sections": [
+        {
+          "code": "b07",
+          "name": "专业现场耳语试验：两侧各4词，使用不同词语，保持一臂距离后、关闭对侧耳；任一侧不能正确重复至少3词为阳性",
+          "questions": [
+            {
+              "code": "left_words",
+              "text": "左耳使用的4个常见、无关词语（与右耳不同）",
+              "type": "text",
+              "required": true
+            },
+            {
+              "code": "left",
+              "text": "左耳正确重复词语数",
+              "type": "integer",
+              "required": true,
+              "minimum": 0,
+              "maximum": 4
+            },
+            {
+              "code": "right_words",
+              "text": "右耳使用的4个常见、无关词语（与左耳不同）",
+              "type": "text",
+              "required": true
+            },
+            {
+              "code": "right",
+              "text": "右耳正确重复词语数",
+              "type": "integer",
+              "required": true,
+              "minimum": 0,
+              "maximum": 4
+            },
+            {
+              "code": "observation",
+              "text": "操作与逐词反馈记录（站一臂距离后、压对侧耳屏、呼气后轻声逐词说出）",
+              "type": "textarea",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "staff",
+    "conditions": {}
+  },
+  "b08": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b08_v1",
+      "scale_code": "cga_b08",
+      "name": "认知功能评估量表（简易智力评估）",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.8，PDF物理页15（印刷页13）",
+      "sections": [
+        {
+          "code": "b08",
+          "name": "由评估人员实施记词→纸上画钟→再次回忆；画钟须数字与指针均正确，不进行自动图像判读",
+          "questions": [
+            {
+              "code": "words",
+              "text": "第一步告知并让评估对象复述的3个不相关词语",
+              "type": "text",
+              "required": true
+            },
+            {
+              "code": "clock_target",
+              "text": "第二步要求画钟的特定时间（纸上标刻度及指针）",
+              "type": "text",
+              "required": true
+            },
+            {
+              "code": "clock_correct",
+              "text": "画钟的数字标注及指针时间是否均正确（由评估人员判断）",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "recall",
+              "text": "第三步再次回忆正确的词语数",
+              "type": "integer",
+              "required": true,
+              "minimum": 0,
+              "maximum": 3
+            },
+            {
+              "code": "observation",
+              "text": "三步操作与原始观察（图像附件尚待现场记录模块）",
+              "type": "textarea",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "staff",
+    "conditions": {}
+  },
+  "b12": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b12_v1",
+      "scale_code": "cga_b12",
+      "name": "便秘症状评估表",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.12，PDF物理页19（印刷页17）",
+      "sections": [
+        {
+          "code": "b12",
+          "name": "用于便秘筛查阳性者；仅记录症状，不计算总分，便秘及便秘类型由医务人员判断",
+          "questions": [
+            {
+              "code": "duration_months",
+              "text": "症状开始到现在持续时间（月，年可换算为月）",
+              "type": "decimal",
+              "required": true,
+              "minimum": 0,
+              "maximum": 1800
+            },
+            {
+              "code": "symptom_months",
+              "text": "其中约有症状的时间（月）",
+              "type": "decimal",
+              "required": true,
+              "minimum": 0,
+              "maximum": 1800
+            },
+            {
+              "code": "symptoms",
+              "text": "是否有以下症状（可多选；无症状请仅选无）",
+              "type": "multiple_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "frequency",
+                  "label": "排便次数减少（每周＜3次）"
+                },
+                {
+                  "code": "incomplete",
+                  "label": "排便不尽感"
+                },
+                {
+                  "code": "blockage",
+                  "label": "排便时肛门直肠堵塞感"
+                },
+                {
+                  "code": "time",
+                  "label": "排便费时"
+                },
+                {
+                  "code": "manual",
+                  "label": "需要手法辅助排便"
+                },
+                {
+                  "code": "abdominal",
+                  "label": "腹痛、腹部不适，排便后缓解"
+                },
+                {
+                  "code": "none",
+                  "label": "无上述症状"
+                }
+              ]
+            },
+            {
+              "code": "stool",
+              "text": "有症状时的粪便性状（可多选）",
+              "type": "multiple_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "type1",
+                  "label": "数个干球状便，如坚果，很难排出"
+                },
+                {
+                  "code": "type2",
+                  "label": "腊肠样，很硬"
+                },
+                {
+                  "code": "type3",
+                  "label": "腊肠样，表面有裂缝"
+                },
+                {
+                  "code": "type4",
+                  "label": "腊肠样或蛇状，光滑而柔软"
+                },
+                {
+                  "code": "type5",
+                  "label": "柔软团块，切缘清楚（容易排出）"
+                },
+                {
+                  "code": "type6",
+                  "label": "松散的碎片，边缘破糟，或糊状便"
+                },
+                {
+                  "code": "type7",
+                  "label": "水样便"
+                },
+                {
+                  "code": "none",
+                  "label": "无症状，无法评价有症状时性状"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "patient",
+    "conditions": {}
+  },
+  "b13": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b13_v1",
+      "scale_code": "cga_b13",
+      "name": "睡眠障碍量表（阿森斯失眠量表）",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.13，PDF物理页20（印刷页18）",
+      "sections": [
+        {
+          "code": "b13",
+          "name": "睡眠筛查阳性者自评：过去1个月每星期至少发生3次以上的情况；原表6分判定重叠，系统保留待临床复核",
+          "questions": [
+            {
+              "code": "q1",
+              "text": "入睡时间（关灯后到睡着）",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "没问题",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "轻微延迟",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "显著延迟",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "延迟严重或没有睡觉",
+                  "score": 3
+                }
+              ]
+            },
+            {
+              "code": "q2",
+              "text": "夜间苏醒",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "没问题",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "轻微延迟",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "显著延迟",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "延迟严重或没有睡觉",
+                  "score": 3
+                }
+              ]
+            },
+            {
+              "code": "q3",
+              "text": "比期望的时间早醒",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "没问题",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "轻微提早",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "显著提早",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "严重提早或没有睡觉",
+                  "score": 3
+                }
+              ]
+            },
+            {
+              "code": "q4",
+              "text": "总睡眠时间",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "没问题",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "轻微不足",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "显著不足",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "严重不足或没有睡觉",
+                  "score": 3
+                }
+              ]
+            },
+            {
+              "code": "q5",
+              "text": "总睡眠质量（无论睡多长）",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "满意",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "轻微不满",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "显著不满",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "严重不满或没有睡觉",
+                  "score": 3
+                }
+              ]
+            },
+            {
+              "code": "q6",
+              "text": "白天情绪",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "正常",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "轻微低落",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "显著低落",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "严重低落",
+                  "score": 3
+                }
+              ]
+            },
+            {
+              "code": "q7",
+              "text": "白天身体功能（体力或精神，如记忆力、认知力或注意力）",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "足够",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "轻微影响",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "显著影响",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "严重影响",
+                  "score": 3
+                }
+              ]
+            },
+            {
+              "code": "q8",
+              "text": "白天思睡",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "无思睡",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "轻微思睡",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "显著思睡",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "严重思睡",
+                  "score": 3
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "patient",
+    "conditions": {}
+  },
+  "b15": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b15_v1",
+      "scale_code": "cga_b15",
+      "name": "慢性疼痛行为评估量表",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.15，PDF物理页22（印刷页20）",
+      "sections": [
+        {
+          "code": "b15",
+          "name": "慢性疼痛筛查阳性且无法自评者，由评估人员观察；条目1、2加插管条目3或非插管条目4，禁止四项累加",
+          "questions": [
+            {
+              "code": "intubated",
+              "text": "患者是否插管（条目3与4互选）",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "face",
+              "text": "面部表情",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s1",
+                  "label": "表情放松",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "部分紧绷（如皱眉）",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "完全紧绷（如眼睛紧闭）",
+                  "score": 3
+                },
+                {
+                  "code": "s4",
+                  "label": "面部扭曲",
+                  "score": 4
+                }
+              ]
+            },
+            {
+              "code": "arms",
+              "text": "上肢运动",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s1",
+                  "label": "没有活动",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "部分弯曲",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "完全弯曲且手指弯曲",
+                  "score": 3
+                },
+                {
+                  "code": "s4",
+                  "label": "持续回缩",
+                  "score": 4
+                }
+              ]
+            },
+            {
+              "code": "ventilation",
+              "text": "机械通气顺应性（插管）",
+              "type": "single_choice",
+              "required": false,
+              "options": [
+                {
+                  "code": "s1",
+                  "label": "完全能耐受",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "呛咳，大部分时间能耐受",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "对抗呼吸机",
+                  "score": 3
+                },
+                {
+                  "code": "s4",
+                  "label": "不能控制通气",
+                  "score": 4
+                }
+              ]
+            },
+            {
+              "code": "vocal",
+              "text": "发声（非插管）",
+              "type": "single_choice",
+              "required": false,
+              "options": [
+                {
+                  "code": "s1",
+                  "label": "无疼痛相关发声",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "呻吟≤3次/min且每次持续时间≤3 s",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "呻吟＞3次/min且每次持续时间＞3 s",
+                  "score": 3
+                },
+                {
+                  "code": "s4",
+                  "label": "咆哮或使用“哦”“哎哟”等言语抱怨，或屏住呼吸",
+                  "score": 4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "staff",
+    "conditions": {
+      "ventilation": {
+        "code": "intubated",
+        "values": [
+          true
+        ]
+      },
+      "vocal": {
+        "code": "intubated",
+        "values": [
+          false
+        ]
+      }
+    }
+  },
+  "b17": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b17_v1",
+      "scale_code": "cga_b17",
+      "name": "吞咽障碍评估（洼田饮水试验）",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.17，PDF物理页23（印刷页21）",
+      "sections": [
+        {
+          "code": "b17",
+          "name": "专业现场：稳定椅上坐位，30 ml温开水，按平常方式饮水；仅专业人员实施，记录时间、呛咳及异常征象",
+          "questions": [
+            {
+              "code": "grade",
+              "text": "现场观察分级",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "g1",
+                  "label": "1级：一次喝完，没有呛咳"
+                },
+                {
+                  "code": "g2",
+                  "label": "2级：两次或以上喝完，没有呛咳"
+                },
+                {
+                  "code": "g3",
+                  "label": "3级：一次喝完，有呛咳"
+                },
+                {
+                  "code": "g4",
+                  "label": "4级：两次或以上喝完，有呛咳"
+                },
+                {
+                  "code": "g5",
+                  "label": "5级：频繁呛咳，很难全部喝完"
+                }
+              ]
+            },
+            {
+              "code": "seconds",
+              "text": "饮水过程所需时间（秒）",
+              "type": "decimal",
+              "required": true,
+              "minimum": 0.01,
+              "maximum": 3600
+            },
+            {
+              "code": "observation",
+              "text": "呛咳情况及异常征象（啜饮、含水、漏水、勉强饮水、小心翼翼等）",
+              "type": "textarea",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "staff",
+    "conditions": {}
+  },
+  "b18": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b18_v1",
+      "scale_code": "cga_b18",
+      "name": "营养风险筛查表（NRS2002）",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.18，PDF物理页24（印刷页22）",
+      "sections": [
+        {
+          "code": "b18",
+          "name": "初筛任一是才进行终筛；全否每隔1周再评估，不生成终筛零分；终筛由营养、疾病及年龄加分组成",
+          "questions": [
+            {
+              "code": "low_bmi",
+              "text": "初筛：体质指数＜20.5 kg/m²",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "weight_loss",
+              "text": "初筛：最近3个月有无体质量减轻",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "reduced_intake",
+              "text": "初筛：最近1周有无膳食摄入量减少",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "severe_disease",
+              "text": "初筛：疾病是否严重（重症监护室、大手术后等）",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "nutrition",
+              "text": "终筛营养状态受损程度（按原表由评估人员判定）",
+              "type": "single_choice",
+              "required": false,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "正常营养状态",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "3个月体质量丢失＞5%，或进食量为平时的50%～75%",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "2个月体质量丢失＞5%，或进食量为平时的25%～50%，或BMI 18.5～20.5 kg/m²",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "1个月体质量丢失＞5%（或3个月＞15%），或进食量为平时的25%以下，或BMI＜18.5 kg/m²",
+                  "score": 3
+                }
+              ]
+            },
+            {
+              "code": "disease",
+              "text": "终筛疾病严重程度（按原表由评估人员判定）",
+              "type": "single_choice",
+              "required": false,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "正常能量需求",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "髋骨骨折、肝硬化、慢性阻塞性肺疾病、长期血液透析、糖尿病、肿瘤",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "腹部大手术、脑卒中、重症肺炎、血液系统恶性肿瘤",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "颅脑损伤、骨髓移植、重症监护（APACHE＞10分）",
+                  "score": 3
+                }
+              ]
+            },
+            {
+              "code": "age",
+              "text": "年龄（岁，≥70岁加1分）",
+              "type": "integer",
+              "required": false,
+              "minimum": 0,
+              "maximum": 130
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "staff",
+    "conditions": {
+      "nutrition": {
+        "any": [
+          {
+            "code": "low_bmi",
+            "values": [
+              true
+            ]
+          },
+          {
+            "code": "weight_loss",
+            "values": [
+              true
+            ]
+          },
+          {
+            "code": "reduced_intake",
+            "values": [
+              true
+            ]
+          },
+          {
+            "code": "severe_disease",
+            "values": [
+              true
+            ]
+          }
+        ]
+      },
+      "disease": {
+        "any": [
+          {
+            "code": "low_bmi",
+            "values": [
+              true
+            ]
+          },
+          {
+            "code": "weight_loss",
+            "values": [
+              true
+            ]
+          },
+          {
+            "code": "reduced_intake",
+            "values": [
+              true
+            ]
+          },
+          {
+            "code": "severe_disease",
+            "values": [
+              true
+            ]
+          }
+        ]
+      },
+      "age": {
+        "any": [
+          {
+            "code": "low_bmi",
+            "values": [
+              true
+            ]
+          },
+          {
+            "code": "weight_loss",
+            "values": [
+              true
+            ]
+          },
+          {
+            "code": "reduced_intake",
+            "values": [
+              true
+            ]
+          },
+          {
+            "code": "severe_disease",
+            "values": [
+              true
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "b19": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b19_v1",
+      "scale_code": "cga_b19",
+      "name": "微营养评定（简表）",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.19，PDF物理页25（印刷页23）",
+      "sections": [
+        {
+          "code": "b19",
+          "name": "由评估人员核实原始资料；BMI与小腿围互选，“—”不是评分选项；≤11分营养不良风险，＞11分不外推风险等级",
+          "questions": [
+            {
+              "code": "intake",
+              "text": "过去3个月因食欲减退、消化不良、咀嚼或吞咽困难而减少食量",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "食量严重减少",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "食量中度减少",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "食量没有改变",
+                  "score": 2
+                }
+              ]
+            },
+            {
+              "code": "weight",
+              "text": "过去3个月体质量丢失",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "＞3 kg",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "不知道",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "1～3 kg",
+                  "score": 2
+                },
+                {
+                  "code": "s3",
+                  "label": "无",
+                  "score": 3
+                }
+              ]
+            },
+            {
+              "code": "mobility",
+              "text": "活动能力",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "长期卧床或坐轮椅",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "可以下床或离开轮椅，但不能外出",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "可以外出",
+                  "score": 2
+                }
+              ]
+            },
+            {
+              "code": "stress",
+              "text": "过去3个月是否受到心理创伤或有急性疾病",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "是",
+                  "score": 0
+                },
+                {
+                  "code": "s2",
+                  "label": "否",
+                  "score": 2
+                }
+              ]
+            },
+            {
+              "code": "psychology",
+              "text": "精神心理问题",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "s0",
+                  "label": "严重痴呆或抑郁",
+                  "score": 0
+                },
+                {
+                  "code": "s1",
+                  "label": "轻度痴呆",
+                  "score": 1
+                },
+                {
+                  "code": "s2",
+                  "label": "无精神心理问题",
+                  "score": 2
+                }
+              ]
+            },
+            {
+              "code": "method",
+              "text": "体质指标采集方式（能获得BMI时使用BMI，否则用小腿围）",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "bmi",
+                  "label": "BMI"
+                },
+                {
+                  "code": "calf",
+                  "label": "无法获得BMI，使用小腿围"
+                }
+              ]
+            },
+            {
+              "code": "bmi",
+              "text": "BMI（kg/m²）",
+              "type": "decimal",
+              "required": false,
+              "minimum": 1,
+              "maximum": 100
+            },
+            {
+              "code": "calf",
+              "text": "小腿围CC（cm）",
+              "type": "decimal",
+              "required": false,
+              "minimum": 1,
+              "maximum": 100
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "staff",
+    "conditions": {
+      "bmi": {
+        "code": "method",
+        "values": [
+          "bmi"
+        ]
+      },
+      "calf": {
+        "code": "method",
+        "values": [
+          "calf"
+        ]
+      }
+    }
+  },
+  "b20": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b20_v1",
+      "scale_code": "cga_b20",
+      "name": "营养不良标准（GLIM）",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.20，PDF物理页26（印刷页24）",
+      "sections": [
+        {
+          "code": "b20",
+          "name": "由医务人员采集并确认：表现型与病因型各至少一项才符合诊断组合；肌肉指标可记录多种测量，任一阳性成立，未测不当阴性",
+          "questions": [
+            {
+              "code": "age",
+              "text": "年龄（岁）",
+              "type": "integer",
+              "required": true,
+              "minimum": 0,
+              "maximum": 130
+            },
+            {
+              "code": "sex",
+              "text": "用于原表肌肉减少阈值的性别",
+              "type": "single_choice",
+              "required": true,
+              "options": [
+                {
+                  "code": "male",
+                  "label": "男"
+                },
+                {
+                  "code": "female",
+                  "label": "女"
+                }
+              ]
+            },
+            {
+              "code": "loss6",
+              "text": "过去6个月以内体质量减轻百分比（%）",
+              "type": "decimal",
+              "required": true,
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "code": "loss_over6",
+              "text": "过去6个月以上体质量减轻百分比（%）",
+              "type": "decimal",
+              "required": true,
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "code": "bmi",
+              "text": "BMI（kg/m²）",
+              "type": "decimal",
+              "required": true,
+              "minimum": 1,
+              "maximum": 100
+            },
+            {
+              "code": "dxa",
+              "text": "骨骼肌指数（DXA，kg/m²；未测留空）",
+              "type": "decimal",
+              "required": false,
+              "minimum": 0,
+              "maximum": 50
+            },
+            {
+              "code": "bia",
+              "text": "骨骼肌指数（BIA，kg/m²；未测留空）",
+              "type": "decimal",
+              "required": false,
+              "minimum": 0,
+              "maximum": 50
+            },
+            {
+              "code": "ffmi",
+              "text": "去脂体质指数（kg/m²；未测留空）",
+              "type": "decimal",
+              "required": false,
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "code": "energy",
+              "text": "能量摄入占需求量百分比（%）",
+              "type": "decimal",
+              "required": true,
+              "minimum": 0,
+              "maximum": 500
+            },
+            {
+              "code": "energy_days",
+              "text": "上述能量摄入状态持续天数",
+              "type": "integer",
+              "required": true,
+              "minimum": 0,
+              "maximum": 36500
+            },
+            {
+              "code": "reduced_days",
+              "text": "持续减少摄入天数",
+              "type": "integer",
+              "required": true,
+              "minimum": 0,
+              "maximum": 36500
+            },
+            {
+              "code": "gi",
+              "text": "存在导致消化、吸收障碍的慢性消化道症状",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "acute_inflammation",
+              "text": "存在急性疾病或损伤",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "chronic_inflammation",
+              "text": "存在慢性疾病相关炎症",
+              "type": "boolean",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "staff",
+    "conditions": {}
+  },
+  "b21": {
+    "template": {
+      "format": "cga.scale.v2",
+      "standard_tool": "wst888_2026_b21_v1",
+      "scale_code": "cga_b21",
+      "name": "谵妄（意识模糊）评估",
+      "scale_type": "老年综合评估",
+      "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.21，PDF物理页27（印刷页25）",
+      "sections": [
+        {
+          "code": "b21",
+          "name": "由评估人员判断：条目1任一问题是即阳性；1和2均阳性且3或4阳性才符合组合，医生确认诊断",
+          "questions": [
+            {
+              "code": "acute",
+              "text": "条目1问题1：与基础水平相比，有精神状态急性变化的证据",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "fluctuation",
+              "text": "条目1问题2：1天中异常行为存在波动（时有时无或时轻时重）",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "attention",
+              "text": "条目2：注意力难集中，易分散或不能跟上话题",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "thought",
+              "text": "条目3：思维混乱或不连贯、话题分散、不合逻辑或突然转话题",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "code": "consciousness",
+              "text": "条目4：意识水平异常（过度警觉、嗜睡或昏睡）",
+              "type": "boolean",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    "collector": "staff",
+    "conditions": {}
+  }
+}

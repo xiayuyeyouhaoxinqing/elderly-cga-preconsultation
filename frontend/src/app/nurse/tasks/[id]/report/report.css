@@ -24,6 +24,42 @@
   background: #f9fafb;
 }
 
+/* 阅读设置仅影响屏幕，打印继续使用统一报告版式。 */
+@media screen {
+  .assessment-report .report-shell { overflow-wrap: anywhere; }
+  .assessment-report .report-reading-controls :is(button, select) {
+    min-height: 44px;
+    max-width: 100%;
+    border: 1px solid var(--primary);
+    border-radius: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    color: var(--primary);
+    background: var(--surface);
+  }
+  .assessment-report .report-reading-controls button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .assessment-report .report-reading-controls button[aria-pressed='true'] {
+    font-weight: 700;
+    background: var(--primary-tint);
+  }
+  .assessment-report .report-reading-controls :is(button, select):focus-visible,
+  .assessment-report .report-card:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+  .assessment-report .report-shell[data-large-text='true'] :is(p, dt, dd, th, td, h2, label, select, button) {
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+  .assessment-report .report-shell[data-high-contrast='true'],
+  .assessment-report .report-shell[data-high-contrast='true'] :is(p, dt, dd, th, td, h1, h2, span) {
+    color: #111827;
+    background-color: #fff;
+  }
+  .assessment-report .report-shell[data-high-contrast='true'] :is(th, td, .report-card) { border-color: #374151; }
+  .assessment-report .report-shell[data-high-contrast='true'] .report-reading-controls :is(button, select) { color: #123d77; }
+  .assessment-report .report-shell[data-high-contrast='true'] .report-reading-controls button[aria-pressed='true'] { background-color: #e5efff; }
+}
+
 @media print {
   @page {
     size: A4 portrait;

@@ -4,6 +4,9 @@
 
 from __future__ import annotations
 
+from app.services import standard_tools
+from app.services.standard_collection_policy import staff_only, LEGACY_B16_POLICY
+
 import logging
 import re
 import uuid
@@ -61,7 +64,7 @@ def _resolve_task(db: Session, task_ref: str, *, for_update: bool = False) -> Ca
     if task_ref.isdigit():
         conditions.append(CareTask.id == int(task_ref))
     query = select(CareTask).where(or_(*conditions), CareTask.deleted == 0)
-    task = db.scalar(query.with_for_update() if for_update else query)
+    task = db.scalar(query.with_for_update().execution_options(populate_existing=True) if for_update else query)
     if task is None:
         raise AppError(ErrorCode.ERR_TASK_003)
     return task
@@ -203,10 +206,18 @@ def _latest_submissions(
     if not instance_ids:
         return {}
     submissions = db.scalars(
-        select(AssessmentSubmission)
+        select(AssessmentSubmission).join(AssessmentInstance, AssessmentInstance.id == AssessmentSubmission.assessment_instance_id)
+        .join(AssessmentScaleVersion, AssessmentScaleVersion.id == AssessmentInstance.scale_version_id)
         .where(
             AssessmentSubmission.assessment_instance_id.in_(instance_ids),
-            AssessmentSubmission.submission_type == "patient_self",
+            (AssessmentSubmission.submission_type == "patient_self") |
+            ((AssessmentSubmission.submission_type == "nurse_independent") &
+             (((AssessmentScaleVersion.scale_snapshot['format'].astext == 'cga.scale.v2') &
+               AssessmentSubmission.id.in_(select(AssessmentScore.submission_id).where(
+                   AssessmentScore.deleted == 0, AssessmentScore.calculation_detail['calculator'].astext.is_not(None)))) |
+              ((AssessmentScaleVersion.scale_snapshot['format'].astext == 'cga.scale.v1') &
+               AssessmentSubmission.id.in_(select(AssessmentScore.submission_id).where(
+                   AssessmentScore.deleted == 0, AssessmentScore.calculation_detail['collection_policy'].astext == LEGACY_B16_POLICY))))),
             AssessmentSubmission.deleted == 0,
         )
         .order_by(AssessmentSubmission.id.asc())
@@ -359,6 +370,7 @@ def _question_dto(
             for option in options.get(question.id, [])
         ],
         assist_allowed=assist_verdict.allowed,
+        staff_only=staff_only(version.scale_snapshot),
     )
 
 
@@ -367,6 +379,7 @@ def _status(
     submissions: dict[int, AssessmentSubmission],
     *,
     returned: bool = False,
+    has_standard_tools: bool = False,
 ) -> str:
     """根据任务和患者提交状态生成问卷状态。"""
     if task.task_status == "completed":
@@ -374,6 +387,8 @@ def _status(
     if task.task_status == "pending_review":
         return "submitted"
     if task.task_status == "in_progress":
+        if has_standard_tools and not returned:
+            return 'in_progress'
         if returned or any(
             submission.submission_status in _FINAL_SUBMISSION_STATUSES
             for submission in submissions.values()
@@ -451,6 +466,15 @@ def _save_score(
             risk_level = str(raw_risk) if raw_risk is not None else None
             break
 
+    standard_code = standard_tools.tool_code(version.scale_snapshot)
+    if standard_code:
+        from app.services.standard_collection_service import raw_values
+        try:
+            total, result_summary = standard_tools.calculate(standard_code, raw_values(db, answers))
+        except ValueError as exc:
+            raise AppError(ErrorCode.ERR_COMMON_001, str(exc), 422) from exc
+        risk_level = None
+
     submission.total_score = total
     submission.risk_level = risk_level
     submission.result_summary = result_summary
@@ -462,9 +486,9 @@ def _save_score(
     db.add(
         AssessmentScore(
             submission_id=submission.id,
-            score_code="total_score",
-            score_name="总分",
-            score_type="total",
+            score_code="standard_result" if standard_code and total is None else "total_score",
+            score_name="判定结果" if standard_code and total is None else "总分",
+            score_type="qualitative" if standard_code and total is None else "total",
             score_value=total,
             risk_level=risk_level,
             interpretation=result_summary,
@@ -472,6 +496,7 @@ def _save_score(
                 "scale_id": scale.id,
                 "scale_version_id": version.id,
                 "answer_ids": answer_ids,
+                **({'calculator':version.scale_snapshot['standard_tool']} if standard_code else {}),
             },
             creator=creator,
             updator=creator,
@@ -480,7 +505,7 @@ def _save_score(
     return QuestionnaireScoreDto(
         scale_id=scale.id,
         scale_name=scale.scale_name,
-        total_score=float(total),
+        total_score=float(total) if total is not None else None,
         risk_level=risk_level,
         result_summary=result_summary,
     )
@@ -499,6 +524,15 @@ def _build_dto(db: Session, task: CareTask) -> QuestionnaireDto:
     }
     submissions = _latest_submissions(db, [row[0].id for row in instance_rows])
     answers = _latest_answers(db, [submission.id for submission in submissions.values()])
+    # 条件未触发的条目不进入当前报告，也不伪装成漏答。
+    from app.services.standard_collection_service import raw_values
+    active_codes = {}
+    for instance, _, version in instance_rows:
+        code = standard_tools.tool_code(version.scale_snapshot)
+        if code:
+            rows = [a for a in answers.values() if a.submission_id == getattr(submissions.get(instance.id), 'id', None)]
+            active_codes[version.id] = {q['code'] for q in standard_tools.active_questions(code, raw_values(db, rows))}
+    question_rows = [r for r in question_rows if r[2].id not in active_codes or r[3].question_code in active_codes[r[2].id]]
     answer_options = _answer_options(db, list(answers.values()) and [answer.id for answer in answers.values()] or [])
     assist_status, helper_name, assist_scope = (
         assistance_authorization_service.authorization_summary(db, task.encounter_id)
@@ -535,11 +569,12 @@ def _build_dto(db: Session, task: CareTask) -> QuestionnaireDto:
             .order_by(AssessmentReview.id.desc())
             .limit(1)
         )
-    status = _status(task, submissions, returned=latest_return is not None)
+    status = _status(task, submissions, returned=latest_return is not None, has_standard_tools=bool(active_codes) or any(staff_only(r[2].scale_snapshot) for r in instance_rows))
     scores: list[QuestionnaireScoreDto] = []
     for instance, scale, version in instance_rows:
         submission = submissions.get(instance.id)
-        if status not in {"submitted", "confirmed"} or submission is None or submission.total_score is None:
+        if (submission is None or submission.submission_status not in _FINAL_SUBMISSION_STATUSES
+                or (submission.total_score is None and not submission.result_summary)):
             continue
         scores.append(
             QuestionnaireScoreDto(
@@ -611,9 +646,12 @@ def _question_maps(
     """构造题目编码和 ID 到实例/题目的索引。"""
     by_code: dict[str, tuple[AssessmentInstance, AssessmentQuestion]] = {}
     by_id: dict[int, tuple[AssessmentInstance, AssessmentQuestion]] = {}
+    duplicates: set[str] = set()
     for instance, _, _, question, _ in question_rows:
+        if question.question_code in by_code: duplicates.add(question.question_code)
         by_code[question.question_code] = (instance, question)
         by_id[question.id] = (instance, question)
+    for code in duplicates: by_code.pop(code)
     return by_code, by_id
 
 
@@ -671,7 +709,7 @@ def _parse_value(
             "selected_options": selected,
             "clinical_score": sum(
                 (option.clinical_score or Decimal(0)) for option in selected
-            ),
+            ) if any(option.clinical_score is not None for option in selected) else None,
         }
     if question_type == "number":
         return {
@@ -947,6 +985,16 @@ def _copy_patient_answers(db: Session, source_id: int, target_id: int, *, actor:
     db.flush()
 
 
+def _reject_professional_answers(request, question_rows):
+    by_code, by_id = _question_maps(question_rows)
+    professional = {r[3].id for r in question_rows
+        if staff_only(r[2].scale_snapshot)}
+    for key in request.answers:
+        resolved = by_code.get(key) or (by_id.get(int(key)) if key.isdigit() else None)
+        if resolved and resolved[1].id in professional:
+            raise AppError(ErrorCode.ERR_COMMON_002, '专业现场工具仅允许责任职工采集', 403)
+
+
 def _save_answers(
     db: Session,
     task: CareTask,
@@ -959,6 +1007,13 @@ def _save_answers(
     instance_rows = _load_instance_rows(db, task.id)
     question_rows = _load_question_rows(db, instance_rows)
     by_code, by_id = _question_maps(question_rows)
+    _reject_professional_answers(request, question_rows)
+    instance_rows = [r for r in instance_rows
+        if not staff_only(r[2].scale_snapshot)]
+    if not instance_rows:
+        raise AppError(ErrorCode.ERR_COMMON_003, '本任务需由责任职工现场采集', 409)
+    allowed_versions = {r[2].id for r in instance_rows}
+    question_rows = [r for r in question_rows if r[2].id in allowed_versions]
     assist_question_ids, authorization = _resolve_answer_sources(
         db,
         task,
@@ -1072,6 +1127,7 @@ def save_draft(
     _assert_traditional_task(task)
     _assert_request_task_id(task, request.task_id)
     if task.task_status in {"pending_review", "completed"}:
+        _reject_professional_answers(request, _load_question_rows(db, _load_instance_rows(db, task.id)))
         raise AppError(ErrorCode.ERR_COMMON_003, "问卷已提交，当前不可修改", http_status=409)
     try:
         _save_answers(
@@ -1110,6 +1166,7 @@ def submit_questionnaire(
     _assert_traditional_task(task)
     _assert_request_task_id(task, request.task_id)
     if task.task_status in {"pending_review", "completed"}:
+        _reject_professional_answers(request, _load_question_rows(db, _load_instance_rows(db, task.id)))
         return _build_dto(db, task)
     try:
         submissions, missing = _save_answers(
@@ -1151,8 +1208,11 @@ def submit_questionnaire(
             instance.instance_status = "pending_nurse_review"
             instance.assessed_at = now
             instance.updator = "questionnaire"
-        task.task_status = "pending_review"
-        task.completed_at = now
+        all_instances = _load_instance_rows(db, task.id)
+        latest = _latest_submissions(db, [row[0].id for row in all_instances])
+        finished = all(row[0].id in latest and latest[row[0].id].submission_status in _FINAL_SUBMISSION_STATUSES for row in all_instances)
+        task.task_status = "pending_review" if finished else "in_progress"
+        task.completed_at = now if finished else None
         task.updator = f"patient:{patient_id}"
         db.commit()
     except Exception:

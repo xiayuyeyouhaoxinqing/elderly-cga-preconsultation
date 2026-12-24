@@ -1,0 +1,49 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b08_v1",
+  "scale_code": "cga_b08",
+  "name": "认知功能评估量表（简易智力评估）",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.8，PDF物理页15（印刷页13）",
+  "sections": [
+    {
+      "code": "b08",
+      "name": "由评估人员实施记词→纸上画钟→再次回忆；画钟须数字与指针均正确，不进行自动图像判读",
+      "questions": [
+        {
+          "code": "words",
+          "text": "第一步告知并让评估对象复述的3个不相关词语",
+          "type": "text",
+          "required": true
+        },
+        {
+          "code": "clock_target",
+          "text": "第二步要求画钟的特定时间（纸上标刻度及指针）",
+          "type": "text",
+          "required": true
+        },
+        {
+          "code": "clock_correct",
+          "text": "画钟的数字标注及指针时间是否均正确（由评估人员判断）",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "recall",
+          "text": "第三步再次回忆正确的词语数",
+          "type": "integer",
+          "required": true,
+          "minimum": 0,
+          "maximum": 3
+        },
+        {
+          "code": "observation",
+          "text": "三步操作与原始观察（图像附件尚待现场记录模块）",
+          "type": "textarea",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "rules": []
+}

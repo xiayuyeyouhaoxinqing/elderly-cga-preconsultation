@@ -30,6 +30,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - 患者端传统问卷在进度下方提供独立的大字和高对比设置。样式限于填写区域，
   阅读偏好仅在当前浏览器保存两个布尔值，Mock 与 API 模式共用该入口。
+  底部操作栏主操作单独一行，保存/上一步分列；保留底部空间，避免大字模式竖排和末题遮挡。
+  与职工现场采集共用`components/assessment/reading.css`，不得改变全站主题或缓存临床答案。
 
 ## 后端联调适配架构
 
@@ -38,6 +40,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - `/nurse/config/scale-releases` 通过 Repository 上传JSON与流转版本。保留文件原文交给服务端校验，审核发送事件ID和内容哈希。
   自动刷新版本内容时保留用户正在填写的说明。Mock模式显示联调入口说明。
+
+- `/nurse/tasks/[id]/standard-tools` 经`standardToolRepository`采集固定标准工具，条件由服务端
+  注册表提供，切换分支清除原分支值。保存追加新记录并发送版本哈希和前一提交ID；失败保留页面输入。
+  患者问卷隐藏staffOnly字段；专业工具由职工采集。原始采集修改须在此入口进行，文本复核不重算固定结果。
+  `StandardToolWorkspace`提供工具目录、必填定位、大字/高对比和页面内未提交状态。
+  `standardToolDraft`按当前分支准备输入、处理空值与数值等价；临床计分仍仅由后端完成。
+  NurseLayout的可选confirmNavigation只在现场采集页启用，用Next Link的onNavigate提示离场；
+  退出账号不阻挡，刷新/关闭使用beforeunload。不能声称能防止崩溃或强制关闭导致的数据丢失。
 
 - 报告版本页与医生审核页通过 `reportVersionRepository` 处理送审和签署。
   签署版预览、Word和浏览器打印读取固定报告版本。导航及操作按钮不进入打印版。
@@ -169,3 +179,18 @@ pnpm check
 涉及页面交互的修改还需使用真实浏览器验证桌面端和 390px 手机视图，并检查浏览器控制台无错误。
 
 医生报告审核列表通过 reportStatusFilter 筛选已授权数据，任务历史和已打开详情保持各自的显示范围。
+
+
+复核页的专业条目输入只读，修改经标准工具现场采集追加。答案来源按实际valueSource显示，
+nurse来源标为职工现场采集，旧患者来源不得改名。规则结果长说明局部换行，不能用
+Badge默认不换行样式撑宽手机页面；保留同任务普通量表填写与复核能力。
+
+
+报告的数值/非评分判定由reportResultText只读展示，不根据总分真假隐藏解释，不推断诊断或签署。
+ReportContent共用于实时预览及固定版本，支持工具目录和可聚焦定位，复用两项阅读偏好布尔值。
+报告阅读样式限于screen；阅读控件带report-no-print，不进入打印。切换固定报告版本用key重建组件，
+避免目录索引跨版本残留；不能因阅读偏好变更写入报告或缓存临床内容。
+
+报告阅读验收脚本为tests/browser/report-reading.mjs，拦截合成只读响应并拒绝写请求；
+实际A4打印产物由tests/browser/check-report-print.py检查，需要独立QA环境中的PyMuPDF，
+不加入生产依赖。报告字体和打印边界应分别验证，不能仅检查屏幕CSS推断纸面效果。

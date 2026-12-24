@@ -258,7 +258,9 @@ function PatientVerifyContent() {
             </form>
           )}
         </section>
-        <p className="mt-4 text-foreground-muted">需要帮助时，可请现场工作人员协助。</p>
+        <p className="mt-4 text-foreground-muted">需要帮助时，可请现场工作人员协助，或
+          <Link href="/help" className="ml-1 text-primary underline underline-offset-4">查看使用帮助</Link>。
+        </p>
       </div>
     </main>
   );
