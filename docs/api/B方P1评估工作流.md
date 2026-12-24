@@ -22,3 +22,7 @@
 人工不适用由已分派的审核医生提交 `manual_not_applicable`、证据和 `rule_ref`，规则引用格式为 `${path_version}:manual:${tool_code}`。自动不适用和互选保存原筛查版本作为证据。所有例外保留空缺或已有真实采集值以及操作员和时间。
 
 现场记录的 `payload.raw_values` 以执行契约的题目编码为键；`payload.repeated_measurements` 保存 `{question_code, value, measured_at?}`。缺少部分测量时可随 `restrictions` 提交实际限制。附件传 `evidence_refs:[{kind:"protected_file",id}]`，展示摘要从授权对象生成。现场确认保留原始测量证据，正式结果继续使用量表提交及复核。
+
+任务页的「初筛与现场记录」入口对接本契约。进度同时返回 `hearing_choice` 和 `nutrition_choice`，用于重新进入页面时恢复前次互选与依据。
+
+现有报告在 `workflow_findings` 中列出当前工具例外与已提交或已确认的现场限制。每条包含工具、来源、参考记录 ID、版本号、状态和备注。生成报告版本时与量表结果一并冻结；审核后现场数据变化需要重新生成版本。已签署版本和 Word 都读取已保存快照。

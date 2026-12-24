@@ -579,6 +579,14 @@ export interface AssessmentReportDto {
   scales: AssessmentReportScaleDto[];
   overall_stat: AssessmentReportSourceStatDto;
   cautions: AssessmentReportCautionDto[];
+  workflow_findings?: {
+    tool_code: string;
+    source: 'disposition' | 'field_record';
+    reference_id: number;
+    version_no: number;
+    status: string;
+    notes: string[];
+  }[];
   generated_at: string;
 }
 

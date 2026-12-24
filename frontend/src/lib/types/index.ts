@@ -451,6 +451,14 @@ export interface AssessmentReport {
   scales: AssessmentReportScale[];
   overallStat: AssessmentReportSourceStat;
   cautions: AssessmentReportCaution[];
+  workflowFindings?: {
+    toolCode: string;
+    source: 'disposition' | 'field_record';
+    referenceId: number;
+    versionNo: number;
+    status: string;
+    notes: string[];
+  }[];
   generatedAt: string;
 }
 

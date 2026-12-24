@@ -73,15 +73,18 @@ def _latest_record(db, task_id, record_no):
     )
 
 
-def list_records(db, task_ref, staff, tool_code=None):
-    task = access.workflow_task(db, task_ref, staff)
+def current_records(db, task_id, tool_code=None):
     table = AssessmentFieldRevision
-    query = select(func.max(table.id).label("id")).where(table.task_id == task.id, table.deleted == 0)
+    query = select(func.max(table.id).label("id")).where(table.task_id == task_id, table.deleted == 0)
     if tool_code:
         query = query.where(table.tool_code == tool_code)
     latest = query.group_by(table.record_no).subquery()
-    records = db.scalars(select(table).join(latest, latest.c.id == table.id).order_by(table.id))
-    return [_field_record(db, row, task, staff) for row in records]
+    return db.scalars(select(table).join(latest, latest.c.id == table.id).order_by(table.id))
+
+
+def list_records(db, task_ref, staff, tool_code=None):
+    task = access.workflow_task(db, task_ref, staff)
+    return [_field_record(db, row, task, staff) for row in current_records(db, task.id, tool_code)]
 
 
 def history(db, revision_id, staff):

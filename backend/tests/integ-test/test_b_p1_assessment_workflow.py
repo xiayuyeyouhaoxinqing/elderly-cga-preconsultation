@@ -2,26 +2,39 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
-from pathlib import Path
 import json
-from threading import Barrier
+import os
+from pathlib import Path
+import socket
+import subprocess
+from threading import Barrier, Thread
+from time import monotonic, sleep
 from typing import Annotated
+from zipfile import ZipFile
 
 from fastapi import Depends, FastAPI, Header, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.testclient import TestClient
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
+import uvicorn
 
+from app.errors.handlers import register_exception_handlers
+from app.api import auth, report_versions, tasks, tool_execution
 from app.api.assessment_workflow import router
 from app.api.dependencies import require_staff
 from app.configs.app_config import get_app_config
-from app.errors.handlers import register_exception_handlers
 from app.models import (
-    AssessmentFieldRevision, AssessmentInstance, AssessmentPathRevision, AssessmentReportRevision,
+    AssessmentAnswer, AssessmentAnswerOption, AssessmentFieldRevision, AssessmentInstance,
+    AssessmentOption, AssessmentPathRevision, AssessmentQuestion, AssessmentReportRevision,
     AssessmentScale, AssessmentScaleVersion, AssessmentScore, AssessmentSubmission,
     CareTask, Patient, PatientEncounter, ProtectedFile, StaffAccount, get_db,
 )
+from app.services import staff_service
+from app.utils.password import hash_password
+
+SYNTHETIC_PASSWORD = "P1-synthetic-only-2026"
 
 
 @pytest.fixture
@@ -32,10 +45,11 @@ def workflow(b_p0_postgres_engine, monkeypatch, tmp_path):
     monkeypatch.setattr(get_app_config().files, "root_dir", str(tmp_path))
     root = Path(__file__).resolve().parents[3] / "frontend/public/scale-templates/wst888"
     now = datetime.now(UTC)
+    password_hash = hash_password(SYNTHETIC_PASSWORD)
     with Session(engine) as db:
         nurse, outside, doctor = [
             StaffAccount(
-                staff_no=code, staff_name=f"合成{code}", password_hash="test",
+                staff_no=code, staff_name=f"合成{code}", password_hash=password_hash,
                 role_code=role, account_status="启用",
             ) for code, role in [("N", "nurse"), ("O", "nurse"), ("D", "doctor")]
         ]
@@ -51,6 +65,7 @@ def workflow(b_p0_postgres_engine, monkeypatch, tmp_path):
             CareTask(
                 task_no=number, patient_id=patient.id, encounter_id=encounter.id, task_type="assessment",
                 task_name="合成 P1 任务", task_source="manual", task_status="pending",
+                collection_mode="traditional_form",
                 assigned_nurse_id=owner.id,
             ) for number, owner in [("SYN-T1", nurse), ("SYN-T2", outside)]
         ]
@@ -87,6 +102,17 @@ def workflow(b_p0_postgres_engine, monkeypatch, tmp_path):
                     instance_status="not_started", patient_name_snapshot=patient.patient_name, form_snapshot={},
                 ))
             if code == "b13":
+                question = AssessmentQuestion(
+                    scale_version_id=version.id, question_code="q1", question_name="合成睡眠条目",
+                    original_text="合成睡眠条目", patient_text="合成睡眠条目",
+                    question_type="single_choice", value_type="text", required=True, scored=True,
+                )
+                db.add(question)
+                db.flush()
+                option = AssessmentOption(
+                    question_id=question.id, option_code="s0", option_value="s0", option_label="合成选项", clinical_score=0,
+                )
+                db.add(option)
                 submission = AssessmentSubmission(
                     submission_no="SYN-ZERO", assessment_instance_id=instance.id,
                     submission_type="patient_self", submitter_type="patient", submitter_id=patient.id,
@@ -94,6 +120,17 @@ def workflow(b_p0_postgres_engine, monkeypatch, tmp_path):
                 )
                 db.add(submission)
                 db.flush()
+                answer = AssessmentAnswer(
+                    submission_id=submission.id, question_id=question.id, answer_type="single_choice",
+                    value_source="patient_input", clinical_score=0,
+                )
+                db.add(answer)
+                db.flush()
+                db.add(AssessmentAnswerOption(
+                    assessment_answer_id=answer.id, option_id=option.id,
+                    option_code_snapshot=option.option_code, option_label_snapshot=option.option_label,
+                    clinical_score=option.clinical_score,
+                ))
                 db.add(AssessmentScore(
                     submission_id=submission.id, score_code="total", score_name="总分", score_type="total", score_value=0,
                     calculation_detail={"calculator": template["standard_tool"]},
@@ -111,8 +148,13 @@ def workflow(b_p0_postgres_engine, monkeypatch, tmp_path):
         return db.get(StaffAccount, ids[actor]) if actor else require_staff(request, db)
 
     app = FastAPI()
+    app.add_middleware(
+        CORSMiddleware, allow_origins=["http://127.0.0.1:3307"], allow_credentials=True,
+        allow_methods=["*"], allow_headers=["*"],
+    )
     register_exception_handlers(app)
-    app.include_router(router)
+    for api_router in (router, tool_execution.router, tasks.router, report_versions.router, auth.router):
+        app.include_router(api_router)
     app.dependency_overrides[get_db] = session
     app.dependency_overrides[require_staff] = staff_context
     with TestClient(app) as client:
@@ -271,3 +313,55 @@ def test_field_versions_attachment_and_disposition_review(workflow):
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(AssessmentFieldRevision)) == 6
         assert db.scalar(select(func.count()).select_from(ProtectedFile)) == 1
+
+
+def test_browser_workflow_and_frozen_report(workflow, monkeypatch, tmp_path):
+    if os.getenv("TEST_P1_BROWSER") != "1":
+        pytest.skip("启用 TEST_P1_BROWSER 并启动 3307 端口的前端")
+    client, engine, ids = workflow
+    with engine.begin() as connection:
+        connection.execute(delete(AssessmentReportRevision).where(AssessmentReportRevision.task_id == ids["task"]))
+    client.app.dependency_overrides.pop(require_staff)
+
+    class SyntheticSessionStore(dict):
+        def set(self, key, value, ex):
+            self[key] = value
+            return True
+
+        def delete(self, key):
+            self.pop(key, None)
+
+    sessions = SyntheticSessionStore()
+    monkeypatch.setattr(staff_service, "get_redis", lambda: sessions)
+    monkeypatch.setattr(get_app_config().security, "staff_session_secure", False)
+
+    config = uvicorn.Config(client.app, host="127.0.0.1", port=8317, log_level="warning", lifespan="off")
+    server = uvicorn.Server(config)
+    frontend = Path(__file__).resolve().parents[3] / "frontend"
+    word_file = tmp_path / "signed.docx"
+    with socket.socket() as bound:
+        bound.bind(("127.0.0.1", 8317))
+        thread = Thread(target=server.run, kwargs={"sockets": [bound]}, daemon=True)
+        thread.start()
+        try:
+            deadline = monotonic() + 8
+            while not server.started and thread.is_alive() and monotonic() < deadline:
+                sleep(0.05)
+            assert server.started, "浏览器验收后端未启动"
+            subprocess.run(
+                ["node", "tests/browser/assessment-workflow.mjs"],
+                cwd=frontend, env={
+                    **os.environ, "P1_TASK_ID": str(ids["task"]), "P1_DOCTOR_ID": str(ids["D"]),
+                    "P1_STAFF_PASSWORD": SYNTHETIC_PASSWORD, "P1_WORD_FILE": str(word_file),
+                },
+                check=True, timeout=150,
+            )
+        finally:
+            server.should_exit = True
+            thread.join(timeout=8)
+            assert not thread.is_alive(), "浏览器验收后端未停止"
+    with ZipFile(word_file) as docx:
+        text = docx.read("word/document.xml").decode("utf-8")
+    assert "合成现场限制：本次无法进行耳语测量" in text
+    assert "现场限制（已核验）" in text
+    assert "签署之后新增的现场限制" not in text

@@ -212,6 +212,18 @@ def _item_disposition(row, saved, path, code):
     ), True
 
 
+def report_dispositions(db, task_id):
+    """从当前路径读取报告所需的处置，不读取或重算量表分值。"""
+    row = latest_path(db, task_id)
+    if row is None:
+        return
+    decisions = row.snapshot["decisions"]
+    for code, path in sorted(row.snapshot["tools"].items()):
+        decision, approved = _item_disposition(row, decisions.get(code), path, code)
+        if decision is not None:
+            yield row, decision, approved
+
+
 def _progress(db, task, row):
     actual = {
         result.standard_tool_code: result for result in results_for_task(db, task)
@@ -254,6 +266,8 @@ def _progress(db, task, row):
         task_id=task.id, task_no=task.task_no, version_no=row.version_no if row else 0,
         path_version=row.contract_hash if row else None,
         screening_answers=row.snapshot["answers"] if row else {},
+        hearing_choice=row.snapshot["choices"].get("hearing_choice") if row else None,
+        nutrition_choice=row.snapshot["choices"].get("nutrition_choice") if row else None,
         screening_completed=bool(row and tools and all(tool.applicability != "pending_rule" for tool in tools)),
         progress_stage=next((stage for stage in priority if stage in pending), "completed" if tools else "collecting"),
         tools=tools, updated_at=access.aware(row.update_time if row else task.update_time),

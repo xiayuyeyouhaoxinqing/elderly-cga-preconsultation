@@ -68,6 +68,8 @@ class TaskProgress(StrictModel):
     path_version: str | None
     screening_completed: bool
     screening_answers: dict[ScreeningName, StrictBool]
+    hearing_choice: HearingChoice | None = None
+    nutrition_choice: NutritionChoice | None = None
     progress_stage: Literal["collecting", "pending_onsite", "pending_review", "completed"]
     tools: list[ToolProgressItem]
     updated_at: AwareDatetime
