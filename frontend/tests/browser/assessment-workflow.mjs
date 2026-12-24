@@ -10,6 +10,7 @@ assert.ok(task && doctorId && password && wordFile, '需要隔离的 P1 浏览�
 
 const note = '合成现场限制：本次无法进行耳语测量';
 const later = '签署之后新增的现场限制';
+const today = process.env.P3_TODAY;
 const browser = await chromium.launch({
   executablePath: process.env.BROWSER_EXECUTABLE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   headless: true,
@@ -93,6 +94,63 @@ async function sign(page, id, expectedStatus) {
   return response.json();
 }
 
+async function data(response) {
+  assert.equal(response.status(), 200, await response.text());
+  return (await response.json()).data;
+}
+
+async function verifyFollowup(nurse, reviewer) {
+  const path = `${web}/nurse/tasks/${task}/intervention-plans`;
+  await nurse.goto(path);
+  await nurse.getByLabel('首个干预问题').fill('合成浏览器干预问题');
+  await nurse.getByRole('button', { name: '新建干预计划' }).click();
+  await nurse.getByLabel('目标', { exact: false }).fill('合成目标');
+  await nurse.getByLabel('措施', { exact: false }).fill('合成措施');
+  await nurse.getByLabel(/责任人/).fill('合成责任护士');
+  await nurse.getByRole('button', { name: '提交医生确认' }).click();
+  await nurse.getByText('已提交，等待医生确认', { exact: true }).waitFor();
+  const plans = await data(await nurse.request.get(`${api}/api/tasks/${task}/intervention-plans`));
+  assert.equal(plans[0].state, 'pending_confirm');
+  await reviewer.goto(path);
+  await reviewer.getByLabel('医生审核意见').fill('合成医生同意');
+  await reviewer.getByRole('button', { name: '确认干预计划' }).click();
+  await reviewer.getByText('已确认，干预计划生效', { exact: true }).waitFor();
+  const records = await data(await nurse.request.get(`${api}/api/intervention-plans/${plans[0].id}/activity`));
+  assert.deepEqual(records.items.map(item => item.operation), ['confirm', 'submit', 'edit', 'create']);
+
+  const options = await data(await nurse.request.get(`${api}/api/reassessments/options?source_task_id=${task}`));
+  assert.equal(options.source_plan_version_id, plans[0].id);
+  const batch = await data(await nurse.request.post(`${api}/api/reassessments`, { data: {
+    source_task_id: Number(task), source_plan_version_id: plans[0].id,
+    scheduled_date: today, tool_codes: ['cga_b13'], request_key: 'p3-browser',
+  } }));
+  const endpoint = `${api}/api/reassessments/${batch.id}`;
+  assert.equal((await data(await nurse.request.get(`${endpoint}/comparison`))).items[0].previous.result.total_score, 0);
+  assert.equal((await data(await nurse.request.post(`${endpoint}/cancel`))).state, 'cancelled');
+  assert.deepEqual((await data(await nurse.request.get(`${endpoint}/activity`))).items.map(item => item.operation), ['cancel', 'create']);
+}
+
+async function verifyOutpatientFallback() {
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
+  await context.addInitScript(() => {
+    sessionStorage.setItem('user-storage', JSON.stringify({
+      state: { user: { id: '1', role: 'patient', name: '合成患者' }, isAuthenticated: true }, version: 0,
+    }));
+  });
+  const page = await context.newPage();
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(`${web}/patient/tasks/${task}`);
+  await page.getByRole('button', { name: '开启 AI 辅助问诊' }).click();
+  await page.getByText('对话暂不可用。').waitFor();
+  await page.getByRole('button', { name: '重试对话' }).click();
+  await page.getByRole('button', { name: '请医护人工协助' }).click();
+  await page.getByText('已转人工，可以继续填写原问卷。').waitFor();
+  await page.getByRole('button', { name: /开始评估|从上次位置继续/ }).click();
+  await page.waitForURL(`**/patient/form/${task}`);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await context.close();
+}
+
 try {
   const nurse = await pageFor('N', 1440);
   const reviewer = await pageFor('D', 390);
@@ -173,8 +231,19 @@ try {
   const word = await reviewer.request.get(`${api}/api/report-versions/${second.id}/word`);
   assert.equal(word.status(), 200);
   await writeFile(wordFile, await word.body());
+  await reviewer.getByRole('button', { name: '生成归档 PDF' }).click();
+  const pdfLink = reviewer.getByRole('link', { name: '下载归档 PDF' });
+  const pdfUrl = await pdfLink.getAttribute('href');
+  const pdf = await reviewer.request.get(pdfUrl);
+  assert.equal(pdf.status(), 200);
+  assert.equal((await pdf.body()).subarray(0, 4).toString(), '%PDF');
+  const activityUrl = pdfUrl.replace(/\/download$/, '/activity');
+  assert.equal((await data(await reviewer.request.get(activityUrl))).items[0].operation, 'download');
+  assert.equal((await data(await reviewer.request.get(`${api}/api/report-archives?keyword=SYN-T1`)))[0].signed_revision_id, second.id);
+  if (today) await verifyFollowup(nurse, reviewer);
+  if (today) await verifyOutpatientFallback();
   assert.deepEqual(errors, []);
-  console.log('P1 Edge desktop/mobile: screening, zero score, attachment, field review, stale-sign rejection, signed snapshot and Word passed.');
+  console.log('Edge desktop/mobile: P1 workflow, signed Word/PDF, archive, plan and reassessment contracts passed.');
 } finally {
   await browser.close();
 }

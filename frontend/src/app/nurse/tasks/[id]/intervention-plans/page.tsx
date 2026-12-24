@@ -116,6 +116,7 @@ export default function InterventionPlansPage() {
   const [draft, setDraft] = useState<InterventionPlanInput>({ items: [] });
   const [itemErrors, setItemErrors] = useState<Record<number, InterventionItemErrors>>({});
   const [confirmComment, setConfirmComment] = useState('');
+  const [newProblem, setNewProblem] = useState('');
   const [pendingSwitchId, setPendingSwitchId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
@@ -128,10 +129,10 @@ export default function InterventionPlansPage() {
     [plans, selectedId]
   );
   const dirty = useMemo(() => isInterventionDirty(selected, draft), [selected, draft]);
-  const editable = selected ? canEditIntervention({ canWrite }, selected.status) : false;
-  const submittable = selected ? canSubmitIntervention({ canWrite }, selected.status) : false;
+  const editable = selected ? (selected.canEdit ?? canEditIntervention({ canWrite }, selected.status)) : false;
+  const submittable = selected ? (selected.canSubmit ?? canSubmitIntervention({ canWrite }, selected.status)) : false;
   const confirmable = selected
-    ? canConfirmIntervention({ canConfirm: canConfirmPermission }, selected.status)
+    ? (selected.canConfirm ?? canConfirmIntervention({ canConfirm: canConfirmPermission }, selected.status))
     : false;
 
   useEffect(() => {
@@ -139,7 +140,7 @@ export default function InterventionPlansPage() {
     const timer = globalThis.setTimeout(() => {
       void Promise.all([
         runtimeConfig.dataMode === 'api'
-          ? careRepository.getTask(taskId, controller.signal)
+          ? careRepository.getTask(taskId, controller.signal).catch(() => null)
           : Promise.resolve(null),
         careRepository.listInterventionPlans(taskId, controller.signal),
       ])
@@ -260,7 +261,7 @@ export default function InterventionPlansPage() {
     setError('');
     setNotice('');
     try {
-      const next = await careRepository.saveInterventionPlan(selected.id, draft);
+      const next = await careRepository.saveInterventionPlan(selected.id, draft, undefined, selected.lockVersion);
       replacePlan(next);
       setNotice('草稿已保存');
       return true;
@@ -274,7 +275,7 @@ export default function InterventionPlansPage() {
 
   const submit = async () => {
     if (!selected) return;
-    const validation = validateInterventionItems(draft.items, today);
+    const validation = editable ? validateInterventionItems(draft.items, today) : { errors: {}, ok: true, message: '' };
     setItemErrors(validation.errors);
     if (!validation.ok) {
       setError(validation.message || '请先完善干预措施');
@@ -285,9 +286,9 @@ export default function InterventionPlansPage() {
     setNotice('');
     try {
       const saved = dirty
-        ? await careRepository.saveInterventionPlan(selected.id, draft)
+        ? await careRepository.saveInterventionPlan(selected.id, draft, undefined, selected.lockVersion)
         : selected;
-      const next = await careRepository.submitInterventionPlan(saved.id);
+      const next = await careRepository.submitInterventionPlan(saved.id, undefined, saved.lockVersion);
       replacePlan(next);
       setNotice('已提交，等待医生确认');
     } catch (runError) {
@@ -297,7 +298,7 @@ export default function InterventionPlansPage() {
     }
   };
 
-  const confirmPlan = async () => {
+  const confirmPlan = async (action: 'confirm' | 'return' = 'confirm') => {
     if (!selected) return;
     setWorking(true);
     setError('');
@@ -305,11 +306,11 @@ export default function InterventionPlansPage() {
     try {
       const next = await careRepository.confirmInterventionPlan(
         selected.id,
-        confirmComment.trim()
+        confirmComment.trim(), undefined, selected.lockVersion, action
       );
       replacePlan(next);
       setConfirmComment('');
-      setNotice('已确认，干预计划生效');
+      setNotice(action === 'confirm' ? '已确认，干预计划生效' : '已退回修改');
     } catch (runError) {
       setError(runError instanceof Error ? runError.message : '确认失败');
     } finally {
@@ -323,7 +324,7 @@ export default function InterventionPlansPage() {
     setNotice('');
     try {
       const created = await careRepository.createInterventionPlan(taskId, {
-        items: [{ ...EMPTY_INTERVENTION_ITEM }],
+        items: [{ ...EMPTY_INTERVENTION_ITEM, problem: newProblem.trim() }],
       });
       setPlans((current) => [created, ...current]);
       setSelectedId(created.id);
@@ -461,11 +462,6 @@ export default function InterventionPlansPage() {
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
                 <CardTitle>计划列表</CardTitle>
-                {canWrite && (
-                  <Button size="sm" variant="outline" loading={working} onClick={() => void createPlan()}>
-                    <PlusIcon className="mr-1 h-4 w-4" /> 新建
-                  </Button>
-                )}
               </div>
             </CardHeader>
             <CardContent>
@@ -606,7 +602,7 @@ export default function InterventionPlansPage() {
                         </Field>
 
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                          <Field label="责任人">
+                          <Field label="责任人" required={Boolean(item.action.trim())}>
                             <input
                               value={item.ownerName}
                               disabled={!editable}
@@ -656,14 +652,14 @@ export default function InterventionPlansPage() {
                     variant="outline"
                     className="mt-4 w-full"
                     onClick={addItem}
-                  >
+                            >
                     <PlusIcon className="mr-2 h-4 w-4" /> 添加措施
                   </Button>
                 )}
 
                 {confirmable && (
                   <div className="mt-5 space-y-2 rounded-xl border border-primary/20 bg-primary-tint p-4">
-                    <Field label="医生确认意见（可选）">
+                    <Field label="医生审核意见" required>
                       <textarea
                         rows={2}
                         value={confirmComment}
@@ -694,10 +690,12 @@ export default function InterventionPlansPage() {
                     </Button>
                   )}
                   {confirmable && (
-                    <Button loading={working} onClick={() => void confirmPlan()}>
+                    <Button loading={working} disabled={!confirmComment.trim()} onClick={() => void confirmPlan()}>
                       确认干预计划
                     </Button>
                   )}
+                  {confirmable && <Button variant="outline" loading={working} disabled={!confirmComment.trim()}
+                    onClick={() => void confirmPlan('return')}>退回计划</Button>}
                 </div>
 
                 {selected.revisions.length > 0 && (
@@ -738,11 +736,15 @@ export default function InterventionPlansPage() {
               <p className="mt-2 text-sm text-foreground-muted">
                 评估完成后可为该患者建立干预计划，填写问题、目标、措施、责任人、转诊与复评日期。
               </p>
-              {canWrite && (
-                <Button className="mt-5" loading={working} onClick={() => void createPlan()}>
+              {canWrite && <div className="mt-4 text-left">
+                <Field label="首个干预问题" required>
+                  <input className={inputClass} maxLength={2000} value={newProblem}
+                    onChange={event => setNewProblem(event.target.value)} />
+                </Field>
+                <Button className="mt-5" loading={working} disabled={!newProblem.trim()} onClick={() => void createPlan()}>
                   <PlusIcon className="mr-2 h-4 w-4" /> 新建干预计划
                 </Button>
-              )}
+              </div>}
             </Card>
           )}
         </div>

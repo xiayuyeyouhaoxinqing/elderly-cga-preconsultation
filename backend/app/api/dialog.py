@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import require_patient, require_staff_or_patient
+from app.api.dependencies import require_assessment_patient, require_staff_or_assessment_patient
 from app.models.base import get_db
 from app.models.patient_task import Patient, PatientEncounter
 from app.models.staff_account import StaffAccount
@@ -19,7 +19,7 @@ from app.schemas.dialog import (
     SendMessageResponse,
 )
 from app.schemas.response import ApiResponse, ok
-from app.services import dialog_service, tool_interaction_service
+from app.services import dialog_service, outpatient_ai_service, tool_interaction_service
 
 router = APIRouter(prefix="/api/dialog", tags=["dialog"])
 DbSession = Annotated[Session, Depends(get_db)]
@@ -35,12 +35,13 @@ async def send_message(
     db: DbSession,
     patient_context: Annotated[
         tuple[Patient, PatientEncounter],
-        Depends(require_patient),
+        Depends(require_assessment_patient),
     ],
 ) -> dict:
     """保存患者答案，AI下一问通过SSE回推。"""
     patient, _ = patient_context
-    return ok(await dialog_service.send_message(db, req, patient_id=patient.id))
+    outpatient_ai_service.verify_dialog_access(db, req.session_id, patient_context)
+    return ok(await dialog_service.send_message(db, req, patient_id=patient.id, patient_context=patient_context))
 
 
 @router.get(
@@ -53,13 +54,14 @@ async def get_history(
     db: DbSession,
     actor: Annotated[
         StaffAccount | tuple[Patient, PatientEncounter],
-        Depends(require_staff_or_patient),
+        Depends(require_staff_or_assessment_patient),
     ],
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict:
     """分页查询患者答案与AI问句。"""
     patient_id = actor[0].id if isinstance(actor, tuple) else None
+    outpatient_ai_service.verify_dialog_access(db, session_no, actor)
     return ok(
         await dialog_service.get_history(
             db,
@@ -81,11 +83,12 @@ async def get_interaction_events(
     db: DbSession,
     actor: Annotated[
         StaffAccount | tuple[Patient, PatientEncounter],
-        Depends(require_staff_or_patient),
+        Depends(require_staff_or_assessment_patient),
     ],
 ) -> dict:
     """恢复宣教、知情同意和人工介入组件状态。"""
     patient_id = actor[0].id if isinstance(actor, tuple) else None
+    outpatient_ai_service.verify_dialog_access(db, session_no, actor)
     return ok(
         tool_interaction_service.list_interaction_events(
             db,

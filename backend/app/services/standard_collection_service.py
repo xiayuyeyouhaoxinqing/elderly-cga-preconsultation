@@ -22,6 +22,7 @@ class StandardCollectionRequest(BaseModel):
     expected_submission_id: int | None = Field(default=None, gt=0)
     answers: dict = Field(max_length=200)
     clinical_note: str = Field(default='', max_length=2000)
+    ai_candidate_ids: dict[str, int] = Field(default_factory=dict, max_length=200)
 
 
 def raw_values(db, answers):
@@ -94,7 +95,10 @@ def collect(db, task_ref, instance_id, req, staff):
     if not spec: raise AppError(ErrorCode.ERR_COMMON_001,'此入口仅用于已登记的标准采集工具',422)
     code = spec['code']
     if req.expected_version_hash != version.content_hash: raise AppError(ErrorCode.ERR_COMMON_003,'量表版本已变化',409)
-    fingerprint=hashlib.sha256(json.dumps({'answers':req.answers,'note':req.clinical_note},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    payload = {'answers': req.answers, 'note': req.clinical_note}
+    if req.ai_candidate_ids:
+        payload['ai_candidate_ids'] = req.ai_candidate_ids
+    fingerprint=hashlib.sha256(json.dumps(payload,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     latest = _latest(db, instance.id)
     if req.expected_submission_id != (latest.id if latest else None):
         previous_score = db.scalar(select(AssessmentScore).where(AssessmentScore.submission_id==latest.id)) if latest else None
@@ -112,6 +116,8 @@ def collect(db, task_ref, instance_id, req, staff):
         known = {q['code'] for q in active_questions}
         if set(req.answers) - known or any(q['required'] and q['code'] not in req.answers for q in active_questions):
             raise AppError(ErrorCode.ERR_COMMON_001, '请完成本工具全部必填项，不得提交未知字段', 422)
+    from app.services.outpatient_ai_service import reviewed_evidence
+    evidence = reviewed_evidence(db, task, instance, version, req.ai_candidate_ids, req.answers)
     if task.assigned_nurse_id is None: task.assigned_nurse_id=staff.id
     submission=AssessmentSubmission(submission_no='SUB-'+uuid4().hex[:16].upper(),assessment_instance_id=instance.id,
         submission_type='nurse_independent',submitter_type='nurse',submitter_id=staff.id,submission_status='submitted',
@@ -126,8 +132,11 @@ def collect(db, task_ref, instance_id, req, staff):
         parsed=qs._parse_value(question,req.answers[question.question_code],option_map)
         if parsed is None and question.required:
             raise AppError(ErrorCode.ERR_COMMON_001, f'请填写“{question.question_name}”', 422)
-        qs._upsert_answer(db,submission=submission,question=question,parsed=parsed,option_map=option_map,
-                          actor=staff.staff_no,value_source='nurse')
+        answer = qs._upsert_answer(db,submission=submission,question=question,parsed=parsed,option_map=option_map,
+                                   actor=staff.staff_no,value_source='nurse')
+        if candidate := evidence.get(question.question_code):
+            answer.source_message_ids = list(candidate.source_message_ids)
+            answer.extraction_confidence = candidate.extraction_confidence
     db.flush()
     answer_ids=list(db.scalars(select(AssessmentAnswer.id).where(AssessmentAnswer.submission_id==submission.id)))
     qs._save_score(db,submission=submission,instance=instance,version=version,scale=scale,answer_ids=answer_ids,creator=staff.staff_no)
@@ -137,6 +146,11 @@ def collect(db, task_ref, instance_id, req, staff):
                               **({'calculator':spec['calculator_id']} if spec['calculator_id'] else {'collection_policy':spec['policy_id']}),
                               'clinical_note':req.clinical_note,
                               'staff_no':staff.staff_no,'staff_name':staff.staff_name}
+    if evidence:
+        from app.services.assessment_workflow_access import workflow_audit
+        score.calculation_detail = {**score.calculation_detail, 'ai_candidate_ids': req.ai_candidate_ids}
+        workflow_audit(db, staff, "confirm", "outpatient_ai_submission", submission,
+                       instance_id=instance.id, candidate_ids=req.ai_candidate_ids)
     if req.clinical_note:
         submission.result_summary = (submission.result_summary or '') + '；医务人员补充判断：'+req.clinical_note
         score.interpretation=submission.result_summary

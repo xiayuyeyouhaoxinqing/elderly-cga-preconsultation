@@ -380,16 +380,20 @@ export interface CareRepository {
   saveInterventionPlan(
     planId: number,
     input: InterventionPlanInput,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    expectedVersion?: number,
   ): Promise<InterventionPlan>;
   submitInterventionPlan(
     planId: number,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    expectedVersion?: number,
   ): Promise<InterventionPlan>;
   confirmInterventionPlan(
     planId: number,
     comment: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    expectedVersion?: number,
+    action?: 'confirm' | 'return',
   ): Promise<InterventionPlan>;
   getDialogueSnapshot(
     task: CareTask,

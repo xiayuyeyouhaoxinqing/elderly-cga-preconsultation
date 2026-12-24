@@ -48,7 +48,7 @@ def _load_session(session_no: str) -> tuple[int, int, int, dict, list[str]]:
         )
         if session is None:
             raise AppError(ErrorCode.ERR_DIALOG_001)
-        if session.session_status not in {"pending", "active"}:
+        if session.interaction_type == "outpatient_ai" or session.session_status not in {"pending", "active"}:
             raise AppError(ErrorCode.ERR_DIALOG_002)
         patient_info, task_config = build_session_agent_payload(db, session)
         return (

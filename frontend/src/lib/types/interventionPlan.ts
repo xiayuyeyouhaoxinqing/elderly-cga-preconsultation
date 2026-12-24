@@ -1,5 +1,5 @@
 /**
- * 干预计划（合成契约，待 B1 对齐）。
+ * 干预计划页面使用的行结构。
  *
  * 字段按交接单 C6 的描述：问题、目标、措施、责任人、转诊、复评日期；
  * 状态按服务端返回的草稿 / 待确认 / 已确认展示，前端不自行推进状态。
@@ -8,6 +8,7 @@
 export type InterventionPlanStatus =
   | 'draft'
   | 'pending_confirm'
+  | 'returned'
   | 'confirmed'
   | 'archived';
 
@@ -53,6 +54,10 @@ export interface InterventionPlan {
   status: InterventionPlanStatus | string;
   version: number;
   items: InterventionPlanItem[];
+  lockVersion?: number;
+  canEdit?: boolean;
+  canSubmit?: boolean;
+  canConfirm?: boolean;
   createdAt: string;
   updatedAt: string;
   confirmedBy?: string | null;

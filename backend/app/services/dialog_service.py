@@ -99,6 +99,7 @@ async def send_message(
     req: SendMessageRequest,
     *,
     patient_id: int | None = None,
+    patient_context=None,
 ) -> SendMessageResponse:
     """保存并发布患者答案。"""
     from app.utils.redis_client import get_redis
@@ -110,6 +111,15 @@ async def send_message(
     if task is None or not _task_matches(task, req.task_id):
         raise AppError(ErrorCode.ERR_DIALOG_004, "task_id 与会话不匹配")
 
+    from app.services import outpatient_ai_service as outpatient
+
+    candidate_only = session.interaction_type == outpatient.SESSION_TYPE
+    if candidate_only:
+        if patient_context is None:
+            raise AppError(ErrorCode.ERR_COMMON_002, "当前患者无权访问此会话", 403)
+        if not req.content.strip() or len(req.content) > 2000 or len(req.client_message_id) > 64:
+            raise AppError(ErrorCode.ERR_COMMON_001, "回答应为 1 至 2000 字，消息编号不得超过 64 字符", 422)
+        outpatient.verify_patient_write(db, task, session, *patient_context)
     existing = db.scalar(
         select(InteractionMessage).where(
             InteractionMessage.message_no == req.client_message_id,
@@ -117,15 +127,15 @@ async def send_message(
         )
     )
     if existing is not None:
+        if existing.interaction_session_id != session.id or existing.role_type not in {"患者", "家属"}:
+            raise AppError(ErrorCode.ERR_DIALOG_004, "消息编号与会话不匹配")
         from app.services.agent_dispatch_service import dispatch_answer_workers
 
         # 构造 Agent 所需患者信息和任务配置
-        dispatch_answer_workers(
-            db,
-            session,
-            source_message_id=existing.message_no,
-            source_event_id=None,
-        )
+        if candidate_only:
+            outpatient.dispatch(db, session, existing)
+        else:
+            dispatch_answer_workers(db, session, source_message_id=existing.message_no, source_event_id=None)
         return SendMessageResponse(
             session_no=req.session_id,
             message_no=existing.message_no,
@@ -140,6 +150,8 @@ async def send_message(
         raise AppError(ErrorCode.ERR_DIALOG_003)
 
     try:
+        if candidate_only:
+            outpatient.verify_turn_available(db, session)
         turn_no = _current_question_turn(db, session.id)
         answered = db.scalar(
             select(InteractionMessage.id).where(
@@ -165,6 +177,11 @@ async def send_message(
             updator="patient",
         )
         db.add(message)
+        if candidate_only:
+            db.flush()
+            outpatient.dispatch(db, session, message)
+            return SendMessageResponse(session_no=req.session_id, message_no=message.message_no,
+                                       turn_no=turn_no, intercepted=False)
         db.commit()
         db.refresh(message)
 
@@ -254,6 +271,10 @@ async def get_history(
             )
         ).all()
     )
+    from app.services.outpatient_ai_service import SESSION_TYPE, bound_versions
+
+    if session.interaction_type == SESSION_TYPE:
+        version_ids = list(bound_versions(db, session).values())
     total_questions = 0
     if version_ids:
         total_questions = int(
