@@ -51,8 +51,8 @@ pnpm dev
 | C4 | 帮助中心（分类、搜索、可访问折叠） | `/help`，`components/help` | 已合入 |
 | C5 | 操作说明、手工验收用例、测试包说明与截图 | `docs/acceptance/`，`frontend/tests/README.md` | 本次交付 |
 | C6 | 干预计划前端（列表/详情/表单/确认） | `/nurse/tasks/{id}/intervention-plans` | 已合入，合成契约待 B1 对齐 |
-| C7 | 复评前端 | — | 待 B2 契约合入后开发 |
-| C8 | 报告归档前端 | — | 待 B3/B4 契约合入后开发 |
+| C7 | 复评前端 | 消费契约 `docs/api/C7复评消费契约.md` | 契约口径已锁定，待 B2 合入后开发 |
+| C8 | 报告归档前端 | 消费契约 `docs/api/C8报告归档消费契约.md` | 契约口径已锁定，待 B3/B4 合入后开发 |
 
 前端测试基线：`pnpm -C frontend test` 42 个文件、209 项通过；检查命令 `pnpm -C frontend check`。手工验收步骤与实测记录见 [C5 手工验收用例](./docs/acceptance/C5手工验收用例.md)，功能操作说明见 [C5 操作说明](./docs/acceptance/C5操作说明.md)。
 

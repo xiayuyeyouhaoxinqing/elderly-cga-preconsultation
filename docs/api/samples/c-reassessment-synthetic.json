@@ -1,0 +1,325 @@
+{
+  "meta": {
+    "name": "C方C7复评消费合成样例",
+    "kind": "synthetic",
+    "note": "非真实接口返回，只用于离线校验前端消费口径。字段为服务端 snake_case，前端映射为 camelCase。",
+    "contract": "PR #34 head bd1c20f docs/api/B方接口契约.md §3"
+  },
+  "options": {
+    "source_task_id": 201,
+    "source_plan_version_id": 12,
+    "scheduled_date_min": "2027-01-15",
+    "tools": [
+      {
+        "tool_code": "TOOL-ADL",
+        "tool_name": "日常生活能力评估",
+        "scale_version_code": "ADL-2023.2",
+        "has_history": true
+      },
+      {
+        "tool_code": "TOOL-MNA",
+        "tool_name": "微型营养评估",
+        "scale_version_code": "MNA-2024.1",
+        "has_history": true
+      },
+      {
+        "tool_code": "TOOL-ADL-SELF",
+        "tool_name": "日常生活能力评估（自评版）",
+        "scale_version_code": "ADL-2023.2",
+        "has_history": true
+      },
+      {
+        "tool_code": "TOOL-MMSE",
+        "tool_name": "简易智能状态检查",
+        "scale_version_code": null,
+        "has_history": false
+      }
+    ]
+  },
+  "batches": [
+    {
+      "id": 301,
+      "batch_no": "RA-2027-0001",
+      "patient_id": 1,
+      "patient_name": "张小华",
+      "source_task_id": 201,
+      "source_task_no": "TASK-2026-0201",
+      "source_plan_version_id": 12,
+      "scheduled_date": "2027-01-15",
+      "state": "scheduled",
+      "tool_count": 3,
+      "completed_count": 0,
+      "created_by": { "staff_id": 9001, "name": "李护士" },
+      "created_at": "2026-12-24T09:30:00+08:00",
+      "tools": [
+        { "tool_code": "TOOL-ADL", "tool_name": "日常生活能力评估", "state": "pending", "previous_result": null, "current_result": null },
+        { "tool_code": "TOOL-MNA", "tool_name": "微型营养评估", "state": "pending", "previous_result": null, "current_result": null },
+        { "tool_code": "TOOL-MMSE", "tool_name": "简易智能状态检查", "state": "pending", "previous_result": null, "current_result": null }
+      ],
+      "capabilities": { "can_cancel": true, "can_collect": false }
+    },
+    {
+      "id": 302,
+      "batch_no": "RA-2027-0002",
+      "patient_id": 2,
+      "patient_name": "李建国",
+      "source_task_id": 202,
+      "source_task_no": "TASK-2026-0202",
+      "source_plan_version_id": 15,
+      "scheduled_date": "2027-01-16",
+      "state": "in_progress",
+      "tool_count": 3,
+      "completed_count": 1,
+      "created_by": { "staff_id": 9001, "name": "李护士" },
+      "created_at": "2026-12-24T09:40:00+08:00",
+      "tools": [
+        {
+          "tool_code": "TOOL-ADL",
+          "tool_name": "日常生活能力评估",
+          "state": "collected",
+          "previous_result": {
+            "submission_id": 8801,
+            "assessment_instance_id": 4401,
+            "assessed_at": "2026-06-18T10:00:00+08:00",
+            "scale_version_code": "ADL-2023.2",
+            "scale_version_hash": "sha256:5f1c2a9b8d7e4c3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f",
+            "result": { "result_kind": "scored", "total_score": 62, "level": "中度依赖" },
+            "missing_fields": []
+          },
+          "current_result": {
+            "submission_id": 8901,
+            "assessment_instance_id": 4501,
+            "assessed_at": "2027-01-16T09:20:00+08:00",
+            "scale_version_code": "ADL-2023.2",
+            "scale_version_hash": "sha256:5f1c2a9b8d7e4c3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f",
+            "result": { "result_kind": "scored", "total_score": 62, "level": "中度依赖" },
+            "missing_fields": []
+          }
+        },
+        { "tool_code": "TOOL-MNA", "tool_name": "微型营养评估", "state": "pending", "previous_result": null, "current_result": null },
+        { "tool_code": "TOOL-MMSE", "tool_name": "简易智能状态检查", "state": "pending", "previous_result": null, "current_result": null }
+      ],
+      "capabilities": { "can_cancel": false, "can_collect": true }
+    },
+    {
+      "id": 303,
+      "batch_no": "RA-2027-0003",
+      "patient_id": 3,
+      "patient_name": "王秀英",
+      "source_task_id": 203,
+      "source_task_no": "TASK-2026-0203",
+      "source_plan_version_id": null,
+      "scheduled_date": "2027-01-20",
+      "state": "completed",
+      "tool_count": 4,
+      "completed_count": 4,
+      "created_by": { "staff_id": 9002, "name": "赵护士" },
+      "created_at": "2026-12-20T14:00:00+08:00",
+      "tools": [
+        {
+          "tool_code": "TOOL-ADL",
+          "tool_name": "日常生活能力评估",
+          "state": "collected",
+          "previous_result": {
+            "submission_id": 8701,
+            "assessment_instance_id": 4301,
+            "assessed_at": "2026-05-10T10:00:00+08:00",
+            "scale_version_code": "ADL-2023.2",
+            "scale_version_hash": "sha256:5f1c2a9b8d7e4c3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f",
+            "result": { "result_kind": "scored", "total_score": 0, "level": "完全依赖" },
+            "missing_fields": []
+          },
+          "current_result": {
+            "submission_id": 8902,
+            "assessment_instance_id": 4502,
+            "assessed_at": "2027-01-20T10:10:00+08:00",
+            "scale_version_code": "ADL-2023.2",
+            "scale_version_hash": "sha256:5f1c2a9b8d7e4c3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f",
+            "result": { "result_kind": "scored", "total_score": 12, "level": "重度依赖" },
+            "missing_fields": []
+          }
+        },
+        {
+          "tool_code": "TOOL-MNA",
+          "tool_name": "微型营养评估",
+          "state": "not_applicable",
+          "previous_result": {
+            "submission_id": 8702,
+            "assessment_instance_id": 4302,
+            "assessed_at": "2026-05-10T10:30:00+08:00",
+            "scale_version_code": "MNA-2023.2",
+            "scale_version_hash": "sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b",
+            "result": { "result_kind": "scored", "total_score": null, "level": null },
+            "missing_fields": ["dietary_intake_change"]
+          },
+          "current_result": null
+        },
+        {
+          "tool_code": "TOOL-ADL-SELF",
+          "tool_name": "日常生活能力评估（自评版）",
+          "state": "collected",
+          "previous_result": {
+            "submission_id": 8711,
+            "assessment_instance_id": 4311,
+            "assessed_at": "2026-05-10T10:05:00+08:00",
+            "scale_version_code": "ADL-2023.2",
+            "scale_version_hash": "sha256:5f1c2a9b8d7e4c3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f",
+            "result": { "result_kind": "scored", "total_score": 40, "level": "轻度依赖" },
+            "missing_fields": []
+          },
+          "current_result": {
+            "submission_id": 8911,
+            "assessment_instance_id": 4511,
+            "assessed_at": "2027-01-20T10:20:00+08:00",
+            "scale_version_code": "ADL-2023.2",
+            "scale_version_hash": "sha256:5f1c2a9b8d7e4c3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f",
+            "result": { "result_kind": "scored", "total_score": 40, "level": "轻度依赖" },
+            "missing_fields": []
+          }
+        },
+        {
+          "tool_code": "TOOL-MMSE",
+          "tool_name": "简易智能状态检查",
+          "state": "collected",
+          "previous_result": null,
+          "current_result": {
+            "submission_id": 8903,
+            "assessment_instance_id": 4503,
+            "assessed_at": "2027-01-20T11:00:00+08:00",
+            "scale_version_code": "MMSE-2024.1",
+            "scale_version_hash": "sha256:9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0",
+            "result": { "result_kind": "scored", "total_score": 21, "level": "轻度认知障碍" },
+            "missing_fields": []
+          }
+        }
+      ],
+      "capabilities": { "can_cancel": false, "can_collect": false }
+    },
+    {
+      "id": 304,
+      "batch_no": "RA-2027-0004",
+      "patient_id": 4,
+      "patient_name": "赵德华",
+      "source_task_id": 204,
+      "source_task_no": "TASK-2026-0204",
+      "source_plan_version_id": 18,
+      "scheduled_date": "2027-01-22",
+      "state": "cancelled",
+      "tool_count": 3,
+      "completed_count": 0,
+      "created_by": { "staff_id": 9001, "name": "李护士" },
+      "created_at": "2026-12-22T09:00:00+08:00",
+      "tools": [
+        { "tool_code": "TOOL-ADL", "tool_name": "日常生活能力评估", "state": "pending", "previous_result": null, "current_result": null },
+        { "tool_code": "TOOL-MNA", "tool_name": "微型营养评估", "state": "pending", "previous_result": null, "current_result": null },
+        { "tool_code": "TOOL-MMSE", "tool_name": "简易智能状态检查", "state": "pending", "previous_result": null, "current_result": null }
+      ],
+      "capabilities": { "can_cancel": false, "can_collect": false }
+    }
+  ],
+  "comparison": {
+    "batch_id": 303,
+    "items": [
+      {
+        "tool_code": "TOOL-ADL",
+        "tool_name": "日常生活能力评估",
+        "previous": {
+          "submission_id": 8701,
+          "assessment_instance_id": 4301,
+          "assessed_at": "2026-05-10T10:00:00+08:00",
+          "scale_version_code": "ADL-2023.2",
+          "scale_version_hash": "sha256:5f1c2a9b8d7e4c3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f",
+          "result": { "result_kind": "scored", "total_score": 0, "level": "完全依赖" },
+          "missing_fields": []
+        },
+        "current": {
+          "submission_id": 8902,
+          "assessment_instance_id": 4502,
+          "assessed_at": "2027-01-20T10:10:00+08:00",
+          "scale_version_code": "ADL-2023.2",
+          "scale_version_hash": "sha256:5f1c2a9b8d7e4c3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f",
+          "result": { "result_kind": "scored", "total_score": 12, "level": "重度依赖" },
+          "missing_fields": []
+        },
+        "score_change": 12,
+        "level_change": { "from": "完全依赖", "to": "重度依赖" },
+        "version_diff": null,
+        "missing_fields": []
+      },
+      {
+        "tool_code": "TOOL-ADL-SELF",
+        "tool_name": "日常生活能力评估（自评版）",
+        "previous": {
+          "submission_id": 8711,
+          "assessment_instance_id": 4311,
+          "assessed_at": "2026-05-10T10:05:00+08:00",
+          "scale_version_code": "ADL-2023.2",
+          "scale_version_hash": "sha256:5f1c2a9b8d7e4c3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f",
+          "result": { "result_kind": "scored", "total_score": 40, "level": "轻度依赖" },
+          "missing_fields": []
+        },
+        "current": {
+          "submission_id": 8911,
+          "assessment_instance_id": 4511,
+          "assessed_at": "2027-01-20T10:20:00+08:00",
+          "scale_version_code": "ADL-2023.2",
+          "scale_version_hash": "sha256:5f1c2a9b8d7e4c3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f",
+          "result": { "result_kind": "scored", "total_score": 40, "level": "轻度依赖" },
+          "missing_fields": []
+        },
+        "score_change": 0,
+        "level_change": { "from": "轻度依赖", "to": "轻度依赖" },
+        "version_diff": null,
+        "missing_fields": []
+      },
+      {
+        "tool_code": "TOOL-MNA",
+        "tool_name": "微型营养评估",
+        "previous": {
+          "submission_id": 8702,
+          "assessment_instance_id": 4302,
+          "assessed_at": "2026-05-10T10:30:00+08:00",
+          "scale_version_code": "MNA-2023.2",
+          "scale_version_hash": "sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b",
+          "result": { "result_kind": "scored", "total_score": 17, "level": "营养不良风险" },
+          "missing_fields": ["dietary_intake_change"]
+        },
+        "current": {
+          "submission_id": 8904,
+          "assessment_instance_id": 4504,
+          "assessed_at": "2027-01-20T10:40:00+08:00",
+          "scale_version_code": "MNA-2024.1",
+          "scale_version_hash": "sha256:2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c",
+          "result": { "result_kind": "scored", "total_score": 15, "level": "营养不良" },
+          "missing_fields": []
+        },
+        "score_change": null,
+        "level_change": null,
+        "version_diff": {
+          "from_version": "MNA-2023.2",
+          "to_version": "MNA-2024.1",
+          "changed_items": ["dietary_intake_change", "weight_loss_threshold"]
+        },
+        "missing_fields": ["dietary_intake_change"]
+      },
+      {
+        "tool_code": "TOOL-MMSE",
+        "tool_name": "简易智能状态检查",
+        "previous": null,
+        "current": {
+          "submission_id": 8903,
+          "assessment_instance_id": 4503,
+          "assessed_at": "2027-01-20T11:00:00+08:00",
+          "scale_version_code": "MMSE-2024.1",
+          "scale_version_hash": "sha256:9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0",
+          "result": { "result_kind": "scored", "total_score": 21, "level": "轻度认知障碍" },
+          "missing_fields": []
+        },
+        "score_change": null,
+        "level_change": { "from": null, "to": "轻度认知障碍" },
+        "version_diff": null,
+        "missing_fields": []
+      }
+    ]
+  }
+}
