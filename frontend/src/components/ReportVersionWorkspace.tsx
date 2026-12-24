@@ -140,6 +140,8 @@ export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) 
             <button className={`${actionClass} mt-2`} type="button" disabled={!doctorId || busy}
               onClick={() => void update(() => repository.submit(selected, doctorId), '报告已送审。')}>提交医生审核</button>
           </div>}
+          {selected && <Link className="text-sm text-primary underline"
+            href={`/nurse/tasks/${selected.taskId}/assessment-workflow`}>查看任务初筛与现场记录</Link>}
           {canDecide && selected && <div className="space-y-3">
             <label className="block">审核与综合意见（必填）
               <textarea className={fieldClass} maxLength={4000} disabled={busy} value={note} onChange={e => setNote(e.target.value)} />

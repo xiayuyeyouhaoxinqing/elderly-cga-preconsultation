@@ -25,6 +25,7 @@ from app.schemas.assessment_report import (
     ReportScaleDto,
     ReportSectionDto,
     ReportSourceStatDto,
+    ReportWorkflowFindingDto,
 )
 from app.schemas.questionnaire import (
     QuestionnaireAnswerDto,
@@ -32,7 +33,7 @@ from app.schemas.questionnaire import (
     QuestionnaireQuestionDto,
     QuestionnaireScoreDto,
 )
-from app.services import assistance_authorization_service, questionnaire_service
+from app.services import assessment_field_service, assessment_path_service, assistance_authorization_service, questionnaire_service
 from app.services.assist_scope_policy import allowed_scopes, evaluate
 
 REPORT_TITLE = "门诊综合评估报告"
@@ -280,6 +281,24 @@ def build_report(
         for version in db.scalars(select(AssessmentScaleVersion).where(AssessmentScaleVersion.id.in_(version_ids)))
     }
     scales, all_sources, cautions = _scales(snapshot, scale_codes, score_map=score_map, versions=versions)
+    dispositions = {"not_applicable": "不适用", "refused": "拒绝", "cannot_complete": "不能完成"}
+    workflow_findings = [
+        ReportWorkflowFindingDto(
+            tool_code=decision.tool_code, source="disposition", reference_id=row.id, version_no=row.version_no,
+            status=dispositions[decision.disposition] + ("" if approved else "（待复核）"),
+            notes=[decision.reason_text],
+        )
+        for row, decision, approved in assessment_path_service.report_dispositions(db, task.id)
+    ]
+    workflow_findings.extend(
+        ReportWorkflowFindingDto(
+            tool_code=row.tool_code, source="field_record", reference_id=row.id, version_no=row.version_no,
+            status="现场限制（已核验）" if row.state == "confirmed" else "现场限制（待核验）",
+            notes=row.restrictions,
+        )
+        for row in assessment_field_service.current_records(db, task.id)
+        if row.state in {"submitted", "confirmed"} and row.restrictions
+    )
     return AssessmentReportDto(
         task_id=task.id,
         task_no=task.task_no,
@@ -293,5 +312,6 @@ def build_report(
         scales=scales,
         overall_stat=_stat(all_sources),
         cautions=cautions,
+        workflow_findings=workflow_findings,
         generated_at=now or datetime.now(UTC),
     )

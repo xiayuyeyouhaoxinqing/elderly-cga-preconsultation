@@ -64,6 +64,17 @@ logging:
   json: false          # true 时输出结构化 JSON 日志
   file: null           # 指定路径则同时写文件，如 logs/app.log
 
+# 受保护文件（现场证据、导出 PDF、文书源文件等）
+files:
+  # 留空使用 backend/storage/protected；相对路径以 backend 目录为基准
+  root_dir: null
+  max_bytes: 20971520   # 单文件上限，默认 20 MiB
+  allowed_media_types:
+    - image/jpeg
+    - image/png
+    - application/pdf
+    - text/plain
+
 # 模型配置（统一注册表：语言模型 + 语音模型，通过 type 区分类别）
 # 密钥支持 $ENV / ${ENV} 环境变量引用，运行时解析，避免明文入库。
 models:

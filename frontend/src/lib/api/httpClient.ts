@@ -35,6 +35,7 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   /** 结构化量表上传保留原文，服务端可拒绝重复JSON键。与body互斥。 */
   rawJson?: string;
+  formData?: FormData;
   timeoutMs?: number;
 }
 
@@ -72,18 +73,17 @@ export async function apiRequest<T>(
   );
 
   try {
-    const { rawJson, ...requestOptions } = options;
-    if (rawJson !== undefined && options.body !== undefined) throw new ApiError('请求体不能重复指定', 0);
+    const { body, rawJson, formData, ...requestOptions } = options;
+    if ([body, rawJson, formData].filter(value => value !== undefined).length > 1) {
+      throw new ApiError('请求体不能重复指定', 0);
+    }
     const response = await fetch(`${runtimeConfig.apiBaseUrl}${path}`, {
       ...requestOptions,
-      body:
-        rawJson !== undefined ? rawJson : options.body === undefined
-          ? undefined
-          : JSON.stringify(options.body),
+      body: formData ?? rawJson ?? (body === undefined ? undefined : JSON.stringify(body)),
       credentials: 'include',
       headers: {
         Accept: 'application/json',
-        ...(options.body === undefined && rawJson === undefined
+        ...(body === undefined && rawJson === undefined
           ? {}
           : { 'Content-Type': 'application/json' }),
         ...options.headers,

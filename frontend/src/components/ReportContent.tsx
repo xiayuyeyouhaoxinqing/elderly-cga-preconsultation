@@ -229,6 +229,19 @@ export function ReportContent({ report, version }: { report: AssessmentReport; v
             </section>
           ))}
 
+          {!!report.workflowFindings?.length && (
+            <section aria-label="现场限制与例外" className="report-card mt-4 rounded-xl border border-border p-4">
+              <h2 className="report-section-title font-semibold">现场限制与例外</h2>
+              <ul className="mt-2 space-y-2">
+                {report.workflowFindings.map(finding => (
+                  <li key={`${finding.source}-${finding.referenceId}-${finding.toolCode}`} className="break-words">
+                    <p className="font-medium">{finding.toolCode} · {finding.status} · 第{finding.versionNo}版</p>
+                    {finding.notes.map((note, index) => <p key={index}>{note}</p>)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="report-card mt-4 rounded-xl border border-border p-4">
             <h2 className="report-section-title flex items-center gap-2 font-semibold">
               <ExclamationTriangleIcon className="h-4 w-4 text-amber-600" />
