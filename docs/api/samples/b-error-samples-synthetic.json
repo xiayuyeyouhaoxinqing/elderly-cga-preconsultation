@@ -1,0 +1,59 @@
+{
+  "_note": "合成错误响应样例，仅用于契约评审与前端错误分支开发，不含真实患者信息",
+  "samples": [
+    {
+      "http_status": 403,
+      "scene": "匿名或跨任务访问受保护文件",
+      "response": {
+        "code": "ERR_FILE_004",
+        "message": "无权访问该文件",
+        "data": null
+      }
+    },
+    {
+      "http_status": 413,
+      "scene": "上传文件超过大小上限",
+      "response": {
+        "code": "ERR_FILE_003",
+        "message": "文件超过大小上限",
+        "data": null
+      }
+    },
+    {
+      "http_status": 409,
+      "scene": "报告未签署时请求导出",
+      "response": {
+        "code": "ERR_EXPORT_002",
+        "message": "报告尚未签署，不能导出",
+        "data": null
+      }
+    },
+    {
+      "http_status": 409,
+      "scene": "导出任务重试次数已用尽",
+      "response": {
+        "code": "ERR_EXPORT_004",
+        "message": "导出重试次数已用尽",
+        "data": null
+      }
+    },
+    {
+      "http_status": 409,
+      "scene": "干预计划版本已更新（乐观并发冲突）",
+      "response": {
+        "code": "ERR_PLAN_002",
+        "message": "计划已被更新，请刷新后重试",
+        "data": null
+      }
+    },
+    {
+      "http_status": 409,
+      "scene": "复评批次已取消仍被操作",
+      "response": {
+        "code": "ERR_REASSESS_002",
+        "message": "复评批次状态不允许当前操作",
+        "data": null
+      }
+    }
+  ]
+}
