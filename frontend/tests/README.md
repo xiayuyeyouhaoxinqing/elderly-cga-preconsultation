@@ -1,0 +1,58 @@
+# 前端测试包说明
+
+运行环境：Node.js 22.12+、pnpm 10.26.2。在仓库根目录执行：
+
+```powershell
+pnpm -C frontend test        # 只跑单元测试
+pnpm -C frontend check       # test + lint + typecheck + build
+```
+
+当前基线（`dev` @ `f0f2b6d`）：**42 个测试文件、209 项全部通过**，耗时约 10 秒。
+
+## 1 测试范围
+
+只覆盖**纯函数与规则**，不渲染 React 组件、不访问网络、不启动后端：
+
+- 关键词/条件筛选、排序、文件检查、表单校验、权限判定、结果文案映射；
+- 数据映射与状态归一化（如报告状态、结构化答案、代答来源）；
+- Repository 的 Mock 实现契约（`tests/repositories/`）。
+
+页面布局、可访问性与真实交互走手工验收，见 `docs/acceptance/C5手工验收用例.md`。
+
+## 2 文件清单
+
+| 文件 | 覆盖内容 |
+| --- | --- |
+| `taskListFilter.test.ts` | C1 任务列表关键词归一化、单条匹配、状态+关键词组合 |
+| `reportListSort.test.ts` | C2 四种排序、稳定排序、缺失时间置底、不改原数组 |
+| `scaleUploadFile.test.ts` | C3 空文件、超限、非 UTF-8、空白、JSON 语法与 BOM |
+| `helpFaq.test.ts` | C4 分类+关键词取交集、大小写与空格处理 |
+| `interventionPlanForm.test.ts` | C6 措施必填、序列化与保存体字段 |
+| `reportStatusFilter.test.ts` | 报告状态筛选与计数 |
+| `reportContentRender.test.ts` | 报告内容分段渲染规则 |
+| `reportResultText.test.ts` | 结果文案（含 0 分与空值区分） |
+| `scalePreviewSearch.test.ts` | 已发布量表检索 |
+| `staffPermissions.test.ts` | 权限码判定与演示角色集合 |
+| `standardTemplateUploadCompatibility.test.ts` | 21 份标准模板的读取兼容 |
+| `standardToolDraft.test.ts` | 标准工具草稿与条件题清理 |
+| `structuredAnswer.test.ts` | 结构化答案归一化 |
+| `patientVoicePresentation.test.ts` | 患者语音呈现规则 |
+
+`tests/dialogue/`、`tests/repositories/` 等子目录为既有模块测试，随对应功能维护；新增测试放在同一目录结构下。
+
+## 3 数据约定
+
+- 全部使用**合成数据**与虚构姓名、工号，不含真实患者信息。
+- 不依赖时间与网络：涉及日期的用例固定传入字符串，避免本机时区造成抖动。
+- 不 mock `Date.now()` 之外的全局对象；需要时用参数注入。
+
+## 4 新增测试
+
+1. 优先测纯函数：把判断逻辑抽到 `src/lib/*.ts`，组件只做状态与渲染。
+2. 一个文件对应一个模块，`describe` 用中文场景名，`it` 写可观察结果。
+3. 断言要能区分「0」与「空」：涉及分数、条数时用严格相等，不用真值判断。
+4. 提交前跑 `pnpm -C frontend check`，确认 test/lint/typecheck/build 全部通过。
+
+## 5 不在覆盖范围
+
+真实接口联调、越权与并发、数据库迁移、设备实机、PDF 打印与文件下载、浏览器兼容性矩阵。
