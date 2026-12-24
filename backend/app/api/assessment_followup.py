@@ -28,6 +28,11 @@ def create_plan(task_ref: str, body: PlanContent, db: DbSession, staff: Staff):
     return ok(plans.create(db, task_ref, staff, body))
 
 
+@router.get("/tasks/{task_ref}/intervention-plans")
+def task_plan_history(task_ref: str, db: DbSession, staff: Staff):
+    return ok(plans.history_for_task(db, task_ref, staff))
+
+
 @router.get("/intervention-plans/{plan_id}")
 def plan_detail(plan_id: int, db: DbSession, staff: Staff):
     return ok(plans.detail(db, plan_id, staff))

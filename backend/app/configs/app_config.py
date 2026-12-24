@@ -199,6 +199,7 @@ class AppConfig(BaseSettings):
     )
 
     env: str = "development"
+    outpatient_ai_enabled: bool = False
     app: AppInfo = Field(default_factory=AppInfo)
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     redis: RedisConfig = Field(default_factory=RedisConfig)

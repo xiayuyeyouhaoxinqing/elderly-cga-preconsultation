@@ -201,6 +201,8 @@ def get_extracted_fields(
             ExtractedFieldDto(
                 field_id=f"ans-{answer.id}",
                 question_id=answer.question_id,
+                version_id=question.scale_version_id,
+                candidate_id=answer.id,
                 question_code=question.question_code,
                 question_text=question.question_name,
                 answer_type=answer.answer_type,
@@ -214,7 +216,7 @@ def get_extracted_fields(
                 display_value=display_value,
                 source_message_ids=source_ids,
                 confidence=answer.extraction_confidence,
-                corrected=False,  # 第一期无护士修正功能，默认 False
+                corrected=answer.value_source == "nurse_corrected",
             )
         )
 
@@ -234,11 +236,12 @@ def get_extracted_fields(
                 ExtractedFieldDto(
                     field_id=f"invalid-{submission.id}-{question.id}",
                     question_id=question.id,
+                    version_id=question.scale_version_id,
                     question_code=question.question_code,
                     question_text=question.question_name,
                     answer_type=question.question_type,
                     options=option_definitions.get(question.id, []),
-                    source_message_ids=None,
+                    source_message_ids=invalid.get("source_message_ids"),
                     confidence=0,
                     corrected=False,
                     invalid=True,
@@ -255,6 +258,7 @@ def get_extracted_fields(
             ExtractedFieldDto(
                 field_id=f"pending-{question.id}",
                 question_id=question.id,
+                version_id=question.scale_version_id,
                 question_code=question.question_code,
                 question_text=question.question_name,
                 answer_type=question.question_type,

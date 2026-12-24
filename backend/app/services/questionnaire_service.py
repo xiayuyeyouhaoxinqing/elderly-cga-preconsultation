@@ -752,7 +752,7 @@ def _upsert_answer(
     option_map: dict[str, AssessmentOption],
     actor: str,
     value_source: str = "patient_input",
-) -> None:
+) -> AssessmentAnswer | None:
     """将归一化答案写入一条提交。"""
     answer = db.scalar(
         select(AssessmentAnswer).where(
@@ -809,6 +809,7 @@ def _upsert_answer(
                 updator=actor,
             )
         )
+    return answer
 
 
 def _submission_for_instance(

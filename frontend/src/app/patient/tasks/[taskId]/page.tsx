@@ -7,6 +7,7 @@ import { PatientIcon } from '@/components/patient/PatientIcon';
 import { PatientState } from '@/components/patient/PatientState';
 import { PatientAssessmentConsent } from '@/components/patient/PatientAssessmentConsent';
 import { PatientAssistanceAuthorization } from '@/components/patient/PatientAssistanceAuthorization';
+import { OutpatientAiPanel } from '@/components/patient/OutpatientAiPanel';
 import { isPatientTaskReadOnly } from '@/lib/patient/taskGroups';
 import { useVerifiedPatientTasks } from '@/lib/patient/useVerifiedPatientTasks';
 import Link from 'next/link';
@@ -241,6 +242,7 @@ export default function PatientTaskDetailPage() {
             >
               {task.taskStatus === 'in_progress' ? '从上次位置继续' : '开始评估'}
             </button>
+            {task.collectionMode === 'traditional_form' && <OutpatientAiPanel key={task.id} taskId={task.id} />}
           </div>
         )}
       </div>

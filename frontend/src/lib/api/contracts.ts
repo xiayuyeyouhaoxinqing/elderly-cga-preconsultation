@@ -881,50 +881,32 @@ export interface ScaleReleaseDto {
  * 问题 / 目标 / 措施 / 责任人 / 转诊 / 复评日期，状态 draft / pending_confirm / confirmed，
  * 以及确认人与确认时间、修订记录。B1 合入后需核对路径、字段与权限码。
  */
-export interface InterventionPlanItemDto {
-  id: number;
-  problem: string;
-  goal: string;
-  action: string;
-  owner_name: string;
-  owner_staff_id?: number | null;
-  referral: string;
-  reassess_date: string;
+type PlanOperator = { staff_id: number; staff_name: string; staff_no: string };
+
+export interface InterventionPlanContentDto {
+  problems: { description: string; source_type?: string; source_ref?: string | null }[];
+  goals: { description: string; problem_index?: number | null; target_value?: string | null; due_date?: string | null }[];
+  measures: { description: string; problem_index?: number | null; responsible_name?: string | null;
+    responsible_role?: string | null; due_date?: string | null; frequency?: string | null }[];
+  referrals: { department: string; reason: string; problem_index?: number | null; appointment_date?: string | null }[];
+  reassessment_date?: string | null;
 }
 
-export interface InterventionPlanRevisionDto {
-  id: number;
-  version: number;
-  action: string;
-  operator: string;
-  operator_role: string;
-  comment: string;
-  created_at: string;
-}
-
-export interface InterventionPlanDto {
+export interface InterventionPlanDto extends InterventionPlanContentDto {
   id: number;
   task_id: ApiId;
   plan_no: string;
-  status: string;
-  version: number;
-  items: InterventionPlanItemDto[];
+  state: string;
+  version_no: number;
+  lock_version: number;
   created_at: string;
   updated_at: string;
-  confirmed_by?: string | null;
+  created_by?: PlanOperator;
+  revision_reason?: string | null;
+  submitted_by?: PlanOperator | null;
+  submitted_at?: string | null;
+  confirmed_by?: PlanOperator | null;
   confirmed_at?: string | null;
-  revisions?: InterventionPlanRevisionDto[];
-}
-
-export interface InterventionPlanItemRequest {
-  problem: string;
-  goal: string;
-  action: string;
-  owner_name: string;
-  referral: string;
-  reassess_date: string;
-}
-
-export interface InterventionPlanSaveRequest {
-  items: InterventionPlanItemRequest[];
+  decisions?: { state: 'confirmed' | 'returned'; operator: PlanOperator; at: string; note: string }[];
+  capabilities: { can_edit: boolean; can_submit: boolean; can_confirm: boolean; can_create_revision: boolean };
 }

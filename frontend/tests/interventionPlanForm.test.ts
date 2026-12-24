@@ -55,10 +55,11 @@ describe('interventionStatusLabel', () => {
     expect(interventionStatusLabel('draft')).toBe('草稿');
     expect(interventionStatusLabel('pending_confirm')).toBe('待医生确认');
     expect(interventionStatusLabel('confirmed')).toBe('已确认');
+    expect(interventionStatusLabel('returned')).toBe('已退回');
   });
 
   it('未知状态按原样回显', () => {
-    expect(interventionStatusLabel('returned')).toBe('returned');
+    expect(interventionStatusLabel('unknown')).toBe('unknown');
   });
 });
 
@@ -140,17 +141,19 @@ describe('reassessDateError', () => {
 });
 
 describe('干预计划状态与权限', () => {
-  it('只有草稿可编辑', () => {
+  it('草稿和退回计划可编辑', () => {
     expect(canEditIntervention({ canWrite: true }, 'draft')).toBe(true);
     expect(canEditIntervention({ canWrite: true }, 'pending_confirm')).toBe(false);
     expect(canEditIntervention({ canWrite: true }, 'confirmed')).toBe(false);
+    expect(canEditIntervention({ canWrite: true }, 'returned')).toBe(true);
     expect(canEditIntervention({ canWrite: false }, 'draft')).toBe(false);
   });
 
-  it('只有草稿可提交', () => {
+  it('草稿和退回计划可提交', () => {
     expect(canSubmitIntervention({ canWrite: true }, 'draft')).toBe(true);
     expect(canSubmitIntervention({ canWrite: true }, 'pending_confirm')).toBe(false);
     expect(canSubmitIntervention({ canWrite: false }, 'draft')).toBe(false);
+    expect(canSubmitIntervention({ canWrite: true }, 'returned')).toBe(true);
   });
 
   it('只有待确认状态且具备确认权限才可确认', () => {

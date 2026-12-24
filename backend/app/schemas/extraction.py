@@ -15,6 +15,8 @@ class ExtractedFieldDto(BaseModel):
 
     field_id: str | None = Field(default=None, description="字段唯一ID（可选）")
     question_id: int = Field(..., description="问题ID")
+    version_id: int | None = None
+    candidate_id: int | None = None
     question_code: str = Field(..., description="问题编码")
     question_text: str = Field(..., description="问题文本")
     answer_type: str = Field(default="text", description="统一答案类型")

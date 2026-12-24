@@ -16,6 +16,7 @@ from app.models.staff_account import StaffAccount
 from app.schemas.extraction import ExtractedFieldsResponse, ManualFieldUpdateRequest
 from app.schemas.response import ApiResponse, ok
 from app.services import extraction_service
+from app.services.outpatient_ai_service import SESSION_TYPE, verify_dialog_access
 
 router = APIRouter(prefix="/api/extraction", tags=["extraction"])
 
@@ -42,6 +43,7 @@ def get_extracted_fields(
         - 抽取字段响应（含 session_id 与 fields 列表）
     """
     patient_id = actor[0].id if isinstance(actor, tuple) else None
+    verify_dialog_access(db, session_no, actor)
     return ok(
         extraction_service.get_extracted_fields(
             db,
@@ -74,6 +76,11 @@ def update_manual_field(
         from app.errors.handlers import AppError
 
         raise AppError(ErrorCode.ERR_COMMON_001, "仅医护可以人工填写字段")
+    if verify_dialog_access(db, session_no, staff).interaction_type == SESSION_TYPE:
+        from app.errors.codes import ErrorCode
+        from app.errors.handlers import AppError
+
+        raise AppError(ErrorCode.ERR_COMMON_003, "门诊 AI 候选需要通过标准工具采集入口核对", 409)
     return ok(
         extraction_service.update_manual_field(
             db,

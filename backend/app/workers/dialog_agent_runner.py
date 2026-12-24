@@ -90,6 +90,7 @@ class DialogAgentRunner:
         self.state_ttl = state_ttl
         self.state_key = f"dialog_agent:state:{session_id}"
         self.loader = AssessmentQuestionLoader()
+        self.candidate_only = False
         self.history = DialogHistoryManager()
         self.publisher = DialogEventPublisher(session_id, redis_client)
         self.output_store = DialogOutputStore(redis_client, ttl=state_ttl)
@@ -933,6 +934,11 @@ class DialogAgentRunner:
         from app.workers.dialog_agent_runtime import get_runtime_dependencies
 
         deps = get_runtime_dependencies(self.session_id)
+        candidate_only = self.candidate_only
+
+        async def candidate_tool(_name, _arguments):
+            return {"status": "unavailable", "message": "门诊候选采集仅记录患者回答"}
+
         agent = create_dialog_agent(
             session_id=self.session_id,
             patient_info=self.patient_info,
@@ -942,7 +948,7 @@ class DialogAgentRunner:
             middlewares=deps["middlewares"],
             state_store=deps["state_store"],
             history_store=deps["history_store"],
-            tool_executor=deps["tool_executor"],
+            tool_executor=candidate_tool if candidate_only else deps["tool_executor"],
             text_delta_sink=text_delta_sink,
         )
         await agent.initialize()
@@ -977,9 +983,11 @@ class DialogAgentRunner:
         await agent.engine.update_session(
             instructions=(
                 f"{turn_instruction}"
+                + ("仅收集患者自述，不提供诊疗判断。患者需要帮助时请告知可联系现场医护。"
+                   if candidate_only else
                 "患者提出问题时先简短回答；不知道具体病区设施位置时，应说明需向本病区护士确认，"
                 "不得编造开水房、茶水室或微波炉的位置。"
-                "药物过敏、吸烟饮酒、手术等特征应按工具规则追问或宣教。"
+                "药物过敏、吸烟饮酒、手术等特征应按工具规则追问或宣教。")
                 + (f" Schedule Agent 最新引导：{schedule_prompt}" if schedule_prompt else "")
             )
         )

@@ -9,6 +9,9 @@
 # 运行环境：development | testing | production
 env: development
 
+# 可选的门诊 AI 候选采集入口。
+outpatient_ai_enabled: false
+
 # 应用基础配置
 app:
   name: medical-evaluate

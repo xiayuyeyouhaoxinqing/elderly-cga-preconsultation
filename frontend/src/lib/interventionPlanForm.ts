@@ -16,6 +16,7 @@ export const INTERVENTION_STATUS_LABELS: Record<string, string> = {
   draft: '草稿',
   pending_confirm: '待医生确认',
   confirmed: '已确认',
+  returned: '已退回',
   archived: '已归档',
 };
 
@@ -25,6 +26,7 @@ export const INTERVENTION_REVISION_LABELS: Record<string, string> = {
   submit: '提交医生确认',
   confirm: '医生确认',
   return: '退回修改',
+  revise: '创建修订',
 };
 
 export const INTERVENTION_ITEM_REQUIRED: Array<keyof InterventionPlanItemInput> = [
@@ -34,9 +36,9 @@ export const INTERVENTION_ITEM_REQUIRED: Array<keyof InterventionPlanItemInput> 
 ];
 
 export const INTERVENTION_PERMISSIONS = {
-  read: 'interventions:read',
-  write: 'interventions:write',
-  confirm: 'interventions:confirm',
+  read: 'plans:read',
+  write: 'plans:manage',
+  confirm: 'plans:confirm',
 } as const;
 
 export const EMPTY_INTERVENTION_ITEM: InterventionPlanItemInput = {
@@ -66,9 +68,9 @@ export function interventionRevisionLabel(action: string): string {
   return INTERVENTION_REVISION_LABELS[action] ?? action;
 }
 
-/** 只有草稿可以编辑；待确认与已确认一律只读。 */
+/** 草稿和退回版本可以编辑。 */
 export function isInterventionEditable(status: string): boolean {
-  return status === 'draft';
+  return status === 'draft' || status === 'returned';
 }
 
 export function canEditIntervention(user: { canWrite: boolean }, status: string): boolean {
@@ -76,7 +78,7 @@ export function canEditIntervention(user: { canWrite: boolean }, status: string)
 }
 
 export function canSubmitIntervention(user: { canWrite: boolean }, status: string): boolean {
-  return user.canWrite && status === 'draft';
+  return user.canWrite && isInterventionEditable(status);
 }
 
 export function canConfirmIntervention(

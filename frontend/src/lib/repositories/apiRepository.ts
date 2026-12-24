@@ -35,7 +35,7 @@ import type { ScaleRelease, ReleaseAction, ReleaseCommand } from '@/lib/types/sc
 import type { ScaleReleaseDto } from '@/lib/api/contracts';
 import type {
   InterventionPlanDto,
-  InterventionPlanSaveRequest,
+  InterventionPlanContentDto,
 } from '@/lib/api/contracts';
 import type {
   InterventionPlan,
@@ -389,53 +389,72 @@ function mapNursingPlan(item: NursingPlanDto): NursingPlan {
 }
 
 function mapInterventionPlan(item: InterventionPlanDto): InterventionPlan {
+  const related = <T extends { problem_index?: number | null }>(rows: T[], index: number) =>
+    rows.filter(row => (row.problem_index ?? 0) === index);
+  const simple = item.problems.every((problem, index) =>
+    (!problem.source_type || problem.source_type === 'manual') && !problem.source_ref
+    && related(item.goals, index).length <= 1 && related(item.measures, index).length <= 1
+    && related(item.referrals, index).length <= 1)
+    && item.goals.every(goal => goal.problem_index != null && !goal.target_value && !goal.due_date)
+    && item.measures.every(measure => measure.problem_index != null && !measure.frequency && !measure.responsible_role)
+    && item.referrals.every(referral => referral.problem_index != null && !referral.appointment_date
+      && referral.reason === item.problems[referral.problem_index]?.description)
+    && (item.reassessment_date == null || item.reassessment_date ===
+      item.measures.flatMap(measure => measure.due_date ? [measure.due_date] : []).sort()[0]);
   return {
     id: Number(item.id),
     taskId: String(item.task_id),
     planNo: item.plan_no,
-    status: item.status,
-    version: Number(item.version),
-    items: item.items.map((planItem) => ({
-      id: Number(planItem.id),
-      problem: planItem.problem,
-      goal: planItem.goal,
-      action: planItem.action,
-      ownerName: planItem.owner_name,
-      ownerStaffId:
-        planItem.owner_staff_id === null || planItem.owner_staff_id === undefined
-          ? null
-          : Number(planItem.owner_staff_id),
-      referral: planItem.referral,
-      reassessDate: planItem.reassess_date,
+    status: item.state,
+    version: item.version_no,
+    lockVersion: item.lock_version,
+    canEdit: item.capabilities.can_edit && simple,
+    canSubmit: item.capabilities.can_submit,
+    canConfirm: item.capabilities.can_confirm,
+    items: item.problems.map((problem, index) => ({
+      id: index + 1,
+      problem: problem.description,
+      goal: related(item.goals, index).map(goal => [goal.description, goal.target_value, goal.due_date].filter(Boolean).join(' · ')).join('；'),
+      action: related(item.measures, index).map(measure => [measure.description, measure.frequency].filter(Boolean).join(' · ')).join('；'),
+      ownerName: related(item.measures, index).map(measure => measure.responsible_name ?? measure.responsible_role).filter(Boolean).join('；'),
+      referral: related(item.referrals, index).map(referral => simple ? referral.department
+        : [referral.department, referral.reason, referral.appointment_date].filter(Boolean).join(' · ')).join('；'),
+      reassessDate: related(item.measures, index)[0]?.due_date ?? (!simple && index === 0 ? item.reassessment_date : null) ?? '',
     })),
     createdAt: item.created_at,
     updatedAt: item.updated_at,
-    confirmedBy: item.confirmed_by ?? null,
+    confirmedBy: item.confirmed_by?.staff_name ?? null,
     confirmedAt: item.confirmed_at ?? null,
-    revisions: (item.revisions ?? []).map((revision) => ({
-      id: Number(revision.id),
-      version: Number(revision.version),
-      action: revision.action,
-      operator: revision.operator,
-      operatorRole: revision.operator_role,
-      comment: revision.comment,
-      createdAt: revision.created_at,
-    })),
+    revisions: [
+      { id: 1, version: item.version_no, action: item.revision_reason ? 'revise' : 'create',
+        operator: item.created_by?.staff_name ?? '', operatorRole: '',
+        comment: item.revision_reason ?? '', createdAt: item.created_at },
+      ...(item.submitted_at ? [{ id: 2, version: item.version_no, action: 'submit',
+        operator: item.submitted_by?.staff_name ?? '', operatorRole: '', comment: '', createdAt: item.submitted_at }] : []),
+      ...(item.decisions ?? []).map((decision, index) => ({
+        id: index + 3, version: item.version_no, action: decision.state === 'confirmed' ? 'confirm' : 'return',
+        operator: decision.operator.staff_name, operatorRole: 'doctor', comment: decision.note, createdAt: decision.at,
+      })),
+    ].sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
   };
 }
 
 function toInterventionSaveBody(
   input: InterventionPlanInput
-): InterventionPlanSaveRequest {
+): InterventionPlanContentDto {
+  const items = input.items;
+  if (!items.length || items.some(item => !item.problem.trim())) throw new Error('请填写每条干预问题');
+  if (items.some(item => item.action.trim() && !item.ownerName.trim())) throw new Error('有措施的条目须填写责任人');
   return {
-    items: input.items.map((item) => ({
-      problem: item.problem,
-      goal: item.goal,
-      action: item.action,
-      owner_name: item.ownerName,
-      referral: item.referral,
-      reassess_date: item.reassessDate,
-    })),
+    problems: items.map(item => ({ description: item.problem.trim() })),
+    goals: items.flatMap((item, problem_index) => item.goal.trim()
+      ? [{ description: item.goal.trim(), problem_index }] : []),
+    measures: items.flatMap((item, problem_index) => item.action.trim()
+      ? [{ description: item.action.trim(), responsible_name: item.ownerName.trim(), problem_index,
+        due_date: item.reassessDate || null }] : []),
+    referrals: items.flatMap((item, problem_index) => item.referral.trim()
+      ? [{ department: item.referral.trim(), reason: item.problem.trim(), problem_index }] : []),
+    reassessment_date: items.map(item => item.reassessDate).filter(Boolean).sort()[0] ?? null,
   };
 }
 
@@ -1139,23 +1158,24 @@ export class ApiCareRepository implements CareRepository {
   async saveInterventionPlan(
     planId: number,
     input: InterventionPlanInput,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    expectedVersion?: number,
   ) {
     const response = await apiRequest<InterventionPlanDto>(
       `/api/intervention-plans/${encodeURIComponent(String(planId))}`,
       {
         method: 'PUT',
-        body: toInterventionSaveBody(input),
+        body: { ...toInterventionSaveBody(input), expected_version_no: expectedVersion },
         signal,
       }
     );
     return mapInterventionPlan(response);
   }
 
-  async submitInterventionPlan(planId: number, signal?: AbortSignal) {
+  async submitInterventionPlan(planId: number, signal?: AbortSignal, expectedVersion?: number) {
     const response = await apiRequest<InterventionPlanDto>(
       `/api/intervention-plans/${encodeURIComponent(String(planId))}/submit`,
-      { method: 'POST', signal }
+      { method: 'POST', body: { expected_version_no: expectedVersion }, signal }
     );
     return mapInterventionPlan(response);
   }
@@ -1163,13 +1183,15 @@ export class ApiCareRepository implements CareRepository {
   async confirmInterventionPlan(
     planId: number,
     comment: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    expectedVersion?: number,
+    action: 'confirm' | 'return' = 'confirm',
   ) {
     const response = await apiRequest<InterventionPlanDto>(
-      `/api/intervention-plans/${encodeURIComponent(String(planId))}/confirm`,
+      `/api/intervention-plans/${encodeURIComponent(String(planId))}/decision/${action}`,
       {
         method: 'POST',
-        body: { comment },
+        body: { note: comment, expected_version_no: expectedVersion },
         signal,
       }
     );

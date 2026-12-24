@@ -1457,12 +1457,13 @@ export class MockCareRepository implements CareRepository {
     await wait(signal);
     const found = findMockInterventionPlan(planId);
     if (!found) throw new Error('干预计划不存在');
-    if (found.plan.status !== 'draft') {
-      throw new Error('只有草稿状态的干预计划可以修改');
+    if (found.plan.status !== 'draft' && found.plan.status !== 'returned') {
+      throw new Error('只有草稿或退回状态的干预计划可以修改');
     }
     const version = found.plan.version + 1;
     const updated: InterventionPlan = {
       ...found.plan,
+      status: 'draft',
       version,
       items: input.items.map((item, index) => ({
         id: found.plan.items[index]?.id ?? index + 1,
@@ -1488,8 +1489,8 @@ export class MockCareRepository implements CareRepository {
     await wait(signal);
     const found = findMockInterventionPlan(planId);
     if (!found) throw new Error('干预计划不存在');
-    if (found.plan.status !== 'draft') {
-      throw new Error('只有草稿状态的干预计划可以提交');
+    if (found.plan.status !== 'draft' && found.plan.status !== 'returned') {
+      throw new Error('只有草稿或退回状态的干预计划可以提交');
     }
     if (found.plan.items.length === 0) {
       throw new Error('至少需要一条干预措施');
@@ -1516,7 +1517,9 @@ export class MockCareRepository implements CareRepository {
   async confirmInterventionPlan(
     planId: number,
     comment: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    _expectedVersion?: number,
+    action: 'confirm' | 'return' = 'confirm',
   ) {
     await wait(signal);
     const found = findMockInterventionPlan(planId);
@@ -1528,14 +1531,14 @@ export class MockCareRepository implements CareRepository {
     const now = new Date().toISOString();
     const updated: InterventionPlan = {
       ...found.plan,
-      status: 'confirmed',
+      status: action === 'confirm' ? 'confirmed' : 'returned',
       version,
       updatedAt: now,
-      confirmedBy: '王医生',
-      confirmedAt: now,
+      confirmedBy: action === 'confirm' ? '王医生' : null,
+      confirmedAt: action === 'confirm' ? now : null,
       revisions: [
         ...found.plan.revisions,
-        mockInterventionRevision(found.plan, 'confirm', comment, version, '王医生', 'doctor'),
+        mockInterventionRevision(found.plan, action, comment, version, '王医生', 'doctor'),
       ],
     };
     found.plans[found.index] = updated;
