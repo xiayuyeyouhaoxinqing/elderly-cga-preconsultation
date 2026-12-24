@@ -129,6 +129,7 @@ class FilesConfig(BaseModel):
     """受保护文件存储配置；目录不进入公开静态资源，不提交 Git。"""
 
     root_dir: str | None = None
+    report_pdf_font: str | None = None
     max_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
     allowed_media_types: list[str] = Field(
         default_factory=lambda: [

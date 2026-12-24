@@ -66,6 +66,7 @@ logging:
 
 # 受保护文件（现场证据、导出 PDF、文书源文件等）
 files:
+  report_pdf_font: null # 默认使用容器文泉驿字体或 Windows 黑体，也可配置 TTF/TTC 绝对路径
   # 留空使用 backend/storage/protected；相对路径以 backend 目录为基准
   root_dir: null
   max_bytes: 20971520   # 单文件上限，默认 20 MiB

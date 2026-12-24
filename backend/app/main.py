@@ -103,6 +103,7 @@ def create_app() -> FastAPI:
         patients,
         patient_portal,
         quality,
+        report_archives,
         report_versions,
         scales,
         scale_releases,
@@ -128,6 +129,7 @@ def create_app() -> FastAPI:
     app.include_router(extraction.router)
     app.include_router(quality.router)
     app.include_router(report_versions.router)
+    app.include_router(report_archives.router)
     app.include_router(consent.router)
     app.include_router(voice_dialog.router)
     app.include_router(audit.router)

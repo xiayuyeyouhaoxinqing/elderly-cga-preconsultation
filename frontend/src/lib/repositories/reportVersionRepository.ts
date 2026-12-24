@@ -75,6 +75,13 @@ function path(id: string) {
   return `/api/report-versions/${encodeURIComponent(id)}`;
 }
 
+export type ReportPdfJob = {
+  id: number;
+  state: 'pending' | 'running' | 'failed' | 'succeeded';
+  error_message: string | null;
+  capabilities: { can_download: boolean; can_retry: boolean };
+};
+
 export const reportVersionRepository = {
   async list(taskId?: string, signal?: AbortSignal) {
     const url = taskId ? `/api/report-versions/task/${encodeURIComponent(taskId)}` : '/api/report-versions/assigned';
@@ -110,5 +117,17 @@ export const reportVersionRepository = {
   },
   wordUrl(id: string) {
     return `${runtimeConfig.apiBaseUrl}${path(id)}/word`;
+  },
+  latestPdf(id: string, signal?: AbortSignal) {
+    return apiRequest<ReportPdfJob | null>(`${path(id)}/exports/latest`, { signal });
+  },
+  createPdf(id: string) {
+    return apiRequest<ReportPdfJob>(`${path(id)}/exports`, { method: 'POST', body: { export_type: 'pdf' }, timeoutMs: 60000 });
+  },
+  retryPdf(id: number) {
+    return apiRequest<ReportPdfJob>(`/api/export-jobs/${id}/retry`, { method: 'POST', timeoutMs: 60000 });
+  },
+  pdfUrl(id: number) {
+    return `${runtimeConfig.apiBaseUrl}/api/export-jobs/${id}/download`;
   },
 };
