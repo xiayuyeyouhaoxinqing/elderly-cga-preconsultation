@@ -1,6 +1,7 @@
 """WS/T 888—2026固定版本计算；只处理已验证原始值，不执行上传表达式。"""
 import json
 import re
+from datetime import date
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
@@ -40,21 +41,27 @@ def validate_template(data):
         raise ValueError('固定标准计算器必须使用其原始字段、选项、边界与来源；修改需新增计算器版本')
 
 
-def validate_values(code, values):
+def validate_values(code, values, *, require_complete=True):
     spec = catalog()[code]
-    all_questions = {q['code']:q for s in spec['template']['sections'] for q in s['questions']}
+    validate_template_values(spec['template']['sections'], spec['conditions'], values, require_complete=require_complete)
+
+
+def validate_template_values(sections, conditions, values, *, require_complete=True):
+    all_questions = {q['code']:q for s in sections for q in s['questions']}
     if set(values) - set(all_questions): raise ValueError('存在未知字段')
     for key, value in values.items():
         q = all_questions[key]
         label=q['text']
-        if not active(spec['conditions'].get(key), values): raise ValueError(f'本次不适用，请清除：{label}')
+        if not active(conditions.get(key), values): raise ValueError(f'本次不适用，请清除：{label}')
         kind = q['type']
         if kind == 'boolean' and type(value) is not bool: raise ValueError(f'请为“{label}”选择是或否')
         if kind in {'integer','decimal'}:
             if isinstance(value,bool): raise ValueError(f'“{label}”须填写数值')
             try: number = Decimal(str(value))
             except Exception as exc: raise ValueError(f'“{label}”须填写数值') from exc
-            if not number.is_finite() or number < Decimal(str(q['minimum'])) or number > Decimal(str(q['maximum'])):
+            minimum, maximum = q.get('minimum'), q.get('maximum')
+            if (not number.is_finite() or (minimum is not None and number < Decimal(str(minimum)))
+                or (maximum is not None and number > Decimal(str(maximum)))):
                 raise ValueError(f'“{label}”数值超出可录入范围，请核对')
             if kind == 'integer' and number != number.to_integral_value(): raise ValueError(f'“{label}”须填写整数')
         if kind in {'single_choice','multiple_choice'}:
@@ -65,9 +72,18 @@ def validate_values(code, values):
                 raise ValueError(f'“{label}”选项无效，请重新选择')
             if isinstance(value,list) and 'none' in value and len(value)>1: raise ValueError('无症状不能与其他选项并选')
         if kind in {'text','textarea'} and (not isinstance(value,str) or not value.strip()): raise ValueError(f'请填写“{label}”')
-    for q in active_questions(code, values):
-        required = q['required'] or q['code'] in spec['conditions']
-        if required and q['code'] not in values: raise ValueError(f'请填写“{q["text"]}”')
+        if kind == 'date':
+            try:
+                if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
+                    raise ValueError()
+            except ValueError as exc:
+                raise ValueError(f'“{label}”须填写有效日期') from exc
+    if require_complete:
+        for q in all_questions.values():
+            if not active(conditions.get(q['code']), values):
+                continue
+            required = q['required'] or q['code'] in conditions
+            if required and q['code'] not in values: raise ValueError(f'请填写“{q["text"]}”')
 
 
 def calculate(code, values):

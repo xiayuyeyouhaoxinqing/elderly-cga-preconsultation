@@ -113,10 +113,8 @@ def _result(db, task, row, submission):
             reviewer_id=review.reviewer_id, applies_to_selected_submission=submission.id in {review.ai_submission_id, review.nurse_submission_id, review.final_submission_id},
             ai_submission_id=review.ai_submission_id, nurse_submission_id=review.nurse_submission_id, final_submission_id=review.final_submission_id, reviewed_at=review.reviewed_at.isoformat() if review.reviewed_at else None) if review else None)
 
-def read_results(db, task_ref, staff, instance_id=None, submission_id=None):
-    require_permission(staff, 'care:access')
-    task = qs._resolve_task(db, task_ref)
-    qs._assert_task_access(task, staff_id=staff.id)
+def results_for_task(db, task, instance_id=None, submission_id=None):
+    """供已完成任务级授权的服务读取原始结果。"""
     rows = qs._load_instance_rows(db, task.id)
     if instance_id is not None:
         rows = [r for r in rows if r[0].id == instance_id]
@@ -130,3 +128,10 @@ def read_results(db, task_ref, staff, instance_id=None, submission_id=None):
             raise AppError(ErrorCode.ERR_COMMON_001, '提交不属于当前工具', 404)
         latest[instance_id] = submission
     return [_result(db, task, row, latest.get(row[0].id)) for row in rows]
+
+
+def read_results(db, task_ref, staff, instance_id=None, submission_id=None):
+    require_permission(staff, 'care:access')
+    task = qs._resolve_task(db, task_ref)
+    qs._assert_task_access(task, staff_id=staff.id)
+    return results_for_task(db, task, instance_id, submission_id)
