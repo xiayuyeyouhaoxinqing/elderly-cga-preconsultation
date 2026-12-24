@@ -32,7 +32,7 @@ import {
   CloudArrowUpIcon,
 } from '@heroicons/react/24/outline';
 import QuestionSpeechButton, { type ActiveQuestionSpeech } from './QuestionSpeechButton';
-import './reading.css';
+import '@/components/assessment/reading.css';
 
 const EMPTY_FORM_ANSWERS: Record<string, PrototypeAnswerValue> = {};
 
@@ -165,7 +165,7 @@ export default function PatientFormPage() {
   const visibleQuestions = useMemo(
     () => {
       if (apiMode) {
-        return questionnaire?.questions ?? [];
+        return questionnaire?.questions.filter(question => !question.staffOnly) ?? [];
       }
       return getVisibleQuestions(
         answers,
@@ -339,11 +339,16 @@ export default function PatientFormPage() {
   }
 
   const returned = apiMode ? questionnaireStatus === 'returned' : mockReview?.status === 'returned';
+  if (apiMode && questionnaire && visibleQuestions.length === 0) {
+    return <PatientLayout title="现场评估" showBack><div className="p-5">
+      <p className="rounded-2xl border border-border bg-surface p-5 text-lg">本任务需由评估人员现场采集，请联系医院职工协助完成。</p>
+    </div></PatientLayout>;
+  }
   const returnReason = apiMode ? questionnaire?.returnReason : mockReview?.returnReason;
   return (
     <PatientLayout title="传统问卷评估" showBack onBack={() => void saveAndExit()}>
       <div
-        className="questionnaire-reading min-h-screen bg-background pb-28"
+        className="questionnaire-reading min-h-screen bg-background pb-[calc(208px+env(safe-area-inset-bottom))]"
         data-large-text={largeText}
         data-high-contrast={highContrast}
       >
@@ -495,23 +500,23 @@ export default function PatientFormPage() {
         </div>
 
         <div className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-[430px] border-t border-border bg-surface/95 p-4 shadow-[0_-10px_28px_rgba(94,67,48,.08)] backdrop-blur safe-area-pb min-[520px]:bottom-4 min-[520px]:rounded-b-[34px]">
-          <div className="flex gap-3">
-            <Button variant="outline" loading={leaving} disabled={isSubmitting} onClick={() => void saveAndExit()}>
+          <div className="grid grid-cols-2 gap-3" role="group" aria-label="问卷操作">
+            <Button variant="outline" className={`questionnaire-reading-action min-h-11 min-w-0 whitespace-nowrap px-3 ${safeSectionIndex === 0 ? 'col-span-2' : ''}`} loading={leaving} disabled={isSubmitting} onClick={() => void saveAndExit()}>
               保存并退出
             </Button>
             {safeSectionIndex > 0 && (
-              <Button variant="outline" className="questionnaire-reading-action min-h-11" disabled={leaving || isSubmitting} onClick={previousSection}>
+              <Button variant="outline" className="questionnaire-reading-action min-h-11 min-w-0 whitespace-nowrap px-3" disabled={leaving || isSubmitting} onClick={previousSection}>
                 <ArrowLeftIcon className="w-4 h-4 mr-1" />
                 上一步
               </Button>
             )}
             {safeSectionIndex < sectionNames.length - 1 ? (
-              <Button className="questionnaire-reading-action min-h-11 flex-1" disabled={leaving || isSubmitting} onClick={nextSection}>
+              <Button className="questionnaire-reading-action col-span-2 min-h-11 min-w-0 whitespace-nowrap px-3" disabled={leaving || isSubmitting} onClick={nextSection}>
                 下一步
                 <ArrowRightIcon className="w-4 h-4 ml-1" />
               </Button>
             ) : (
-              <Button className="questionnaire-reading-action min-h-11 flex-1" loading={isSubmitting} disabled={leaving || isSubmitting} onClick={submit}>
+              <Button className="questionnaire-reading-action col-span-2 min-h-11 min-w-0 whitespace-nowrap px-3" loading={isSubmitting} disabled={leaving || isSubmitting} onClick={submit}>
                 <CheckCircleIcon className="w-4 h-4 mr-1" />
                 检查并提交
               </Button>

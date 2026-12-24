@@ -70,7 +70,8 @@ class UploadRule(StrictModel):
 
 
 class ScaleUpload(StrictModel):
-    format: Literal['cga.scale.v1']
+    format: Literal['cga.scale.v1', 'cga.scale.v2']
+    standard_tool: str | None = Field(default=None, max_length=64, exclude_if=lambda value: value is None)
     scale_code: Code
     name: str = Field(min_length=1, max_length=128)
     scale_type: str = Field(min_length=1, max_length=32)
@@ -80,6 +81,11 @@ class ScaleUpload(StrictModel):
 
     @model_validator(mode='after')
     def check_codes(self):
+        if self.format == 'cga.scale.v2':
+            from app.services.standard_tools import validate_template
+            validate_template(self.model_dump(mode='json'))
+        elif self.standard_tool is not None:
+            raise ValueError('v1不允许绑定标准计算器')
         questions = [q for section in self.sections for q in section.questions]
         for values in [[s.code for s in self.sections], [q.code for q in questions], [r.code for r in self.rules]]:
             if len(set(values)) != len(values): raise ValueError('分组、题目或规则编码重复')

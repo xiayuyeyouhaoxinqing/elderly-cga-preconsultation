@@ -631,6 +631,9 @@ export default function TaskDetailPage() {
                      </Button>
                    )}
 
+                  {task.collectionMode === 'traditional_form' && <Button variant="outline" className="w-full"
+                    onClick={() => router.push(`/nurse/tasks/${task.id}/standard-tools`)}>标准工具现场采集</Button>}
+
                   {task.taskStatus === 'completed' && (
                     <>
                       <Button
@@ -638,6 +641,13 @@ export default function TaskDetailPage() {
                         className="w-full"
                       >
                         查看患者画像与护理计划
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => router.push(`/nurse/tasks/${task.id}/intervention-plans`)}
+                        className="w-full"
+                      >
+                        干预计划
                       </Button>
                       <Button
                         variant="outline"

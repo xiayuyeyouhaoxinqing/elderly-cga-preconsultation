@@ -1,0 +1,1592 @@
+{
+  "b01": {
+    "format": "cga.scale.v1",
+    "scale_code": "cga_b01",
+    "name": "基本日常生活活动能力评估量表",
+    "scale_type": "生活活动能力",
+    "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.1，PDF物理页10（印刷页8）",
+    "sections": [
+      {
+        "code": "adl",
+        "name": "基本日常生活活动能力",
+        "questions": [
+          {
+            "code": "feeding",
+            "text": "进食：指用合适的餐具将食物由容器送到口中，包括筷子（勺子或叉子）取食物、对碗（碟）的把持、咀嚼、吞咽等过程",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可独立进食",
+                "score": 10
+              },
+              {
+                "code": "option_2",
+                "label": "需部分帮助",
+                "score": 5
+              },
+              {
+                "code": "option_3",
+                "label": "需极大帮助或完全依赖他人，或留置胃管",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "bathing",
+            "text": "洗澡：包括进出浴室、穿脱衣裤、洗浴全身等",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "准备好洗澡水后，可自己独立完成洗澡过程",
+                "score": 5
+              },
+              {
+                "code": "option_2",
+                "label": "在洗澡过程需要他人帮助",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "grooming",
+            "text": "修饰：包括洗脸、刷牙、梳头、刮脸等",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可自己独立完成",
+                "score": 5
+              },
+              {
+                "code": "option_2",
+                "label": "需他人帮助",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "dressing",
+            "text": "穿（脱）衣：包括穿（脱）衣服、系扣子、拉拉链、穿（脱）鞋袜、系鞋带等",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可独立完成",
+                "score": 10
+              },
+              {
+                "code": "option_2",
+                "label": "需部分帮助",
+                "score": 5
+              },
+              {
+                "code": "option_3",
+                "label": "需极大帮助或完全依赖他人",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "bowel",
+            "text": "控制大便：指受意识控制，可自主排便",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可控制大便",
+                "score": 10
+              },
+              {
+                "code": "option_2",
+                "label": "偶尔失控，或需要他人提示",
+                "score": 5
+              },
+              {
+                "code": "option_3",
+                "label": "完全失控",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "bladder",
+            "text": "控制小便：指受意识控制，可自主排尿",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可控制小便",
+                "score": 10
+              },
+              {
+                "code": "option_2",
+                "label": "偶尔失控，或需要他人提示",
+                "score": 5
+              },
+              {
+                "code": "option_3",
+                "label": "完全失控，或留置导尿管",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "toilet",
+            "text": "如厕：包括去厕所、解开衣裤、擦净、整理衣裤、冲水等过程",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可独立完成",
+                "score": 10
+              },
+              {
+                "code": "option_2",
+                "label": "需部分帮助",
+                "score": 5
+              },
+              {
+                "code": "option_3",
+                "label": "需极大帮助或完全依赖他人",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "transfer",
+            "text": "床椅转移：包括从下床到坐在床旁椅，以及从坐在床旁椅到上床转移的所有动作",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可独立完成",
+                "score": 15
+              },
+              {
+                "code": "option_2",
+                "label": "需部分帮助",
+                "score": 10
+              },
+              {
+                "code": "option_3",
+                "label": "需极大帮助",
+                "score": 5
+              },
+              {
+                "code": "option_4",
+                "label": "完全依赖他人",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "walking",
+            "text": "平地行走：指从双脚站立位，在平地行走45 m的过程",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可独立在平地上行走45 m",
+                "score": 15
+              },
+              {
+                "code": "option_2",
+                "label": "需部分帮助",
+                "score": 10
+              },
+              {
+                "code": "option_3",
+                "label": "需极大帮助",
+                "score": 5
+              },
+              {
+                "code": "option_4",
+                "label": "完全依赖他人",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "stairs",
+            "text": "上下楼梯：指从双脚站立位，连续上、下10～15个台阶的过程",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可独立上下楼梯",
+                "score": 10
+              },
+              {
+                "code": "option_2",
+                "label": "需部分帮助",
+                "score": 5
+              },
+              {
+                "code": "option_3",
+                "label": "需极大帮助或完全依赖他人",
+                "score": 0
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "code": "severe",
+        "minimum": 0,
+        "maximum": 40,
+        "result": "重度依赖"
+      },
+      {
+        "code": "moderate",
+        "minimum": 41,
+        "maximum": 60,
+        "result": "中度依赖"
+      },
+      {
+        "code": "mild",
+        "minimum": 61,
+        "maximum": 99,
+        "result": "轻度依赖"
+      },
+      {
+        "code": "independent",
+        "minimum": 100,
+        "maximum": 100,
+        "result": "无依赖"
+      }
+    ]
+  },
+  "b02": {
+    "format": "cga.scale.v1",
+    "scale_code": "cga_b02",
+    "name": "工具性日常生活活动能力量表",
+    "scale_type": "生活活动能力",
+    "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.2，PDF物理页11（印刷页9）",
+    "sections": [
+      {
+        "code": "iadl",
+        "name": "工具性日常生活活动能力（按最近1个月评估）",
+        "questions": [
+          {
+            "code": "shopping",
+            "text": "上街购物",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "独立完成所有购物需求",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "独立购买日常生活用品",
+                "score": 0
+              },
+              {
+                "code": "option_3",
+                "label": "每次上街购物都需要人陪伴",
+                "score": 0
+              },
+              {
+                "code": "option_4",
+                "label": "完全不上街购物",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "transport",
+            "text": "使用交通工具",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "能够独立乘坐公共交通工具或独自驾车",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "能够独立乘坐出租车并安排自己的行车路线，但不能乘坐公交车",
+                "score": 1
+              },
+              {
+                "code": "option_3",
+                "label": "在他人帮助或陪伴下能乘坐公共交通工具",
+                "score": 1
+              },
+              {
+                "code": "option_4",
+                "label": "仅能在他人陪伴下乘坐出租车或汽车",
+                "score": 0
+              },
+              {
+                "code": "option_5",
+                "label": "不能外出",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "cooking",
+            "text": "食物烹调",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "能独立计划、烹煮和摆设一顿适当的饭菜",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "如果备好一切佐料，会做一顿适当的饭菜",
+                "score": 0
+              },
+              {
+                "code": "option_3",
+                "label": "会将已做好的饭菜加热",
+                "score": 0
+              },
+              {
+                "code": "option_4",
+                "label": "需要别人把饭菜煮好、摆好",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "housekeeping",
+            "text": "家务维持",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "能做较繁重的家务或需偶尔协助（如搬动沙发、擦地板、擦窗户）",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "能做比较简单的家务，如：洗碗、铺床、叠被",
+                "score": 1
+              },
+              {
+                "code": "option_3",
+                "label": "能做比较简单的家务，但不能达到可被接受的整洁程度",
+                "score": 1
+              },
+              {
+                "code": "option_4",
+                "label": "所有的家务都需要别人协助",
+                "score": 1
+              },
+              {
+                "code": "option_5",
+                "label": "完全不能做家务",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "laundry",
+            "text": "洗衣服",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "自己清洗所有衣物",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "只清洗小件衣物或部分衣物需协助",
+                "score": 1
+              },
+              {
+                "code": "option_3",
+                "label": "所有衣物必须由别人洗及晾晒",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "telephone",
+            "text": "使用电话",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "独立使用电话，含查电话簿、拨号等",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "仅可拨熟悉的电话号码",
+                "score": 1
+              },
+              {
+                "code": "option_3",
+                "label": "仅会接电话，不会拨电话",
+                "score": 1
+              },
+              {
+                "code": "option_4",
+                "label": "完全不会使用电话或不适用",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "medications",
+            "text": "服用药物",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "能自己负责在正确的时间用正确的药物",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "需要提醒或少许协助",
+                "score": 0
+              },
+              {
+                "code": "option_3",
+                "label": "如果药品事先按照时间和剂量摆好，可自行服用",
+                "score": 0
+              },
+              {
+                "code": "option_4",
+                "label": "不能自己服用药物",
+                "score": 0
+              }
+            ]
+          },
+          {
+            "code": "finance",
+            "text": "处理财务",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可以独立处理财务",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "可以处理日常的购买，但需要别人协助与银行的往来或大宗买卖",
+                "score": 0
+              },
+              {
+                "code": "option_3",
+                "label": "不能处理财务",
+                "score": 0
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "code": "severe",
+        "minimum": 0,
+        "maximum": 2,
+        "result": "严重依赖"
+      },
+      {
+        "code": "moderate",
+        "minimum": 3,
+        "maximum": 5,
+        "result": "中度依赖"
+      },
+      {
+        "code": "mild",
+        "minimum": 6,
+        "maximum": 7,
+        "result": "轻度依赖"
+      },
+      {
+        "code": "normal",
+        "minimum": 8,
+        "maximum": 8,
+        "result": "正常"
+      }
+    ]
+  },
+  "b04": {
+    "format": "cga.scale.v1",
+    "scale_code": "cga_b04",
+    "name": "视力简易评估表",
+    "scale_type": "感官功能",
+    "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.4，PDF物理页13（印刷页11）",
+    "sections": [
+      {
+        "code": "main",
+        "name": "视力简易评估（若平日佩戴老花镜或近视镜，应在佩戴眼镜的情况下评估）",
+        "questions": [
+          {
+            "code": "vision",
+            "text": "请选择符合当前视力情况的一项",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "能看清书报上的标准字体",
+                "score": 4
+              },
+              {
+                "code": "option_2",
+                "label": "能看清楚大字体，但看不清书报上的标准字体",
+                "score": 3
+              },
+              {
+                "code": "option_3",
+                "label": "视力有限，看不清报纸大标题，但能辨认物体",
+                "score": 2
+              },
+              {
+                "code": "option_4",
+                "label": "辨认物体有困难，但眼睛能跟随物体移动，只能看到光、颜色和形状",
+                "score": 1
+              },
+              {
+                "code": "option_5",
+                "label": "没有视力，眼睛不能跟随物体移动",
+                "score": 0
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "code": "band_1",
+        "minimum": 0,
+        "maximum": 0,
+        "result": "完全失明"
+      },
+      {
+        "code": "band_2",
+        "minimum": 1,
+        "maximum": 2,
+        "result": "盲"
+      },
+      {
+        "code": "band_3",
+        "minimum": 3,
+        "maximum": 3,
+        "result": "低视力"
+      },
+      {
+        "code": "band_4",
+        "minimum": 4,
+        "maximum": 4,
+        "result": "视力正常"
+      }
+    ]
+  },
+  "b06": {
+    "format": "cga.scale.v1",
+    "scale_code": "cga_b06",
+    "name": "听力简易评估表",
+    "scale_type": "感官功能",
+    "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.6，PDF物理页14（印刷页12）",
+    "sections": [
+      {
+        "code": "main",
+        "name": "听力简易评估（若平日佩戴助听器，应在佩戴助听器的情况下评估）",
+        "questions": [
+          {
+            "code": "hearing",
+            "text": "请选择符合当前听力情况的一项",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "可正常交谈，能听到电视、电话、门铃的声音",
+                "score": 4
+              },
+              {
+                "code": "option_2",
+                "label": "在轻声说话或说话距离超过2 m时听不清",
+                "score": 3
+              },
+              {
+                "code": "option_3",
+                "label": "正常交流有些困难，需在安静的环境或大声说话才能听到",
+                "score": 2
+              },
+              {
+                "code": "option_4",
+                "label": "讲话者大声说话或说话很慢，才能部分听见",
+                "score": 1
+              },
+              {
+                "code": "option_5",
+                "label": "完全听不见",
+                "score": 0
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "code": "band_1",
+        "minimum": 0,
+        "maximum": 0,
+        "result": "完全失聪"
+      },
+      {
+        "code": "band_2",
+        "minimum": 1,
+        "maximum": 2,
+        "result": "听力障碍"
+      },
+      {
+        "code": "band_3",
+        "minimum": 3,
+        "maximum": 3,
+        "result": "听力下降"
+      },
+      {
+        "code": "band_4",
+        "minimum": 4,
+        "maximum": 4,
+        "result": "听力正常"
+      }
+    ]
+  },
+  "b09": {
+    "format": "cga.scale.v1",
+    "scale_code": "cga_b09",
+    "name": "居家环境筛查表",
+    "scale_type": "居家环境",
+    "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.9，PDF物理页16（印刷页14）",
+    "sections": [
+      {
+        "code": "main",
+        "name": "居家环境筛查（按实际居家环境逐项回答）",
+        "questions": [
+          {
+            "code": "home_01",
+            "text": "通道是否无杂乱物品",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_02",
+            "text": "地板状况是否良好",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_03",
+            "text": "地板是否防滑",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_04",
+            "text": "地板上是否有固定的防滑垫",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_05",
+            "text": "灯的亮度是否能够让您看清东西",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_06",
+            "text": "在床上开关灯是否方便",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_07",
+            "text": "晚上外边的路灯、楼道的灯照明是否良好",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_08",
+            "text": "淋浴室和浴池旁是否有扶手",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_09",
+            "text": "在浴池和浴室是否有固定的防滑垫",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_10",
+            "text": "厕所是否接近浴室",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_11",
+            "text": "室内的楼梯旁是否都有可用的扶手",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_12",
+            "text": "室外的楼梯旁是否都有可用的扶手",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_13",
+            "text": "楼梯的边缘是否清晰",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "home_14",
+            "text": "房屋周围的路况是否良好",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "否",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "是",
+                "score": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "code": "band_1",
+        "minimum": 0,
+        "maximum": 14,
+        "result": "得分越低，表明居家环境风险越大。"
+      }
+    ]
+  },
+  "b10": {
+    "format": "cga.scale.v1",
+    "scale_code": "cga_b10",
+    "name": "衰弱评估（FRAIL量表）",
+    "scale_type": "衰弱",
+    "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.10，PDF物理页17（印刷页15）",
+    "sections": [
+      {
+        "code": "frail",
+        "name": "衰弱评估（统计具备条目数，保留各条观察期与无辅助条件）",
+        "questions": [
+          {
+            "code": "fatigue",
+            "text": "疲乏：过去4周内大部分时间或者所有时间感到疲乏",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "不具备",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "具备",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "resistance",
+            "text": "阻力增加/耐力减退：在不用任何辅助工具以及不用他人帮助的情况下，中途不休息爬1层楼梯有困难",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "不具备",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "具备",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "ambulation",
+            "text": "自由活动下降：在不用任何辅助工具以及不用他人帮助的情况下，走完1个街区（100 m）较困难",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "不具备",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "具备",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "illnesses",
+            "text": "疾病情况：医生曾经告诉你存在5种以上如下疾病：高血压、糖尿病、急性心脏疾病发作、卒中、恶性肿瘤（微小皮肤癌除外）、充血性心力衰竭、哮喘、关节炎、慢性肺病、肾脏疾病、心绞痛等",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "不具备",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "具备",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "code": "weight_loss",
+            "text": "体重下降：1年或更短时间内出现体重下降≥5%",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "不具备",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "具备",
+                "score": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "code": "band_1",
+        "minimum": 0,
+        "maximum": 0,
+        "result": "无衰弱"
+      },
+      {
+        "code": "band_2",
+        "minimum": 1,
+        "maximum": 2,
+        "result": "衰弱前期"
+      },
+      {
+        "code": "band_3",
+        "minimum": 3,
+        "maximum": 5,
+        "result": "衰弱"
+      }
+    ]
+  },
+  "b11": {
+    "format": "cga.scale.v1",
+    "scale_code": "cga_b11",
+    "name": "尿失禁问卷表（简表）",
+    "scale_type": "尿失禁",
+    "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.11，PDF物理页18（印刷页16）",
+    "sections": [
+      {
+        "code": "score",
+        "name": "评估最近4周的漏尿情况（用于尿失禁筛查阳性者，由评估人员核实）",
+        "questions": [
+          {
+            "code": "frequency",
+            "text": "漏尿频次",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "从不",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "大约每周1次或更少",
+                "score": 1
+              },
+              {
+                "code": "option_3",
+                "label": "每周2～3次",
+                "score": 2
+              },
+              {
+                "code": "option_4",
+                "label": "大约每天1次",
+                "score": 3
+              },
+              {
+                "code": "option_5",
+                "label": "每天＞1次",
+                "score": 4
+              },
+              {
+                "code": "option_6",
+                "label": "一直",
+                "score": 5
+              }
+            ]
+          },
+          {
+            "code": "amount",
+            "text": "漏尿量",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "没有",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "少量",
+                "score": 2
+              },
+              {
+                "code": "option_3",
+                "label": "中等量",
+                "score": 4
+              },
+              {
+                "code": "option_4",
+                "label": "大量",
+                "score": 6
+              }
+            ]
+          },
+          {
+            "code": "impact",
+            "text": "漏尿对日常生活的影响程度（0分为无任何影响，10分为影响极重）",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "0",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "1",
+                "score": 1
+              },
+              {
+                "code": "option_3",
+                "label": "2",
+                "score": 2
+              },
+              {
+                "code": "option_4",
+                "label": "3",
+                "score": 3
+              },
+              {
+                "code": "option_5",
+                "label": "4",
+                "score": 4
+              },
+              {
+                "code": "option_6",
+                "label": "5",
+                "score": 5
+              },
+              {
+                "code": "option_7",
+                "label": "6",
+                "score": 6
+              },
+              {
+                "code": "option_8",
+                "label": "7",
+                "score": 7
+              },
+              {
+                "code": "option_9",
+                "label": "8",
+                "score": 8
+              },
+              {
+                "code": "option_10",
+                "label": "9",
+                "score": 9
+              },
+              {
+                "code": "option_11",
+                "label": "10",
+                "score": 10
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "context",
+        "name": "漏尿发生情境（可多选，不计分）",
+        "questions": [
+          {
+            "code": "leak_context",
+            "text": "什么时候发生漏尿（请选择适合您的情况）",
+            "type": "multiple_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "从不漏尿"
+              },
+              {
+                "code": "option_2",
+                "label": "在未到达厕所之前就有漏尿"
+              },
+              {
+                "code": "option_3",
+                "label": "在咳嗽和打喷嚏时漏尿"
+              },
+              {
+                "code": "option_4",
+                "label": "在睡着时漏尿"
+              },
+              {
+                "code": "option_5",
+                "label": "在活动和体育运动时漏尿"
+              },
+              {
+                "code": "option_6",
+                "label": "在小便结束和穿好衣服时漏尿"
+              },
+              {
+                "code": "option_7",
+                "label": "没有明显原因的漏尿"
+              },
+              {
+                "code": "option_8",
+                "label": "一直漏尿"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "code": "band_1",
+        "minimum": 0,
+        "maximum": 21,
+        "result": "总分越高，表示尿失禁的程度越严重。"
+      }
+    ]
+  },
+  "b14": {
+    "format": "cga.scale.v1",
+    "scale_code": "cga_b14",
+    "name": "慢性疼痛数字评定量表",
+    "scale_type": "慢性疼痛",
+    "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.14，PDF物理页21（印刷页19）",
+    "sections": [
+      {
+        "code": "main",
+        "name": "慢性疼痛数字评定（用于慢性疼痛筛查阳性且能自评者，由评估人员核实适用性）",
+        "questions": [
+          {
+            "code": "pain",
+            "text": "请选择符合当前疼痛情况的一项",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "无疼痛",
+                "score": 0
+              },
+              {
+                "code": "option_2",
+                "label": "翻身、咳嗽、深呼吸时感疼痛",
+                "score": 1
+              },
+              {
+                "code": "option_3",
+                "label": "翻身或咳嗽时感疼痛，静息时无疼痛",
+                "score": 2
+              },
+              {
+                "code": "option_4",
+                "label": "咳嗽或深呼吸时感疼痛，静息时无疼痛",
+                "score": 3
+              },
+              {
+                "code": "option_5",
+                "label": "静息时感间歇疼痛（开始影响生活质量）",
+                "score": 4
+              },
+              {
+                "code": "option_6",
+                "label": "静息时感持续疼痛",
+                "score": 5
+              },
+              {
+                "code": "option_7",
+                "label": "静息时感疼痛较重",
+                "score": 6
+              },
+              {
+                "code": "option_8",
+                "label": "疼痛较重，翻转不安，无法入睡",
+                "score": 7
+              },
+              {
+                "code": "option_9",
+                "label": "持续疼痛难忍，全身大汗",
+                "score": 8
+              },
+              {
+                "code": "option_10",
+                "label": "剧烈疼痛，无法忍受",
+                "score": 9
+              },
+              {
+                "code": "option_11",
+                "label": "极度疼痛，生不如死",
+                "score": 10
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "code": "band_1",
+        "minimum": 0,
+        "maximum": 0,
+        "result": "无疼痛"
+      },
+      {
+        "code": "band_2",
+        "minimum": 1,
+        "maximum": 3,
+        "result": "轻度疼痛"
+      },
+      {
+        "code": "band_3",
+        "minimum": 4,
+        "maximum": 6,
+        "result": "中度疼痛"
+      },
+      {
+        "code": "band_4",
+        "minimum": 7,
+        "maximum": 10,
+        "result": "重度疼痛"
+      }
+    ]
+  },
+  "b16": {
+    "format": "cga.scale.v1",
+    "scale_code": "cga_b16",
+    "name": "压力性损伤风险评估量表",
+    "scale_type": "压力性损伤",
+    "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.16，PDF物理页23（印刷页21）",
+    "sections": [
+      {
+        "code": "pressure",
+        "name": "由评估人员核实适用性并评估（原标准未给出19～23分风险等级，须人工复核）",
+        "questions": [
+          {
+            "code": "sensory",
+            "text": "感觉",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "完全受限",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "非常受限",
+                "score": 2
+              },
+              {
+                "code": "option_3",
+                "label": "轻度受限",
+                "score": 3
+              },
+              {
+                "code": "option_4",
+                "label": "未受损害",
+                "score": 4
+              }
+            ]
+          },
+          {
+            "code": "moisture",
+            "text": "潮湿",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "持久潮湿",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "非常潮湿",
+                "score": 2
+              },
+              {
+                "code": "option_3",
+                "label": "偶尔潮湿",
+                "score": 3
+              },
+              {
+                "code": "option_4",
+                "label": "很少潮湿",
+                "score": 4
+              }
+            ]
+          },
+          {
+            "code": "activity",
+            "text": "活动",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "卧床不起",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "局限于椅",
+                "score": 2
+              },
+              {
+                "code": "option_3",
+                "label": "偶尔步行",
+                "score": 3
+              },
+              {
+                "code": "option_4",
+                "label": "经常步行",
+                "score": 4
+              }
+            ]
+          },
+          {
+            "code": "mobility",
+            "text": "移动",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "完全不能",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "严重受限",
+                "score": 2
+              },
+              {
+                "code": "option_3",
+                "label": "轻度受限",
+                "score": 3
+              },
+              {
+                "code": "option_4",
+                "label": "不受限",
+                "score": 4
+              }
+            ]
+          },
+          {
+            "code": "nutrition",
+            "text": "营养",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "非常差",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "可能不足",
+                "score": 2
+              },
+              {
+                "code": "option_3",
+                "label": "适当",
+                "score": 3
+              },
+              {
+                "code": "option_4",
+                "label": "良好",
+                "score": 4
+              }
+            ]
+          },
+          {
+            "code": "friction",
+            "text": "摩擦和剪切力",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "code": "option_1",
+                "label": "有问题",
+                "score": 1
+              },
+              {
+                "code": "option_2",
+                "label": "有潜在问题",
+                "score": 2
+              },
+              {
+                "code": "option_3",
+                "label": "无明显问题",
+                "score": 3
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "code": "band_1",
+        "minimum": 6,
+        "maximum": 9,
+        "result": "极高度危险"
+      },
+      {
+        "code": "band_2",
+        "minimum": 10,
+        "maximum": 12,
+        "result": "高度危险"
+      },
+      {
+        "code": "band_3",
+        "minimum": 13,
+        "maximum": 14,
+        "result": "中度危险"
+      },
+      {
+        "code": "band_4",
+        "minimum": 15,
+        "maximum": 18,
+        "result": "低度危险"
+      }
+    ]
+  }
+}

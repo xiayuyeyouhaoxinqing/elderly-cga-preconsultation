@@ -4,6 +4,7 @@
 
 export * from './systemConfig';
 export * from './nursingPlan';
+export * from './interventionPlan';
 
 // 用户角色
 export type UserRole = 'nurse' | 'patient';
@@ -292,6 +293,7 @@ export interface AssessmentQuestion {
   options?: AssessmentOption[];
   validationRule?: QuestionValidationRule;
   assistAllowed?: boolean;
+  staffOnly?: boolean;
   conditionalLogic?: {
     showIf: QuestionDisplayCondition[];
   };

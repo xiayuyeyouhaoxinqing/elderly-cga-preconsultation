@@ -9,6 +9,7 @@ import { runtimeConfig } from '@/lib/runtime/config';
 import { useUserStore } from '@/lib/stores/useUserStore';
 import { hasStaffPermission } from '@/lib/staffPermissions';
 import { filterReportVersions, type ReportStatusFilter } from '@/lib/reportStatusFilter';
+import { reportSortOptions, sortReportVersions, type ReportSortOrder } from '@/lib/reportListSort';
 
 const states = { draft: '草稿', pending_review: '待审核', returned: '已退回', signed: '已签署' };
 const actionClass = 'inline-flex min-h-11 items-center rounded-xl border border-primary px-4 py-2 text-sm font-medium text-primary hover:bg-primary-tint disabled:opacity-50';
@@ -19,6 +20,7 @@ export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) 
   const user = useUserStore(state => state.user);
   const [rows, setRows] = useState<ReportVersionSummary[]>([]);
   const [statusFilter, setStatusFilter] = useState<ReportStatusFilter>('all');
+  const [sortOrder, setSortOrder] = useState<ReportSortOrder>('server');
   const [reviewers, setReviewers] = useState<Reviewer[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [selected, setSelected] = useState<ReportVersion | null>(null);
@@ -75,7 +77,10 @@ export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) 
   }
 
   const latest = rows[0];
-  const visibleRows = taskId ? rows : filterReportVersions(rows, statusFilter);
+  // 任务版本历史保持服务端顺序；医生审核列表先按状态筛选，再按所选方式稳定排序
+  const visibleRows = taskId
+    ? rows
+    : sortReportVersions(filterReportVersions(rows, statusFilter), sortOrder);
   const canSend = taskId && selected?.id === latest?.id && selected?.state === 'draft';
   const canDecide = !taskId && selected?.state === 'pending_review' && selected.reviewerStaffId === user?.id;
   return <NurseLayout wide>
@@ -108,6 +113,11 @@ export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) 
               value={statusFilter} disabled={busy} onChange={event => setStatusFilter(event.target.value as ReportStatusFilter)}>
               <option value="all">全部</option><option value="pending_review">待审核</option>
               <option value="returned">已退回</option><option value="signed">已签署</option>
+            </select>
+            <label htmlFor="report-sort">排序</label>
+            <select id="report-sort" className="min-h-11 rounded-xl border border-border bg-white px-3"
+              value={sortOrder} disabled={busy} onChange={event => setSortOrder(event.target.value as ReportSortOrder)}>
+              {reportSortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
             {loaded && <span role="status">匹配 {visibleRows.length} 份，共 {rows.length} 份</span>}
           </div>}
@@ -148,7 +158,7 @@ export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) 
             <button className={actionClass} onClick={() => window.print()}>打印签署版 / 另存 PDF</button>
           </div>}
         </section>
-        {selected && <ReportContent report={selected.report} version={selected} />}
+        {selected && <ReportContent key={selected.id} report={selected.report} version={selected} />}
       </>}
     </div>
   </NurseLayout>;

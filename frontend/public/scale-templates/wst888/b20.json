@@ -1,0 +1,131 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b20_v1",
+  "scale_code": "cga_b20",
+  "name": "营养不良标准（GLIM）",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.20，PDF物理页26（印刷页24）",
+  "sections": [
+    {
+      "code": "b20",
+      "name": "由医务人员采集并确认：表现型与病因型各至少一项才符合诊断组合；肌肉指标可记录多种测量，任一阳性成立，未测不当阴性",
+      "questions": [
+        {
+          "code": "age",
+          "text": "年龄（岁）",
+          "type": "integer",
+          "required": true,
+          "minimum": 0,
+          "maximum": 130
+        },
+        {
+          "code": "sex",
+          "text": "用于原表肌肉减少阈值的性别",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "male",
+              "label": "男"
+            },
+            {
+              "code": "female",
+              "label": "女"
+            }
+          ]
+        },
+        {
+          "code": "loss6",
+          "text": "过去6个月以内体质量减轻百分比（%）",
+          "type": "decimal",
+          "required": true,
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "code": "loss_over6",
+          "text": "过去6个月以上体质量减轻百分比（%）",
+          "type": "decimal",
+          "required": true,
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "code": "bmi",
+          "text": "BMI（kg/m²）",
+          "type": "decimal",
+          "required": true,
+          "minimum": 1,
+          "maximum": 100
+        },
+        {
+          "code": "dxa",
+          "text": "骨骼肌指数（DXA，kg/m²；未测留空）",
+          "type": "decimal",
+          "required": false,
+          "minimum": 0,
+          "maximum": 50
+        },
+        {
+          "code": "bia",
+          "text": "骨骼肌指数（BIA，kg/m²；未测留空）",
+          "type": "decimal",
+          "required": false,
+          "minimum": 0,
+          "maximum": 50
+        },
+        {
+          "code": "ffmi",
+          "text": "去脂体质指数（kg/m²；未测留空）",
+          "type": "decimal",
+          "required": false,
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "code": "energy",
+          "text": "能量摄入占需求量百分比（%）",
+          "type": "decimal",
+          "required": true,
+          "minimum": 0,
+          "maximum": 500
+        },
+        {
+          "code": "energy_days",
+          "text": "上述能量摄入状态持续天数",
+          "type": "integer",
+          "required": true,
+          "minimum": 0,
+          "maximum": 36500
+        },
+        {
+          "code": "reduced_days",
+          "text": "持续减少摄入天数",
+          "type": "integer",
+          "required": true,
+          "minimum": 0,
+          "maximum": 36500
+        },
+        {
+          "code": "gi",
+          "text": "存在导致消化、吸收障碍的慢性消化道症状",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "acute_inflammation",
+          "text": "存在急性疾病或损伤",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "chronic_inflammation",
+          "text": "存在慢性疾病相关炎症",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "rules": []
+}

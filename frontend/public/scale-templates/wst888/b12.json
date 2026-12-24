@@ -1,0 +1,109 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b12_v1",
+  "scale_code": "cga_b12",
+  "name": "便秘症状评估表",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.12，PDF物理页19（印刷页17）",
+  "sections": [
+    {
+      "code": "b12",
+      "name": "用于便秘筛查阳性者；仅记录症状，不计算总分，便秘及便秘类型由医务人员判断",
+      "questions": [
+        {
+          "code": "duration_months",
+          "text": "症状开始到现在持续时间（月，年可换算为月）",
+          "type": "decimal",
+          "required": true,
+          "minimum": 0,
+          "maximum": 1800
+        },
+        {
+          "code": "symptom_months",
+          "text": "其中约有症状的时间（月）",
+          "type": "decimal",
+          "required": true,
+          "minimum": 0,
+          "maximum": 1800
+        },
+        {
+          "code": "symptoms",
+          "text": "是否有以下症状（可多选；无症状请仅选无）",
+          "type": "multiple_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "frequency",
+              "label": "排便次数减少（每周＜3次）"
+            },
+            {
+              "code": "incomplete",
+              "label": "排便不尽感"
+            },
+            {
+              "code": "blockage",
+              "label": "排便时肛门直肠堵塞感"
+            },
+            {
+              "code": "time",
+              "label": "排便费时"
+            },
+            {
+              "code": "manual",
+              "label": "需要手法辅助排便"
+            },
+            {
+              "code": "abdominal",
+              "label": "腹痛、腹部不适，排便后缓解"
+            },
+            {
+              "code": "none",
+              "label": "无上述症状"
+            }
+          ]
+        },
+        {
+          "code": "stool",
+          "text": "有症状时的粪便性状（可多选）",
+          "type": "multiple_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "type1",
+              "label": "数个干球状便，如坚果，很难排出"
+            },
+            {
+              "code": "type2",
+              "label": "腊肠样，很硬"
+            },
+            {
+              "code": "type3",
+              "label": "腊肠样，表面有裂缝"
+            },
+            {
+              "code": "type4",
+              "label": "腊肠样或蛇状，光滑而柔软"
+            },
+            {
+              "code": "type5",
+              "label": "柔软团块，切缘清楚（容易排出）"
+            },
+            {
+              "code": "type6",
+              "label": "松散的碎片，边缘破糟，或糊状便"
+            },
+            {
+              "code": "type7",
+              "label": "水样便"
+            },
+            {
+              "code": "none",
+              "label": "无症状，无法评价有症状时性状"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": []
+}

@@ -1,0 +1,204 @@
+{
+  "format": "cga.scale.v1",
+  "scale_code": "cga_b16",
+  "name": "压力性损伤风险评估量表",
+  "scale_type": "压力性损伤",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.16，PDF物理页23（印刷页21）",
+  "sections": [
+    {
+      "code": "pressure",
+      "name": "由评估人员核实适用性并评估（原标准未给出19～23分风险等级，须人工复核）",
+      "questions": [
+        {
+          "code": "sensory",
+          "text": "感觉",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "完全受限",
+              "score": 1
+            },
+            {
+              "code": "option_2",
+              "label": "非常受限",
+              "score": 2
+            },
+            {
+              "code": "option_3",
+              "label": "轻度受限",
+              "score": 3
+            },
+            {
+              "code": "option_4",
+              "label": "未受损害",
+              "score": 4
+            }
+          ]
+        },
+        {
+          "code": "moisture",
+          "text": "潮湿",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "持久潮湿",
+              "score": 1
+            },
+            {
+              "code": "option_2",
+              "label": "非常潮湿",
+              "score": 2
+            },
+            {
+              "code": "option_3",
+              "label": "偶尔潮湿",
+              "score": 3
+            },
+            {
+              "code": "option_4",
+              "label": "很少潮湿",
+              "score": 4
+            }
+          ]
+        },
+        {
+          "code": "activity",
+          "text": "活动",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "卧床不起",
+              "score": 1
+            },
+            {
+              "code": "option_2",
+              "label": "局限于椅",
+              "score": 2
+            },
+            {
+              "code": "option_3",
+              "label": "偶尔步行",
+              "score": 3
+            },
+            {
+              "code": "option_4",
+              "label": "经常步行",
+              "score": 4
+            }
+          ]
+        },
+        {
+          "code": "mobility",
+          "text": "移动",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "完全不能",
+              "score": 1
+            },
+            {
+              "code": "option_2",
+              "label": "严重受限",
+              "score": 2
+            },
+            {
+              "code": "option_3",
+              "label": "轻度受限",
+              "score": 3
+            },
+            {
+              "code": "option_4",
+              "label": "不受限",
+              "score": 4
+            }
+          ]
+        },
+        {
+          "code": "nutrition",
+          "text": "营养",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "非常差",
+              "score": 1
+            },
+            {
+              "code": "option_2",
+              "label": "可能不足",
+              "score": 2
+            },
+            {
+              "code": "option_3",
+              "label": "适当",
+              "score": 3
+            },
+            {
+              "code": "option_4",
+              "label": "良好",
+              "score": 4
+            }
+          ]
+        },
+        {
+          "code": "friction",
+          "text": "摩擦和剪切力",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "option_1",
+              "label": "有问题",
+              "score": 1
+            },
+            {
+              "code": "option_2",
+              "label": "有潜在问题",
+              "score": 2
+            },
+            {
+              "code": "option_3",
+              "label": "无明显问题",
+              "score": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "band_1",
+      "minimum": 6,
+      "maximum": 9,
+      "result": "极高度危险"
+    },
+    {
+      "code": "band_2",
+      "minimum": 10,
+      "maximum": 12,
+      "result": "高度危险"
+    },
+    {
+      "code": "band_3",
+      "minimum": 13,
+      "maximum": 14,
+      "result": "中度危险"
+    },
+    {
+      "code": "band_4",
+      "minimum": 15,
+      "maximum": 18,
+      "result": "低度危险"
+    }
+  ]
+}

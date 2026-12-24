@@ -1,0 +1,107 @@
+{
+  "format": "cga.scale.v2",
+  "standard_tool": "wst888_2026_b03_v1",
+  "scale_code": "cga_b03",
+  "name": "简易体能状况量表",
+  "scale_type": "老年综合评估",
+  "source": "WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录B 表B.3，PDF物理页12（印刷页10）",
+  "sections": [
+    {
+      "code": "b03",
+      "name": "由评估人员现场操作：平衡三位置各10秒，4 m步速测量两次，起坐双手交叉胸前；时间按0.01秒记录",
+      "questions": [
+        {
+          "code": "parallel",
+          "text": "A.并排站立（保持10 s；不尝试则结束平衡测试）",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "code": "held",
+              "label": "保持10 s"
+            },
+            {
+              "code": "failed",
+              "label": "未保持10 s"
+            },
+            {
+              "code": "not_attempted",
+              "label": "不尝试（结束平衡测试）"
+            }
+          ]
+        },
+        {
+          "code": "semi",
+          "text": "B.半足距站立（并排未选择不尝试时进行）",
+          "type": "single_choice",
+          "required": false,
+          "options": [
+            {
+              "code": "held",
+              "label": "保持10 s"
+            },
+            {
+              "code": "failed",
+              "label": "未保持10 s"
+            },
+            {
+              "code": "not_attempted",
+              "label": "不尝试（结束平衡测试）"
+            }
+          ]
+        },
+        {
+          "code": "tandem",
+          "text": "C.全足距站立保持时间（秒；如不尝试填0并在观察记录注明）",
+          "type": "decimal",
+          "required": false,
+          "minimum": 0,
+          "maximum": 10
+        },
+        {
+          "code": "walk_completed",
+          "text": "是否能完成4 m步速测试（两次测量取最佳值）",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "walk1",
+          "text": "第一次4 m步行时间（秒，按0.01秒记录）",
+          "type": "decimal",
+          "required": false,
+          "minimum": 0.01,
+          "maximum": 3600
+        },
+        {
+          "code": "walk2",
+          "text": "第二次4 m步行时间（秒，按0.01秒记录）",
+          "type": "decimal",
+          "required": false,
+          "minimum": 0.01,
+          "maximum": 3600
+        },
+        {
+          "code": "chair_completed",
+          "text": "是否能完成双手交叉胸前的5次起-坐试验",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "code": "chair",
+          "text": "5次起-坐时间（秒，按0.01秒记录；超过60秒计0分）",
+          "type": "decimal",
+          "required": false,
+          "minimum": 0.01,
+          "maximum": 3600
+        },
+        {
+          "code": "observation",
+          "text": "现场操作、未尝试或不能完成原因（原始观察）",
+          "type": "textarea",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "rules": []
+}
