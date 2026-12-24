@@ -38,6 +38,11 @@ import type {
   NursingPlan,
   NursingPlanUpdate,
   QuestionnaireSnapshot,
+  ReassessmentBatch,
+  ReassessmentComparison,
+  ReassessmentCreateInput,
+  ReassessmentListFilters,
+  ReassessmentOptions,
   User,
 } from '@/lib/types';
 
@@ -409,6 +414,24 @@ export interface CareRepository {
     revisionReason: string,
     signal?: AbortSignal
   ): Promise<InterventionPlan>;
+  listReassessmentOptions(
+    sourceTaskId: string,
+    signal?: AbortSignal
+  ): Promise<ReassessmentOptions>;
+  createReassessment(
+    input: ReassessmentCreateInput,
+    signal?: AbortSignal
+  ): Promise<ReassessmentBatch>;
+  listReassessments(
+    filters?: ReassessmentListFilters,
+    signal?: AbortSignal
+  ): Promise<ReassessmentBatch[]>;
+  getReassessment(batchId: number, signal?: AbortSignal): Promise<ReassessmentBatch>;
+  getReassessmentComparison(
+    batchId: number,
+    signal?: AbortSignal
+  ): Promise<ReassessmentComparison>;
+  cancelReassessment(batchId: number, signal?: AbortSignal): Promise<ReassessmentBatch>;
   getDialogueSnapshot(
     task: CareTask,
     signal?: AbortSignal

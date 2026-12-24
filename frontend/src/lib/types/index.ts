@@ -5,6 +5,7 @@
 export * from './systemConfig';
 export * from './nursingPlan';
 export * from './interventionPlan';
+export * from './reassessment';
 
 // 用户角色
 export type UserRole = 'nurse' | 'patient';
