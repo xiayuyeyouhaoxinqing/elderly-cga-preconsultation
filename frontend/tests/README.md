@@ -7,7 +7,7 @@ pnpm -C frontend test        # 只跑单元测试
 pnpm -C frontend check       # test + lint + typecheck + build
 ```
 
-当前基线（`dev` @ `f0f2b6d`）：**42 个测试文件、209 项全部通过**，耗时约 10 秒。
+本批验证（基于`dev` @ `696811d`）：**44个测试文件、259项通过**。浏览器验收另行统计。
 
 ## 1 测试范围
 
@@ -58,6 +58,10 @@ pnpm -C frontend check       # test + lint + typecheck + build
 以上单元测试不覆盖真实接口联调、越权与并发、数据库迁移、设备实机、PDF打印与文件下载、浏览器兼容性矩阵。
 
 ## 6 A5浏览器回归补充
+
+患者问卷路径另用`tests/browser/patient-path.mjs`：六视口检查受限/专业题目隐藏、0值保存、
+409错误、取消重新加载保留输入、更新范围后无可填写项不冒认完成。
+所有API由合成夹具拦截，仅允许两次内存模拟草稿请求，不连接实际业务服务；依赖及构建方法同下。
 
 补充：A5共用职工导航使用 `tests/browser/staff-navigation.mjs` 自动浏览器验证，
 拦截只读合成API响应，拒绝写请求；与以上纯函数单元测试分开统计。

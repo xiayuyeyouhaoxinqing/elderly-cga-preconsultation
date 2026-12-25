@@ -47,6 +47,8 @@ class QuestionnaireQuestionDto(BaseModel):
     options: list[QuestionnaireOptionDto] = Field(default_factory=list)
     assist_allowed: bool = False
     staff_only: bool = False
+    collection_blocked: bool = False
+    collection_block_reason: str | None = None
 
 
 class QuestionnaireAnswerDto(BaseModel):

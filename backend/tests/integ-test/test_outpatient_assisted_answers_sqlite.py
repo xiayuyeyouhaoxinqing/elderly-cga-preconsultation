@@ -32,6 +32,7 @@ from app.models.assessment_template import (
     AssessmentSection,
 )
 from app.models.base import Base, get_db
+from app.models.assessment_workflow import AssessmentPathRevision
 from app.models.patient_assistance import PatientAssistanceAuthorization
 from app.models.patient_portal import ConsentDocument, ConsentDocumentVersion, ConsentRecord
 from app.models.patient_task import CareTask, Patient, PatientEncounter
@@ -80,6 +81,7 @@ def _tables():
         Patient.__table__,
         PatientEncounter.__table__,
         CareTask.__table__,
+        AssessmentPathRevision.__table__,
         ConsentDocument.__table__,
         ConsentDocumentVersion.__table__,
         ConsentRecord.__table__,

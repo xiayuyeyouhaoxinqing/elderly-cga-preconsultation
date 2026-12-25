@@ -227,6 +227,8 @@ describe('API mappers', () => {
           section_id: 3,
           section_name: '基本情况',
           question_code: 'fall_history',
+          collection_blocked: true,
+          collection_block_reason: '当前路径标记该工具不适用',
           question_text: '近期是否发生跌倒？',
           question_type: 'boolean',
           value_type: 'boolean',
@@ -258,6 +260,8 @@ describe('API mappers', () => {
       questionType: 'boolean',
       sectionName: '基本情况',
       required: true,
+      collectionBlocked: true,
+      collectionBlockReason: '当前路径标记该工具不适用',
     });
     expect(questionnaire.answerValues['100']).toBe(false);
     expect(questionnaire.submissionId).toBe('34');

@@ -1,5 +1,9 @@
 # PostgreSQL 集成测试
 
+患者普通问卷路径回归为`test_patient_path_live.py`，使用下方相同的隔离PG/Redis与
+`TEST_WEEK2_LIVE_SERVICES=1`设置。执行`uv run pytest tests/integ-test/test_patient_path_live.py -q`，
+覆盖患者实际Cookie、混合请求回滚、必填范围、历史0分、已批准处置、恢复采集及全排除不建空记录。
+
 路径与标准工具入口一致性使用`test_collection_path_live.py`，复用下方
 `TEST_WEEK2_LIVE_SERVICES=1`及隔离`APP_DATABASE__*`/`APP_REDIS__*`配置。
 运行`uv run pytest tests/integ-test/test_collection_path_live.py -q`，覆盖筛查/互选排除、

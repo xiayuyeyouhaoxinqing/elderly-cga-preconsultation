@@ -410,6 +410,8 @@ export interface QuestionnaireQuestionDto {
   options?: QuestionnaireOptionDto[];
   assist_allowed?: boolean;
   staff_only?: boolean;
+  collection_blocked?: boolean;
+  collection_block_reason?: string | null;
 }
 
 export interface QuestionnaireAnswerDto {

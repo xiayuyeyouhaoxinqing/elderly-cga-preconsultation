@@ -1,6 +1,13 @@
-import type { AssessmentQuestion, PrototypeAnswerValue } from '@/lib/types';
+import type { AssessmentQuestion, PrototypeAnswerValue, AnswerSourceMap } from '@/lib/types';
 
 type Answers = Record<string, PrototypeAnswerValue>;
+
+export function patientQuestionnaireInput(questions: AssessmentQuestion[], values: Answers, sources: AnswerSourceMap) {
+  const allowed = new Set(questions.filter(q => !q.staffOnly && !q.collectionBlocked && !q.derived).map(q => q.id));
+  const answers = Object.fromEntries(Object.entries(values).filter(([id]) => allowed.has(id)));
+  const answerSources = Object.fromEntries(Object.entries(sources).filter(([id]) => Object.hasOwn(answers, id)));
+  return { answers, answerSources };
+}
 
 function hasAnswer(answer: PrototypeAnswerValue | undefined): boolean {
   if (Array.isArray(answer)) return answer.length > 0;

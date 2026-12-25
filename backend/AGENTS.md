@@ -10,7 +10,10 @@
 
 标准工具新提交与现场记录的新增/修订/提交共用`assessment_path_service.assert_collection_allowed`，
 必须在任务锁内读取最新路径，拒绝明确不适用或已批准结束采集的工具。标准工具的相同内容旧请求重放在该检查之前返回，不能因此追加记录。
-无路径的历史任务保留原行为；本规则不替代临床资质校验，也不隐含覆盖患者普通问卷入口。
+无路径的历史任务保留原行为，本规则不替代临床资质校验。
+患者普通问卷也读取`collection_restrictions`：受限答案/来源请求整体拒绝，受限工具不生成空提交或参与本次患者必填。
+QuestionnaireQuestionDto的collection_blocked/collection_block_reason为只读路径状态，旧答案及得分继续返回供历史查询和报告消费。
+患者路径回归见`tests/integ-test/test_patient_path_live.py`；禁止通过删除历史数据或将例外写成0分来“完成”任务。
 真实Cookie、PostgreSQL/Redis回归入口为`tests/integ-test/test_collection_path_live.py`。
 
 ## 真实模型联调约定

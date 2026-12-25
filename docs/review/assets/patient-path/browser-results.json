@@ -1,0 +1,41 @@
+{
+  "synthetic_only": true,
+  "browser": "159.0.4402.78",
+  "sizes": [
+    [
+      320,
+      640
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      820,
+      1180
+    ],
+    [
+      1440,
+      960
+    ],
+    [
+      1080,
+      1920
+    ],
+    [
+      844,
+      390
+    ]
+  ],
+  "blocked_and_staff_questions_hidden": true,
+  "no_horizontal_overflow": true,
+  "zero_saved": true,
+  "saved_payload_has_only_collectible_fields": true,
+  "conflict_displayed": true,
+  "cancelled_reload_preserves_unsaved_input": true,
+  "reload_applies_latest_scope": true,
+  "no_fake_completion_or_submit_when_empty": true,
+  "intercepted_synthetic_writes": 2,
+  "errors": [],
+  "unknown": []
+}

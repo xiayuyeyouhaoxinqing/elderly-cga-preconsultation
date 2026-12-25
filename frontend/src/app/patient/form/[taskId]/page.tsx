@@ -12,7 +12,7 @@ import { Progress } from '@/components/shared/Progress';
 import { Badge } from '@/components/shared/Badge';
 import { IntegrationStatus } from '@/components/shared/IntegrationStatus';
 import { careRepository } from '@/lib/repositories';
-import { getQuestionnaireProgress, validateQuestionnaireQuestions } from '@/lib/patient/questionnaireProgress';
+import { getQuestionnaireProgress, validateQuestionnaireQuestions, patientQuestionnaireInput } from '@/lib/patient/questionnaireProgress';
 import { useQuestionnaireReadingStore } from '@/lib/stores/useQuestionnaireReadingStore';
 import { useVerifiedPatientTasks } from '@/lib/patient/useVerifiedPatientTasks';
 import { runtimeConfig } from '@/lib/runtime/config';
@@ -79,6 +79,10 @@ export default function PatientFormPage() {
     () => apiMode ? { ...questionnaire?.answerValues, ...edits } : mockAnswers,
     [apiMode, edits, mockAnswers, questionnaire]
   );
+  const requestInput = useMemo(
+    () => patientQuestionnaireInput(questionnaire?.questions ?? [], edits, answerSources),
+    [questionnaire, edits, answerSources]
+  );
 
   useEffect(() => {
     if (!apiMode || !hasTask) return;
@@ -129,11 +133,14 @@ export default function PatientFormPage() {
       saveQueue.current = saveQueue.current.then(async () => {
         if (!current) return;
         try {
-          await careRepository.saveQuestionnaireDraft(taskId, edits, undefined, answerSources);
+          await careRepository.saveQuestionnaireDraft(taskId, requestInput.answers, undefined, requestInput.answerSources);
           lastSaved.current = edits;
-          if (current) setDraftStatus('saved');
-        } catch {
-          if (current) setDraftStatus('error');
+          if (current) { setDraftStatus('saved'); setSubmitError(''); }
+        } catch (error) {
+          if (current) {
+            setDraftStatus('error');
+            setSubmitError(error instanceof Error ? error.message : '草稿保存失败，请重试');
+          }
         }
       });
     }, 600);
@@ -141,7 +148,7 @@ export default function PatientFormPage() {
       current = false;
       globalThis.clearTimeout(timer);
     };
-  }, [answerSources, apiMode, edits, isSubmitting, leaving, taskId, writable]);
+  }, [requestInput, apiMode, edits, isSubmitting, leaving, taskId, writable]);
 
   async function saveAndExit() {
     if (leaving || isSubmitting) return;
@@ -150,7 +157,7 @@ export default function PatientFormPage() {
     try {
       await saveQueue.current;
       if (apiMode && writable && edits !== lastSaved.current) {
-        await careRepository.saveQuestionnaireDraft(taskId, edits, undefined, answerSources);
+        await careRepository.saveQuestionnaireDraft(taskId, requestInput.answers, undefined, requestInput.answerSources);
         lastSaved.current = edits;
       }
       router.push(`/patient/tasks/${taskId}`);
@@ -165,7 +172,7 @@ export default function PatientFormPage() {
   const visibleQuestions = useMemo(
     () => {
       if (apiMode) {
-        return questionnaire?.questions.filter(question => !question.staffOnly) ?? [];
+        return questionnaire?.questions.filter(question => !question.staffOnly && !question.collectionBlocked) ?? [];
       }
       return getVisibleQuestions(
         answers,
@@ -266,7 +273,7 @@ export default function PatientFormPage() {
     setSubmitError('');
     try {
       await saveQueue.current;
-      await careRepository.submitQuestionnaire(taskId, apiMode ? edits : answers, undefined, apiMode ? answerSources : undefined);
+      await careRepository.submitQuestionnaire(taskId, apiMode ? requestInput.answers : answers, undefined, apiMode ? requestInput.answerSources : undefined);
       if (apiMode) {
         lastSaved.current = edits;
         setQuestionnaire((current) => current && { ...current, status: 'submitted' });
@@ -340,8 +347,8 @@ export default function PatientFormPage() {
 
   const returned = apiMode ? questionnaireStatus === 'returned' : mockReview?.status === 'returned';
   if (apiMode && questionnaire && visibleQuestions.length === 0) {
-    return <PatientLayout title="现场评估" showBack><div className="p-5">
-      <p className="rounded-2xl border border-border bg-surface p-5 text-lg">本任务需由评估人员现场采集，请联系医院职工协助完成。</p>
+    return <PatientLayout title="评估安排" showBack><div className="p-5">
+      <p className="rounded-2xl border border-border bg-surface p-5 text-lg">当前没有需要您填写的题目，请联系医院职工确认后续安排。</p>
     </div></PatientLayout>;
   }
   const returnReason = apiMode ? questionnaire?.returnReason : mockReview?.returnReason;
@@ -455,9 +462,18 @@ export default function PatientFormPage() {
             </Card>
           )}
           {submitError && (
-            <div className="questionnaire-reading-note questionnaire-submit-error rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-              {submitError}
+            <div role="alert" className="questionnaire-reading-note questionnaire-submit-error rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              <p>{submitError}</p>
+              <Button variant="outline" className="mt-3 min-h-11" onClick={() => {
+                if (edits !== lastSaved.current && Object.keys(edits).length > 0 && !window.confirm('重新加载会清除本页尚未保存的修改，已保存答案会保留。继续吗？')) return;
+                window.location.reload();
+              }}>重新加载问卷</Button>
             </div>
+          )}
+          {apiMode && questionnaire?.questions.some(question => question.collectionBlocked) && (
+            <p className="questionnaire-reading-note rounded-xl border border-border bg-surface p-3 text-sm">
+              部分项目已按医院评估安排移出本次填写范围，相关历史答案会保留。这不代表相关项目正常或已完成。
+            </p>
           )}
           <fieldset disabled={leaving || isSubmitting} className="space-y-4">
           {currentQuestions.map((question) => (

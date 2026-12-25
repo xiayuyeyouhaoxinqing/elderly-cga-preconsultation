@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getQuestionnaireProgress, validateQuestionnaireQuestions } from '@/lib/patient/questionnaireProgress';
+import { getQuestionnaireProgress, validateQuestionnaireQuestions, patientQuestionnaireInput } from '@/lib/patient/questionnaireProgress';
 import type { AssessmentQuestion } from '@/lib/types';
 
 function question(id: string, overrides: Partial<AssessmentQuestion> = {}): AssessmentQuestion {
@@ -17,6 +17,14 @@ function question(id: string, overrides: Partial<AssessmentQuestion> = {}): Asse
 }
 
 describe('传统问卷漏答提醒', () => {
+  it('最新范围排除受限与专业题目的本地旧编辑，保留有效0与否及对应来源', () => {
+    const values = { zero: 0, false: false, blocked: '旧编辑', staff: '专业值', unknown: '未知' };
+    const input = patientQuestionnaireInput([
+      question('zero'), question('false'), question('blocked', { collectionBlocked: true }), question('staff', { staffOnly: true }),
+    ], values, { zero: 'self', false: 'assistance', blocked: 'self', staff: 'self', unknown: 'self' });
+    expect(input).toEqual({ answers: { zero: 0, false: false }, answerSources: { zero: 'self', false: 'assistance' } });
+    expect(values.blocked).toBe('旧编辑');
+  });
   const questions = [
     question('first'),
     question('multiple', { questionType: 'multiple_choice', sectionName: '第二组' }),

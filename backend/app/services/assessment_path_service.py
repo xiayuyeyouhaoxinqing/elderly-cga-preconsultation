@@ -39,16 +39,25 @@ def latest_path(db, task_id):
     )
 
 
-def assert_collection_allowed(db, task_id, tool_code):
-    """在任务锁内校验新采集；无路径的历史任务维持既有行为。"""
+def collection_restrictions(db, task_id):
+    """只读当前路径的明确限制，保留待定与未批准例外。"""
     path = latest_path(db, task_id)
     if path is None:
-        return
-    if path.snapshot["tools"].get(tool_code, {}).get("applicability") == "not_applicable":
-        raise AppError(ErrorCode.ERR_COMMON_003, "当前路径标记该工具不适用", 409)
-    decision = path.snapshot["decisions"].get(tool_code)
-    if decision and decision["approved"]:
-        raise AppError(ErrorCode.ERR_COMMON_003, "该工具已按审核决定结束采集", 409)
+        return {}
+    restrictions = {}
+    for code, tool in path.snapshot["tools"].items():
+        if tool.get("applicability") == "not_applicable":
+            restrictions[code] = "当前路径标记该工具不适用"
+        elif path.snapshot["decisions"].get(code, {}).get("approved"):
+            restrictions[code] = "该工具已按审核决定结束采集"
+    return restrictions
+
+
+def assert_collection_allowed(db, task_id, tool_code):
+    """在任务锁内校验新采集；无路径的历史任务维持既有行为。"""
+    reason = collection_restrictions(db, task_id).get(tool_code)
+    if reason:
+        raise AppError(ErrorCode.ERR_COMMON_003, reason, 409)
 
 
 def _tool_path(code, answers, choices, contract_hash):

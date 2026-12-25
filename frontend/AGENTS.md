@@ -33,6 +33,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   底部操作栏主操作单独一行，保存/上一步分列；保留底部空间，避免大字模式竖排和末题遮挡。
   与职工现场采集共用`components/assessment/reading.css`，不得改变全站主题或缓存临床答案。
 
+- 患者问卷按服务端collectionBlocked排除受限题目；staffOnly仍阻止专业题目交给患者。
+  collectionBlockReason只是只读状态，不据此改写历史答案、得分或总任务完成状态。
+  patientQuestionnaireInput将API写入限制在当前可填写且非派生的题目及其来源，保留0与false。
+  路径变化导致409时展示实际错误，重新加载须提醒尚未保存的修改；无可填写题目时显示后续安排，不显示提交或冒认完成。
+  浏览器合成验收为tests/browser/patient-path.mjs，实际权限及入库行为另由后端PG/Redis回归验证。
+
 ## 后端联调适配架构
 
 - 职工DTO保留staffRole与permissions，导航/配置编辑状态由`staffPermissions.ts`派生。
