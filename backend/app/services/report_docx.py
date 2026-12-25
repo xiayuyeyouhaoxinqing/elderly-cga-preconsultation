@@ -99,6 +99,12 @@ def make_report_docx(version: ReportRevisionDto) -> bytes:
                 paragraph(item.question_text)
                 unit = item.unit if item.display_value and item.unit else ""
                 paragraph(f"{item.display_value or '未采集'} {unit}  ·  {item.value_source_label}")
+    if report.workflow_findings:
+        paragraph("现场限制与例外", heading=True)
+        for finding in report.workflow_findings:
+            paragraph(f"{finding.tool_code}  ·  {finding.status}  ·  第{finding.version_no}版")
+            for note in finding.notes:
+                paragraph(note)
     paragraph("不可代答项核对", heading=True)
     if report.cautions:
         for caution in report.cautions:

@@ -405,6 +405,14 @@ export function mapAssessmentReport(dto: AssessmentReportDto): AssessmentReport 
       answered: caution.answered,
       displayValue: caution.display_value ?? undefined,
     })),
+    workflowFindings: (dto.workflow_findings ?? []).map((finding) => ({
+      toolCode: finding.tool_code,
+      source: finding.source,
+      referenceId: finding.reference_id,
+      versionNo: finding.version_no,
+      status: finding.status,
+      notes: finding.notes,
+    })),
     generatedAt: dto.generated_at,
   };
 }

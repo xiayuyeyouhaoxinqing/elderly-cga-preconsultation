@@ -27,6 +27,20 @@ uv run pytest tests/integ-test -v
 
 CRUD 测试使用外层事务回滚，不保留测试数据。迁移测试创建独立临时数据库，结束后自动删除。
 
+### B 方 P0 验证
+
+在 `backend` 下运行，连接仅供测试的本机 PostgreSQL 16。测试账号需要创建临时数据库的权限。状态和并发测试为每个用例创建独立的 `cga_b_p0_test_*` 数据库，按当前 Alembic head 迁移，结束后清理。
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+psycopg2://user:password@127.0.0.1:5432/postgres"
+$env:TEST_B_P0_POSTGRES = "1"
+uv run pytest tests/integ-test/test_alembic_migration.py tests/integ-test/test_b_common_foundation_sqlite.py tests/unit-test/test_b_common_foundation.py tests/unit-test/test_staff_permissions.py -q
+```
+
+覆盖迁移升级、降级和再次升级，受保护文件权限，JSONB 审计查询，并发创建幂等、行锁跳过和重试。未设置 `TEST_B_P0_POSTGRES` 时，业务流程仍可在 SQLite 上运行，并发锁用例跳过。
+
+B5 分支额外运行 `uv run pytest tests/integ-test/test_b_consent_document_sqlite.py -q`，验证源文件关联、文书发布、原任务版本锁定、新任务选择新版本，以及患者同意或拒绝。迁移测试同时验证已有文书默认临床待配置及回滚保留原文。
+
 门诊电子确认联调使用一次性 PostgreSQL 和 Redis。将应用的
 `APP_DATABASE__*` 与 `APP_REDIS__*` 指向 `127.0.0.1`，数据库名以
 `cga_week2_test` 开头，Redis 使用独立端口。迁移后设置

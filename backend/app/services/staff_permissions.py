@@ -2,12 +2,17 @@
 from app.errors.codes import ErrorCode
 from app.errors.handlers import AppError
 
-CARE = frozenset({'care:access', 'scales:read'})
+CARE = frozenset({
+    'care:access', 'scales:read', 'plans:read', 'reassessments:read', 'reports:export',
+})
+CLINICAL_WRITE = frozenset({'plans:manage', 'reassessments:manage', 'field:record'})
 ROLE_PERMISSIONS = {
-    'nurse': CARE,
-    'assessor': CARE,
-    'doctor': CARE | {'config:read', 'scales:review', 'reports:sign'},
-    'config_admin': frozenset({'scales:read', 'config:read', 'config:write'}),
+    'nurse': CARE | CLINICAL_WRITE,
+    'assessor': CARE | CLINICAL_WRITE,
+    'doctor': CARE | {'config:read', 'scales:review', 'reports:sign', 'plans:confirm'},
+    'config_admin': frozenset({
+        'scales:read', 'config:read', 'config:write', 'audit:read', 'consent:write',
+    }),
 }
 
 

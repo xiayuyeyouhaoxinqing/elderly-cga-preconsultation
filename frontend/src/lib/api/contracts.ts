@@ -579,6 +579,14 @@ export interface AssessmentReportDto {
   scales: AssessmentReportScaleDto[];
   overall_stat: AssessmentReportSourceStatDto;
   cautions: AssessmentReportCautionDto[];
+  workflow_findings?: {
+    tool_code: string;
+    source: 'disposition' | 'field_record';
+    reference_id: number;
+    version_no: number;
+    status: string;
+    notes: string[];
+  }[];
   generated_at: string;
 }
 
@@ -860,56 +868,243 @@ export interface ScaleReleaseDto {
 }
 
 /**
- * 干预计划 DTO —— 合成契约，待 B1 对齐。
+ * 干预计划 DTO —— 对齐 B1 正式契约（`docs/api/B方B1干预计划与B2复评`）。
  *
- * B1 尚未提供正式 DTO，这里按交接单 C6 的字段描述先落一份：
- * 问题 / 目标 / 措施 / 责任人 / 转诊 / 复评日期，状态 draft / pending_confirm / confirmed，
- * 以及确认人与确认时间、修订记录。B1 合入后需核对路径、字段与权限码。
+ * 四段内容与生命周期字段平铺；version_no 是历史版本序号，lock_version 是并发令牌，
+ * 编辑 / 提交 / 医生决定时把 lock_version 作为 expected_version_no 回传。
  */
-export interface InterventionPlanItemDto {
-  id: number;
-  problem: string;
-  goal: string;
-  action: string;
-  owner_name: string;
-  owner_staff_id?: number | null;
-  referral: string;
-  reassess_date: string;
+export interface StaffRefDto {
+  staff_id: number;
+  name: string;
+  role_code?: string | null;
+  staff_no?: string | null;
 }
 
-export interface InterventionPlanRevisionDto {
-  id: number;
-  version: number;
-  action: string;
-  operator: string;
-  operator_role: string;
-  comment: string;
-  created_at: string;
+export interface PlanProblemDto {
+  description: string;
+  source_type: string;
+  source_ref: string | null;
+}
+
+export interface PlanGoalDto {
+  description: string;
+  target_value: string | null;
+  due_date: string | null;
+  problem_index: number | null;
+}
+
+export interface PlanMeasureDto {
+  description: string;
+  responsible_role: string | null;
+  responsible_name: string | null;
+  frequency: string | null;
+  due_date: string | null;
+  problem_index: number | null;
+}
+
+export interface PlanReferralDto {
+  department: string;
+  reason: string;
+  appointment_date: string | null;
+}
+
+export interface PlanDecisionDto {
+  state: string;
+  operator: StaffRefDto | null;
+  at: string;
+  note: string;
+}
+
+export interface PlanCapabilitiesDto {
+  can_edit: boolean;
+  can_submit: boolean;
+  can_confirm: boolean;
+  can_create_revision: boolean;
 }
 
 export interface InterventionPlanDto {
   id: number;
-  task_id: ApiId;
+  plan_id: number | null;
   plan_no: string;
-  status: string;
-  version: number;
-  items: InterventionPlanItemDto[];
+  task_id: number;
+  task_no: string;
+  patient_id: number;
+  patient_name: string;
+  version_no: number;
+  lock_version: number;
+  previous_version_id: number | null;
+  state: string;
+  problems: PlanProblemDto[];
+  goals: PlanGoalDto[];
+  measures: PlanMeasureDto[];
+  referrals: PlanReferralDto[];
+  reassessment_date: string | null;
+  created_by: StaffRefDto | null;
+  revision_reason: string | null;
+  submitted_by: StaffRefDto | null;
+  submitted_at: string | null;
+  confirmed_by: StaffRefDto | null;
+  confirmed_at: string | null;
+  decided_by: StaffRefDto | null;
+  decided_at: string | null;
+  decision_note: string | null;
+  decisions: PlanDecisionDto[];
   created_at: string;
   updated_at: string;
-  confirmed_by?: string | null;
-  confirmed_at?: string | null;
-  revisions?: InterventionPlanRevisionDto[];
+  capabilities: PlanCapabilitiesDto;
 }
 
-export interface InterventionPlanItemRequest {
-  problem: string;
-  goal: string;
-  action: string;
-  owner_name: string;
-  referral: string;
-  reassess_date: string;
+/**
+ * 复评 DTO —— 对齐 B2 正式契约（`/api/reassessments*`）。
+ *
+ * 口径取自 B 的实现代码：工具只有 pending / collected 两态；options 带 suggested_date；
+ * 详情带 collection_task_id 与每个工具的 source/collection 实例 id；comparison 的
+ * score_change 仅在无版本差异、两侧 result_kind 都是 score、total_score 双非 null 时给值。
+ */
+export interface HistoricalResultDto {
+  submission_id: number;
+  assessment_instance_id: number;
+  assessed_at: string;
+  scale_version_code: string | null;
+  scale_version_hash: string | null;
+  result: Record<string, unknown>;
+  missing_fields: string[];
 }
 
-export interface InterventionPlanSaveRequest {
-  items: InterventionPlanItemRequest[];
+export interface ReassessmentOptionDto {
+  tool_code: string;
+  tool_name: string;
+  scale_version_code: string | null;
+  has_history: boolean;
+}
+
+export interface ReassessmentOptionsDto {
+  source_task_id: number;
+  source_plan_version_id: number | null;
+  scheduled_date_min: string;
+  suggested_date: string | null;
+  tools: ReassessmentOptionDto[];
+}
+
+export interface ReassessmentToolDto {
+  tool_code: string;
+  tool_name: string;
+  state: string;
+  source_instance_id: number;
+  collection_instance_id: number;
+  previous_result: HistoricalResultDto | null;
+  current_result: HistoricalResultDto | null;
+}
+
+export interface ReassessmentCapabilitiesDto {
+  can_cancel: boolean;
+  can_collect: boolean;
+}
+
+export interface ReassessmentBatchDto {
+  id: number;
+  batch_no: string;
+  patient_id: number;
+  patient_name: string;
+  source_task_id: number;
+  source_task_no: string;
+  source_plan_version_id: number | null;
+  collection_task_id: number;
+  scheduled_date: string;
+  state: string;
+  tool_count: number;
+  completed_count: number;
+  created_by: StaffRefDto | null;
+  created_at: string;
+  tools: ReassessmentToolDto[];
+  capabilities: ReassessmentCapabilitiesDto;
+}
+
+export interface ReassessmentComparisonItemDto {
+  tool_code: string;
+  tool_name: string;
+  previous: HistoricalResultDto | null;
+  current: HistoricalResultDto | null;
+  score_change: number | null;
+  level_change: { from: string | null; to: string | null } | null;
+  version_diff: Record<string, { from: string | null; to: string | null }> | null;
+  missing_fields: string[];
+}
+
+export interface ReassessmentComparisonDto {
+  batch_id: number;
+  items: ReassessmentComparisonItemDto[];
+}
+
+export interface ReassessmentCreateRequest {
+  source_task_id: number;
+  source_plan_version_id: number | null;
+  scheduled_date: string;
+  tool_codes: string[];
+}
+
+// ============================================================
+// 报告归档与 PDF 导出（C8 / B3-B4）
+// 口径：backend/app/api/report_archives.py、services/export_job_service.py
+// ============================================================
+
+export interface ExportSummaryDto {
+  job_id: number | null;
+  state: 'none' | 'pending' | 'running' | 'succeeded' | 'failed';
+  error_code: string | null;
+  can_retry: boolean;
+}
+
+export interface ReportArchiveCapabilitiesDto {
+  can_view_history: boolean;
+  can_download_word: boolean;
+  can_export_pdf: boolean;
+}
+
+export interface ReportArchiveItemDto {
+  report_no: string;
+  task_id: number;
+  task_no: string;
+  patient_id: number;
+  patient_name: string;
+  latest_revision_id: number;
+  latest_version_no: number;
+  latest_state: 'draft' | 'pending_review' | 'returned' | 'signed';
+  signed_revision_id: number | null;
+  signed_version_no: number | null;
+  signed_at: string | null;
+  export: ExportSummaryDto;
+  capabilities: ReportArchiveCapabilitiesDto;
+  updated_at: string;
+}
+
+export interface ExportFileDto {
+  file_no: string;
+  original_name: string;
+  media_type: string;
+  byte_size: number;
+  sha256: string;
+}
+
+export interface ExportJobDto {
+  id: number;
+  job_no: string;
+  report_revision_id: number;
+  task_id: number;
+  export_type: 'pdf';
+  state: 'pending' | 'running' | 'succeeded' | 'failed';
+  attempt_count: number;
+  max_attempts: number;
+  error_code: string | null;
+  error_message: string | null;
+  requested_by_staff_id: number;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  file: ExportFileDto | null;
+  capabilities: { can_download: boolean; can_retry: boolean };
+}
+
+export interface ExportCreateRequest {
+  export_type: 'pdf';
 }

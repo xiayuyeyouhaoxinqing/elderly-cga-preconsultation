@@ -142,6 +142,14 @@ class ConsentDocumentVersion(BusinessBaseMixin, Base):
     expire_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     full_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
     content_hash: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    source_file_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("protected_file.id", ondelete="RESTRICT"), nullable=True,
+        comment="正式文书源文件，引用 protected_file；历史版本为空",
+    )
+    clinical_status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="pending_clinical", server_default="pending_clinical",
+        comment="pending_clinical 合成/待临床确认；confirmed 临床来源已确认",
+    )
 
     __table_args__ = (
         UniqueConstraint(

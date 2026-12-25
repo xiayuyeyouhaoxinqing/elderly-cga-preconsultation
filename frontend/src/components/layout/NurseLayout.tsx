@@ -26,6 +26,8 @@ import {
   CpuChipIcon,
   UserIcon,
   XMarkIcon,
+  ArrowPathIcon,
+  ArchiveBoxIcon,
 } from '@heroicons/react/24/outline';
 
 interface NurseLayoutProps {
@@ -38,11 +40,13 @@ const navigation = [
   { name: '工作台', href: '/nurse/dashboard', icon: HomeIcon },
   { name: '患者管理', href: '/nurse/patients', icon: UserGroupIcon },
   { name: '任务管理', href: '/nurse/tasks', icon: ClipboardDocumentListIcon },
+  { name: '复评', href: '/nurse/reassessments', icon: ArrowPathIcon },
   { name: '实时监控', href: '/nurse/monitor', icon: ComputerDesktopIcon },
   { name: 'AI质评', href: '/nurse/quality', icon: StarIcon },
   { name: '已发布量表', href: '/nurse/scales', icon: ClipboardDocumentListIcon },
   { name: '系统配置', href: '/nurse/config', icon: Cog6ToothIcon },
   { name: '报告审核', href: '/nurse/report-reviews', icon: ClipboardDocumentListIcon },
+  { name: '报告归档', href: '/nurse/report-archives', icon: ArchiveBoxIcon },
 ];
 
 const subscribeToHydration = () => () => undefined;

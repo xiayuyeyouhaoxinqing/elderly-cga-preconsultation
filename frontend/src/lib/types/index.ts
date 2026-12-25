@@ -5,6 +5,8 @@
 export * from './systemConfig';
 export * from './nursingPlan';
 export * from './interventionPlan';
+export * from './reassessment';
+export * from './reportArchive';
 
 // 用户角色
 export type UserRole = 'nurse' | 'patient';
@@ -451,6 +453,14 @@ export interface AssessmentReport {
   scales: AssessmentReportScale[];
   overallStat: AssessmentReportSourceStat;
   cautions: AssessmentReportCaution[];
+  workflowFindings?: {
+    toolCode: string;
+    source: 'disposition' | 'field_record';
+    referenceId: number;
+    versionNo: number;
+    status: string;
+    notes: string[];
+  }[];
   generatedAt: string;
 }
 

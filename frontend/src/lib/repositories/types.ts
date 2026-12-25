@@ -4,7 +4,11 @@ import type {
 import type { IntakeWrite, IntakeReview, Preconsultation } from '@/lib/types/preconsultation';
 import type { ScalePreview } from '@/lib/types/scalePreview';
 import type { ScaleRelease, ReleaseAction, ReleaseCommand } from '@/lib/types/scaleRelease';
-import type { InterventionPlan, InterventionPlanInput } from '@/lib/types/interventionPlan';
+import type {
+  InterventionDecisionAction,
+  InterventionPlan,
+  PlanContentInput,
+} from '@/lib/types/interventionPlan';
 import type {
   AssessmentScale,
   AssessmentReport,
@@ -34,6 +38,11 @@ import type {
   NursingPlan,
   NursingPlanUpdate,
   QuestionnaireSnapshot,
+  ReassessmentBatch,
+  ReassessmentComparison,
+  ReassessmentCreateInput,
+  ReassessmentListFilters,
+  ReassessmentOptions,
   User,
 } from '@/lib/types';
 
@@ -366,31 +375,63 @@ export interface CareRepository {
   ): Promise<NursingPlan>;
   listInterventionPlans(
     taskId: string,
+    state?: string,
     signal?: AbortSignal
   ): Promise<InterventionPlan[]>;
   getInterventionPlan(
     planId: number,
     signal?: AbortSignal
   ): Promise<InterventionPlan>;
+  listInterventionPlanHistory(
+    planId: number,
+    signal?: AbortSignal
+  ): Promise<InterventionPlan[]>;
   createInterventionPlan(
     taskId: string,
-    input: InterventionPlanInput,
+    input: PlanContentInput,
     signal?: AbortSignal
   ): Promise<InterventionPlan>;
   saveInterventionPlan(
     planId: number,
-    input: InterventionPlanInput,
+    input: PlanContentInput,
+    expectedVersionNo: number,
     signal?: AbortSignal
   ): Promise<InterventionPlan>;
   submitInterventionPlan(
     planId: number,
+    expectedVersionNo: number,
     signal?: AbortSignal
   ): Promise<InterventionPlan>;
-  confirmInterventionPlan(
+  decideInterventionPlan(
     planId: number,
-    comment: string,
+    action: InterventionDecisionAction,
+    note: string,
+    expectedVersionNo: number,
     signal?: AbortSignal
   ): Promise<InterventionPlan>;
+  reviseInterventionPlan(
+    planId: number,
+    revisionReason: string,
+    signal?: AbortSignal
+  ): Promise<InterventionPlan>;
+  listReassessmentOptions(
+    sourceTaskId: string,
+    signal?: AbortSignal
+  ): Promise<ReassessmentOptions>;
+  createReassessment(
+    input: ReassessmentCreateInput,
+    signal?: AbortSignal
+  ): Promise<ReassessmentBatch>;
+  listReassessments(
+    filters?: ReassessmentListFilters,
+    signal?: AbortSignal
+  ): Promise<ReassessmentBatch[]>;
+  getReassessment(batchId: number, signal?: AbortSignal): Promise<ReassessmentBatch>;
+  getReassessmentComparison(
+    batchId: number,
+    signal?: AbortSignal
+  ): Promise<ReassessmentComparison>;
+  cancelReassessment(batchId: number, signal?: AbortSignal): Promise<ReassessmentBatch>;
   getDialogueSnapshot(
     task: CareTask,
     signal?: AbortSignal

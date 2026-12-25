@@ -631,8 +631,20 @@ export default function TaskDetailPage() {
                      </Button>
                    )}
 
+                  {task.taskStatus === 'in_progress' && (
+                    <Button
+                      variant="outline"
+                      onClick={() => router.push(`/nurse/tasks/${task.id}/reassessments/new`)}
+                      className="w-full"
+                    >
+                      复评预约
+                    </Button>
+                  )}
+
                   {task.collectionMode === 'traditional_form' && <Button variant="outline" className="w-full"
                     onClick={() => router.push(`/nurse/tasks/${task.id}/standard-tools`)}>标准工具现场采集</Button>}
+                  {task.collectionMode === 'traditional_form' && <Button variant="outline" className="w-full"
+                    onClick={() => router.push(`/nurse/tasks/${task.id}/assessment-workflow`)}>初筛与现场记录</Button>}
 
                   {task.taskStatus === 'completed' && (
                     <>
@@ -648,6 +660,13 @@ export default function TaskDetailPage() {
                         className="w-full"
                       >
                         干预计划
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => router.push(`/nurse/tasks/${task.id}/reassessments/new`)}
+                        className="w-full"
+                      >
+                        复评预约
                       </Button>
                       <Button
                         variant="outline"

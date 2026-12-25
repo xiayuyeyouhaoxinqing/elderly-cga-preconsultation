@@ -49,6 +49,18 @@ def require_config_writer(request: Request, db: DbSession) -> StaffAccount:
     return staff
 
 
+def require_audit_reader(request: Request, db: DbSession) -> StaffAccount:
+    staff = staff_service.get_staff_context(db, request)
+    require_permission(staff, 'audit:read')
+    return staff
+
+
+def require_consent_writer(request: Request, db: DbSession) -> StaffAccount:
+    staff = staff_service.get_staff_context(db, request)
+    require_permission(staff, 'consent:write')
+    return staff
+
+
 def require_patient(
     request: Request,
     db: DbSession,

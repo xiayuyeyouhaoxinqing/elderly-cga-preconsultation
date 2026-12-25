@@ -96,6 +96,15 @@ class ReportCautionDto(BaseModel):
     display_value: str | None = None
 
 
+class ReportWorkflowFindingDto(BaseModel):
+    tool_code: str
+    source: Literal["disposition", "field_record"]
+    reference_id: int
+    version_no: int
+    status: str
+    notes: list[str]
+
+
 class AssessmentReportDto(BaseModel):
     """门诊综合评估报告完整快照。"""
 
@@ -117,4 +126,5 @@ class AssessmentReportDto(BaseModel):
     scales: list[ReportScaleDto] = Field(default_factory=list)
     overall_stat: ReportSourceStatDto
     cautions: list[ReportCautionDto] = Field(default_factory=list)
+    workflow_findings: list[ReportWorkflowFindingDto] = Field(default_factory=list)
     generated_at: datetime
