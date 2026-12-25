@@ -1,5 +1,12 @@
 # PostgreSQL 集成测试
 
+21项工具同任务回归入口为 `test_all_tools_task_live.py`。使用本节相同的隔离
+PostgreSQL/Redis 配置并启用 `TEST_WEEK2_LIVE_SERVICES=1`，执行
+`uv run pytest tests/integ-test/test_all_tools_task_live.py -q`。
+覆盖同名题码隔离、11项患者/10项职工采集、不同工具并发与重试、报告原值和版本隔离；
+只使用合成数据，不调用真实模型，不执行临床签署。完整范围见
+[验收记录](../../../docs/review/21工具同任务统一验收.md)。
+
 预问诊联调使用一次性本地 PostgreSQL 和 Redis。配置 `APP_DATABASE__*` 与 `APP_REDIS__*`，
 数据库名以 `cga_week2_test` 开头，服务地址使用 `127.0.0.1`，Redis 使用独立端口。
 执行 `uv run alembic upgrade head` 后设置 `TEST_WEEK2_LIVE_SERVICES=1`，

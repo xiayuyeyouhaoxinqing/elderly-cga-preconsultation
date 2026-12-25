@@ -14,6 +14,13 @@ EXPECTED_TABLES = {
     "assessment_scale_version",
     "assessment_scale_release_event",
     "assessment_report_revision",
+    "assessment_path_revision",
+    "assessment_field_revision",
+    "intervention_plan_version",
+    "reassessment_batch",
+    "operation_audit_log",
+    "protected_file",
+    "export_job",
     "assessment_section",
     "assessment_question",
     "assessment_option",
@@ -74,7 +81,7 @@ OBSOLETE_TABLES = {
 
 
 def test_quality_review_registers_all_domain_tables():
-    """核心、患者门户、质量评价与护理计划域应准确注册全部领域表。"""
+    """核心、门户、评估工作流及公共底座应准确注册全部领域表。"""
     assert set(Base.metadata.tables) == EXPECTED_TABLES
     assert OBSOLETE_TABLES.isdisjoint(Base.metadata.tables)
 
