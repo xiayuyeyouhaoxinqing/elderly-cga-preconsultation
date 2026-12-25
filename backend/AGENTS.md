@@ -8,6 +8,11 @@
 
 接口与状态见 [P1 医护评估工作流](../docs/api/B方P1评估工作流.md)。路径和现场记录按任务锁串行写入，历史版本只追加。附件服务核验任务与患者归属。涉及状态、重试或 JSONB 的修改使用 PostgreSQL 集成测试验证。
 
+标准工具新提交与现场记录的新增/修订/提交共用`assessment_path_service.assert_collection_allowed`，
+必须在任务锁内读取最新路径，拒绝明确不适用或已批准结束采集的工具。标准工具的相同内容旧请求重放在该检查之前返回，不能因此追加记录。
+无路径的历史任务保留原行为；本规则不替代临床资质校验，也不隐含覆盖患者普通问卷入口。
+真实Cookie、PostgreSQL/Redis回归入口为`tests/integ-test/test_collection_path_live.py`。
+
 ## 真实模型联调约定
 
 - 文本模型统一使用 `ModelConfig.chat_completion_options()` 构建 Chat Completions 参数。

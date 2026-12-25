@@ -1,5 +1,10 @@
 # PostgreSQL 集成测试
 
+路径与标准工具入口一致性使用`test_collection_path_live.py`，复用下方
+`TEST_WEEK2_LIVE_SERVICES=1`及隔离`APP_DATABASE__*`/`APP_REDIS__*`配置。
+运行`uv run pytest tests/integ-test/test_collection_path_live.py -q`，覆盖筛查/互选排除、
+医生处置、0分保留、重放和恢复采集；职工登录实际经过Redis Cookie校验。
+
 21项工具同任务回归入口为 `test_all_tools_task_live.py`。使用本节相同的隔离
 PostgreSQL/Redis 配置并启用 `TEST_WEEK2_LIVE_SERVICES=1`，执行
 `uv run pytest tests/integ-test/test_all_tools_task_live.py -q`。
