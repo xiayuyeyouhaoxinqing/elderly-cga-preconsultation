@@ -78,7 +78,7 @@ def list_tools(db, task_ref, staff):
 
 
 def collect(db, task_ref, instance_id, req, staff):
-    from app.services import questionnaire_service as qs, assessment_consent_service
+    from app.services import questionnaire_service as qs, assessment_consent_service, assessment_path_service
     require_permission(staff, 'care:access')
     task = qs._resolve_task(db, task_ref)
     qs._lock_patient_encounter(db, task.encounter_id)
@@ -102,6 +102,8 @@ def collect(db, task_ref, instance_id, req, staff):
         if latest and latest.submitter_id==staff.id and detail.get('input_hash')==fingerprint:
             return next(r for r in list_tools(db,task_ref,staff) if r['instance_id']==instance_id)
         raise AppError(ErrorCode.ERR_COMMON_003,'采集记录已变化，请重新读取后核对',409)
+    # 相同内容的旧请求在上方重放；只有新提交需要核对当前路径。
+    assessment_path_service.assert_collection_allowed(db, task.id, f'cga_{code}')
     if spec['calculator_id']:
         try:
             standard_tools.calculate(code, req.answers)

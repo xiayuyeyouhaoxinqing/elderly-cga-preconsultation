@@ -114,12 +114,7 @@ def _write(db, task, staff, current, request, action, *, tool_code=None):
     if tool_code not in access.bound_tools(db, task.id):
         raise AppError(ErrorCode.ERR_COMMON_001, "当前任务未绑定该工具", 422)
     if action in {"create", "update", "submit"}:
-        path = paths.latest_path(db, task.id)
-        if path and path.snapshot["tools"].get(tool_code, {}).get("applicability") == "not_applicable":
-            raise AppError(ErrorCode.ERR_COMMON_003, "当前路径标记该工具不适用", 409)
-        decision = path.snapshot["decisions"].get(tool_code) if path else None
-        if decision and decision["approved"]:
-            raise AppError(ErrorCode.ERR_COMMON_003, "该工具已按审核决定结束采集", 409)
+        paths.assert_collection_allowed(db, task.id, tool_code)
     if current and current.state not in (
         {"submitted"} if action in {"confirm", "return"} else {"draft", "returned"}
     ):
