@@ -55,4 +55,14 @@ pnpm -C frontend check       # test + lint + typecheck + build
 
 ## 5 不在覆盖范围
 
-真实接口联调、越权与并发、数据库迁移、设备实机、PDF 打印与文件下载、浏览器兼容性矩阵。
+以上单元测试不覆盖真实接口联调、越权与并发、数据库迁移、设备实机、PDF打印与文件下载、浏览器兼容性矩阵。
+
+## 6 A5浏览器回归补充
+
+补充：A5共用职工导航使用 `tests/browser/staff-navigation.mjs` 自动浏览器验证，
+拦截只读合成API响应，拒绝写请求；与以上纯函数单元测试分开统计。
+先以 `NEXT_PUBLIC_DATA_MODE=api`、`NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3000`
+构建并启动隔离本机前端，再使用已安装的playwright-core和Edge运行该脚本。
+可通过NODE_PATH指定独立QA依赖目录，BROWSER_OUTPUT指定截图/JSON结果目录。
+覆盖7种视口、导航尺寸、权限过滤、Enter/Space/Escape、未保存离场取消与确认；
+不启动后端、不验证真实权限服务。报告导航隐藏和打印还需运行既有report-reading及PDF检查脚本。

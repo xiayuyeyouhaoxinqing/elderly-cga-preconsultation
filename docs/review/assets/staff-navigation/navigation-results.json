@@ -1,0 +1,44 @@
+{
+  "synthetic_only": true,
+  "browser": "159.0.4402.78",
+  "sizes": [
+    [
+      320,
+      640
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      820,
+      1180
+    ],
+    [
+      844,
+      390
+    ],
+    [
+      1024,
+      768
+    ],
+    [
+      1440,
+      960
+    ],
+    [
+      1080,
+      1920
+    ]
+  ],
+  "checkedLinks": 70,
+  "keyboard": true,
+  "cancelled_navigation_preserves_draft": true,
+  "restricted_navigation": [
+    "已发布量表",
+    "系统配置"
+  ],
+  "writes": [],
+  "unknown": [],
+  "errors": []
+}
