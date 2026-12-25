@@ -157,6 +157,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 常用检查命令
 
+职工功能导航在1024px以下使用原生details展开，在更宽视口独立成行并换行。
+导航复用能力过滤及Next Link的onNavigate离场校验，不得用onClick提前关闭菜单而丢失取消离场后的状态。
+路由变更后重建披露控件，Escape收起并返回summary焦点。入口至少44px高，当前栏目用aria-current标识。
+两种导航均受data-staff-print-hide约束；打印仍使用既有报告样式。只读合成浏览器回归见
+`tests/browser/staff-navigation.mjs`，另跑`report-reading.mjs`验证报告定位与纸面输出。
+
 在 `frontend` 目录执行：
 
 ```powershell

@@ -28,6 +28,7 @@ import {
   XMarkIcon,
   ArrowPathIcon,
   ArchiveBoxIcon,
+  ChevronDownIcon,
 } from '@heroicons/react/24/outline';
 
 interface NurseLayoutProps {
@@ -187,29 +188,6 @@ export default function NurseLayout({
                 </div>
                 <span className="text-xl font-serif font-medium">智能护理评估</span>
               </Link>
-
-              {/* 导航菜单 */}
-              <div className="hidden xl:flex space-x-1">
-                {visibleNavigation.map((item) => {
-                  const isActive = pathname.startsWith(item.href);
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      onNavigate={guardNavigation}
-                      className={cn(
-                        'flex items-center space-x-2 px-2 2xl:px-4 py-2 rounded-full text-sm font-medium transition-all duration-200',
-                        isActive
-                          ? 'bg-primary-tint text-primary'
-                          : 'text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
-                      )}
-                    >
-                      <item.icon className="w-5 h-5" />
-                      <span>{item.name}</span>
-                    </Link>
-                  );
-                })}
-              </div>
             </div>
 
             {/* 用户信息 */}
@@ -219,9 +197,11 @@ export default function NurseLayout({
                 <div className="text-xs text-foreground-muted">{user?.department}</div>
               </div>
               <button
+                type="button"
                 onClick={handleLogout}
                 className="p-2 rounded-full hover:bg-surface-secondary transition-colors"
                 title="退出登录"
+                aria-label="退出登录"
               >
                 <UserCircleIcon className="w-8 h-8 text-foreground-muted" />
               </button>
@@ -230,27 +210,69 @@ export default function NurseLayout({
         </div>
       </nav>
 
-      <div data-staff-print-hide className="scrollbar-soft xl:hidden overflow-x-auto border-b border-border bg-surface">
-        <div className="flex min-w-max px-3 py-2 gap-1">
-          {visibleNavigation.map((item) => {
-            const isActive = pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
+      <div data-staff-print-hide className="border-b border-border bg-surface">
+        <div className={cn('mx-auto w-full px-4 sm:px-6 lg:px-8', wide ? 'max-w-[1920px]' : 'max-w-7xl')}>
+          <nav aria-label="职工功能导航" className="hidden flex-wrap gap-1 py-2 lg:flex">
+            {visibleNavigation.map((item) => {
+              const isActive = pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
                   onNavigate={guardNavigation}
-                className={cn(
-                  'flex items-center gap-1.5 px-3 py-2 rounded-full text-sm whitespace-nowrap',
-                  isActive
-                    ? 'bg-primary-tint text-primary'
-                    : 'text-foreground-muted hover:bg-surface-secondary'
-                )}
-              >
-                <item.icon className="w-4 h-4" />
-                {item.name}
-              </Link>
-            );
-          })}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-full text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                    isActive
+                      ? 'bg-primary-tint text-primary'
+                      : 'text-foreground-muted hover:bg-surface-secondary'
+                  )}
+                >
+                  <item.icon aria-hidden="true" className="w-4 h-4" />
+                  {item.name}
+                </Link>
+              );
+            })}
+          </nav>
+          <details
+            key={pathname}
+            className="group lg:hidden"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && event.currentTarget.open) {
+                event.preventDefault();
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector('summary')?.focus();
+              }
+            }}
+          >
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 font-medium text-foreground">
+                当前：{visibleNavigation.find((item) => pathname.startsWith(item.href))?.name ?? '职工工作区'}
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5 text-primary">
+                <span className="group-open:hidden">展开功能导航</span>
+                <span className="hidden group-open:inline">收起功能导航</span>
+                <ChevronDownIcon aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180" />
+              </span>
+            </summary>
+            <nav aria-label="职工功能导航" className="grid grid-cols-2 gap-2 border-t border-border py-3 sm:grid-cols-3">
+              {visibleNavigation.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onNavigate={guardNavigation}
+                  aria-current={pathname.startsWith(item.href) ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                    pathname.startsWith(item.href) ? 'bg-primary-tint font-medium text-primary' : 'text-foreground-muted hover:bg-surface-secondary'
+                  )}
+                >
+                  <item.icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+                  <span>{item.name}</span>
+                </Link>
+              ))}
+            </nav>
+          </details>
         </div>
       </div>
 
