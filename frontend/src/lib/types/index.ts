@@ -296,6 +296,8 @@ export interface AssessmentQuestion {
   validationRule?: QuestionValidationRule;
   assistAllowed?: boolean;
   staffOnly?: boolean;
+  collectionBlocked?: boolean;
+  collectionBlockReason?: string;
   conditionalLogic?: {
     showIf: QuestionDisplayCondition[];
   };

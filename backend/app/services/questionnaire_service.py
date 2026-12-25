@@ -330,6 +330,7 @@ def _question_dto(
     section: AssessmentSection | None,
     options: dict[int, list[AssessmentOption]],
     granted_scope: list[str] | None = None,
+    collection_block_reason: str | None = None,
 ) -> QuestionnaireQuestionDto:
     """将量表题目转换为问卷页面所需 DTO。"""
     assist_verdict = evaluate_assist_scope(
@@ -371,6 +372,8 @@ def _question_dto(
         ],
         assist_allowed=assist_verdict.allowed,
         staff_only=staff_only(version.scale_snapshot),
+        collection_blocked=collection_block_reason is not None,
+        collection_block_reason=collection_block_reason,
     )
 
 
@@ -511,10 +514,24 @@ def _save_score(
     )
 
 
+def _collection_blocks(db, task, instance_rows):
+    from app.services.assessment_path_service import collection_restrictions
+    from app.services.standard_tool_identity import identify_standard
+    restrictions = collection_restrictions(db, task.id)
+    if not restrictions:
+        return {}
+    return {
+        instance.id: restrictions[f'cga_{code}']
+        for instance, _, version in instance_rows
+        if (code := identify_standard(version.scale_snapshot or {})) and f'cga_{code}' in restrictions
+    }
+
+
 def _build_dto(db: Session, task: CareTask) -> QuestionnaireDto:
     """构建传统问卷完整 DTO。"""
     _assert_traditional_task(task)
     instance_rows = _load_instance_rows(db, task.id)
+    collection_blocks = _collection_blocks(db, task, instance_rows)
     question_rows = _load_question_rows(db, instance_rows)
     options = _load_options(db, [row[3].id for row in question_rows])
     option_values = {
@@ -540,7 +557,8 @@ def _build_dto(db: Session, task: CareTask) -> QuestionnaireDto:
     granted_scope = assist_scope if assist_status == "active" else []
 
     questions_dto = [
-        _question_dto(instance, scale, version, question, section, options, granted_scope)
+        _question_dto(instance, scale, version, question, section, options, granted_scope,
+                      collection_block_reason=collection_blocks.get(instance.id))
         for instance, scale, version, question, section in question_rows
     ]
     answers_dto = [
@@ -1008,10 +1026,18 @@ def _save_answers(
     question_rows = _load_question_rows(db, instance_rows)
     by_code, by_id = _question_maps(question_rows)
     _reject_professional_answers(request, question_rows)
+    collection_blocks = _collection_blocks(db, task, instance_rows)
+    # 先拒绝整份过期请求，不能悄悄丢弃被排除工具的答案或删除历史值。
+    for key in request.answers.keys() | request.answer_sources.keys():
+        resolved = by_code.get(key) or (by_id.get(int(key)) if key.isdigit() else None)
+        if resolved and resolved[0].id in collection_blocks:
+            raise AppError(ErrorCode.ERR_COMMON_003, collection_blocks[resolved[0].id], 409)
     instance_rows = [r for r in instance_rows
-        if not staff_only(r[2].scale_snapshot)]
+        if not staff_only(r[2].scale_snapshot) and r[0].id not in collection_blocks]
     if not instance_rows:
-        raise AppError(ErrorCode.ERR_COMMON_003, '本任务需由责任职工现场采集', 409)
+        message = ('当前没有可由患者填写的题目，请联系医院职工确认后续安排'
+                   if collection_blocks else '本任务需由责任职工现场采集')
+        raise AppError(ErrorCode.ERR_COMMON_003, message, 409)
     allowed_versions = {r[2].id for r in instance_rows}
     question_rows = [r for r in question_rows if r[2].id in allowed_versions]
     assist_question_ids, authorization = _resolve_answer_sources(

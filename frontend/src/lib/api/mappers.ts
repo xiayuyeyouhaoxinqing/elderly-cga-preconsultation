@@ -263,6 +263,8 @@ export function mapQuestionnaireDto(dto: QuestionnaireDto): QuestionnaireSnapsho
       options,
       assistAllowed: question.assist_allowed ?? false,
       staffOnly: question.staff_only ?? false,
+      collectionBlocked: question.collection_blocked ?? false,
+      collectionBlockReason: question.collection_block_reason ?? undefined,
       validationRule: {
         min: typeof validation.min === 'number' ? validation.min : undefined,
         max: typeof validation.max === 'number' ? validation.max : undefined,
