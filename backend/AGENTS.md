@@ -383,3 +383,9 @@ from medagent.configs.agent_config import get_agent_config
 - 护士复核 `returned` 会把任务和实例恢复到可填写态，下一次患者保存/提交创建新的
   患者提交版本；`confirmed` 将任务置为 `completed`。传统问卷不生成 AI/护士虚假对比。
 
+
+
+21项同任务集成回归入口为tests/integ-test/test_all_tools_task_live.py。
+需显式TEST_WEEK2_LIVE_SERVICES=1及隔离APP_DATABASE__/APP_REDIS__配置，复用合成发布fixture；
+不能指向生产库。该用例覆盖问题ID防串题、11项患者/10项职工采集、并发/幂等、报告与版本回放，
+不调用真实模型或临床签署，也不代表B7/B8或院方批准已完成。
