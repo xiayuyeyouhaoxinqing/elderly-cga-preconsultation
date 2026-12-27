@@ -2,6 +2,8 @@
 
 基线dev `a2ccefd`，分支`test/bc-business-concurrency`。延续PR #66，补齐独立登录会话下的并发一致性及报告PDF状态消费，不修改临床算法和数据库结构，不发布main。
 
+交付见[PR #67](https://github.com/xiayuyeyouhaoxinqing/elderly-cga-preconsultation/pull/67)，目标dev，main另待人工确认。
+
 ## 1 发现与修复
 
 **复评建批与原任务采集可能发生数据库死锁。** 原工作流先锁父任务，新增复评子任务时再等待就诊外键锁；正式采集则先锁就诊，再等待同一父任务。受控重叠请求的真实PostgreSQL返回`psycopg2.errors.DeadlockDetected`。失败用例为`test_reassessment_creation_and_source_collection_use_same_lock_order`，不是仅根据源码推断。

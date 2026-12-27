@@ -18,6 +18,6 @@
 ## 3 交付
 
 - [X] 3.1 完成受影响回归，记录实际结果及剩余边界，更新A方分工进度。
-- [ ] 3.2 停止本次服务，提交功能分支，经PR交付dev；main保留人工发布。
+- [X] 3.2 本次服务已停止，功能分支已提交并通过[PR #67](https://github.com/xiayuyeyouhaoxinqing/elderly-cga-preconsultation/pull/67)交付dev，合并状态以PR为准；main保留人工发布。
 
 只使用本机隔离PostgreSQL/Redis、临时文件和合成资料，不调用真实模型，不包含实体设备或临床审批。
