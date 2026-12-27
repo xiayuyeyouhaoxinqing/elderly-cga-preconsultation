@@ -16,6 +16,11 @@ QuestionnaireQuestionDto的collection_blocked/collection_block_reason为只读�
 患者路径回归见`tests/integ-test/test_patient_path_live.py`；禁止通过删除历史数据或将例外写成0分来“完成”任务。
 真实Cookie、PostgreSQL/Redis回归入口为`tests/integ-test/test_collection_path_live.py`。
 
+专业采集与附件联合回归为`tests/integ-test/test_professional_evidence_live.py`，只在隔离测试库及临时文件目录执行。
+直接protected_file证据引用在新增、修订、提交和确认前须验证同任务同患者归属及实际文件可读性/完整性。
+受保护读取按记录长度限读并核对已有SHA-256摘要，缺失404、内容不符409；不得静默修复或覆盖旧附件。
+上传旧键重放也须核对实际文件。退回只复制原有证据引用且必须有说明，不引入新引用，允许失效证据退回后用新附件版本补正。
+
 ## 真实模型联调约定
 
 - 文本模型统一使用 `ModelConfig.chat_completion_options()` 构建 Chat Completions 参数。
