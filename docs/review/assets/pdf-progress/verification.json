@@ -1,0 +1,35 @@
+{
+  "baseline": "a2ccefd",
+  "branch": "test/bc-business-concurrency",
+  "backend_full": {
+    "passed": 549,
+    "skipped": 2,
+    "seconds": 388.41
+  },
+  "backend_concurrency": {
+    "passed": 14,
+    "included_in_full": true,
+    "postgres_deadlock_reproduced_before_fix": true
+  },
+  "frontend": {
+    "passed": 271,
+    "lint_errors": 0,
+    "existing_lint_warnings": 2,
+    "typecheck": "passed",
+    "api_production_build": "passed"
+  },
+  "real_cookie_pg_redis_business": {
+    "passed": 2,
+    "viewport_checks": 36
+  },
+  "synthetic_pdf_browser": {
+    "scenarios": 5,
+    "viewport_checks": 30,
+    "errors": 0
+  },
+  "limits": [
+    "浏览器视口不等于实体设备",
+    "并发用例不等于生产压测",
+    "未调用真实模型、未使用真实患者资料"
+  ]
+}

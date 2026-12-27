@@ -1,0 +1,303 @@
+{
+  "errors": [],
+  "layouts": [
+    {
+      "name": "plan",
+      "width": 390,
+      "height": 844,
+      "content": 390,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "plan",
+      "width": 820,
+      "height": 1180,
+      "content": 820,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "plan",
+      "width": 1440,
+      "height": 960,
+      "content": 1440,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "plan",
+      "width": 1080,
+      "height": 1920,
+      "content": 1080,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "plan",
+      "width": 320,
+      "height": 640,
+      "content": 320,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "plan",
+      "width": 844,
+      "height": 390,
+      "content": 844,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-new",
+      "width": 390,
+      "height": 844,
+      "content": 390,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-new",
+      "width": 820,
+      "height": 1180,
+      "content": 820,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-new",
+      "width": 1440,
+      "height": 960,
+      "content": 1440,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-new",
+      "width": 1080,
+      "height": 1920,
+      "content": 1080,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-new",
+      "width": 320,
+      "height": 640,
+      "content": 320,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-new",
+      "width": 844,
+      "height": 390,
+      "content": 844,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-detail",
+      "width": 390,
+      "height": 844,
+      "content": 390,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-detail",
+      "width": 820,
+      "height": 1180,
+      "content": 820,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-detail",
+      "width": 1440,
+      "height": 960,
+      "content": 1440,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-detail",
+      "width": 1080,
+      "height": 1920,
+      "content": 1080,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-detail",
+      "width": 320,
+      "height": 640,
+      "content": 320,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-detail",
+      "width": 844,
+      "height": 390,
+      "content": 844,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "comparison",
+      "width": 390,
+      "height": 844,
+      "content": 390,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "comparison",
+      "width": 820,
+      "height": 1180,
+      "content": 820,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "comparison",
+      "width": 1440,
+      "height": 960,
+      "content": 1440,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "comparison",
+      "width": 1080,
+      "height": 1920,
+      "content": 1080,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "comparison",
+      "width": 320,
+      "height": 640,
+      "content": 320,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "comparison",
+      "width": 844,
+      "height": 390,
+      "content": 844,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-list",
+      "width": 390,
+      "height": 844,
+      "content": 390,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-list",
+      "width": 820,
+      "height": 1180,
+      "content": 820,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-list",
+      "width": 1440,
+      "height": 960,
+      "content": 1440,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-list",
+      "width": 1080,
+      "height": 1920,
+      "content": 1080,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-list",
+      "width": 320,
+      "height": 640,
+      "content": 320,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "reassessment-list",
+      "width": 844,
+      "height": 390,
+      "content": 844,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "archive",
+      "width": 390,
+      "height": 844,
+      "content": 390,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "archive",
+      "width": 820,
+      "height": 1180,
+      "content": 820,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "archive",
+      "width": 1440,
+      "height": 960,
+      "content": 1440,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "archive",
+      "width": 1080,
+      "height": 1920,
+      "content": 1080,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "archive",
+      "width": 320,
+      "height": 640,
+      "content": 320,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    },
+    {
+      "name": "archive",
+      "width": 844,
+      "height": 390,
+      "content": 844,
+      "clippedInputs": 0,
+      "shortButtons": 0
+    }
+  ],
+  "checks": [
+    "real-cookie",
+    "plan-return-confirm-revise",
+    "independent-reassessment-zero",
+    "signed-PDF-download"
+  ],
+  "limitations": [
+    "复评计分由真实HTTP提交，未模拟全部量表题目的浏览器录入",
+    "浏览器视口验证，不等同真机认证"
+  ]
+}

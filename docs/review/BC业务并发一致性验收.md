@@ -44,6 +44,10 @@
 
 截图与统计见[PDF进度附件](assets/pdf-progress/results.json)。
 
+最终全量后端549项通过、2项按独立浏览器开关跳过；14项并发/兼容性用例已包含在549项内。
+真实业务浏览器另跑2项通过。前端271项通过，Lint无错误（2条既有未使用参数警告）、类型检查及API模式生产构建通过。
+汇总见[验证结果](assets/pdf-progress/verification.json)，真实业务视口统计见[36项记录](assets/pdf-progress/bc-business-results.json)。
+
 ## 4 复现与边界
 
 使用既有隔离服务配置，设置`TEST_WEEK2_LIVE_SERVICES=1`后，在backend执行：
