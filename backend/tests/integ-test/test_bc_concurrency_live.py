@@ -13,7 +13,7 @@ from test_scale_release_live import release_context
 from test_bc_business_live import bc_context
 from test_collection_path_live import data
 from app.models import (base, AssessmentSubmission, CareTask, InterventionPlanVersion, OperationAuditLog,
-                        ProtectedFile, ReassessmentBatch, ReportExportJob)
+                        PatientEncounter, ProtectedFile, ReassessmentBatch, ReportExportJob)
 from app.services import questionnaire_service, reassessment_service, report_archive_service
 
 pytestmark = pytest.mark.skipif(os.getenv('TEST_WEEK2_LIVE_SERVICES') != '1', reason='需隔离PG/Redis')
@@ -209,6 +209,21 @@ def test_reassessment_creation_and_source_collection_use_same_lock_order(concurr
         updated = data(collected.result(timeout=12))
     assert batch['tools'][0]['previous_result']['submission_id'] == tool['latest_submission_id']
     assert updated['latest_submission_id'] != tool['latest_submission_id'] and updated['total_score'] == 0
+
+
+def test_workflow_lock_preserves_followup_scope_without_reopening_collection(concurrent_context):
+    s = concurrent_context; client, h = s['client'], s['sessions']
+    with base.SessionLocal() as db:
+        task = db.get(CareTask, s['task'])
+        db.get(PatientEncounter, task.encounter_id).encounter_status = '已出院'
+        db.commit()
+    # 本轮只统一锁顺序，不把传统问卷的就诊状态限制扩散到既有职工干预计划管理。
+    created = plan(s)
+    assert created['state'] == 'draft'
+    tool = data(client.get(f"/api/tasks/{s['task']}/standard-tools", headers=h['N1']))[0]
+    assert client.post(f"/api/tasks/{s['task']}/standard-tools/{tool['instance_id']}", headers=h['N1'], json={
+        'expected_version_hash': tool['version_hash'], 'expected_submission_id': tool['latest_submission_id'],
+        'answers': {f'q{i}': 's0' for i in range(1, 9)}}).status_code == 401
 
 
 def test_export_overlapping_requests_render_once(concurrent_context, monkeypatch):
