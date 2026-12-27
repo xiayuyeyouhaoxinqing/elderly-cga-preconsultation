@@ -58,6 +58,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   退出账号不阻挡，刷新/关闭使用beforeunload。不能声称能防止崩溃或强制关闭导致的数据丢失。
 
 - 报告版本页与医生审核页通过 `reportVersionRepository` 处理送审和签署。
+
+- 报告版本页PDF由`reportPdfPolling.watchReportPdf`有限串行查询实际状态，最多30次、间隔2秒。
+  pending/running不重复POST，不推定下载成功；失败或超限可手动刷新，切换报告/离页立即取消请求及计时器。
+  轮询纯函数与浏览器合成状态回归见`tests/reportPdfPolling.test.ts`、`tests/browser/report-pdf-progress.mjs`；
+  真正PG/Redis并发生成及唯一文件由后端`test_bc_concurrency_live.py`单独验收。
   签署版预览、Word和浏览器打印读取固定报告版本。导航及操作按钮不进入打印版。
 
 - 量表预览页的页内检索由 `src/lib/scalePreviewSearch.ts` 在已加载快照内执行。

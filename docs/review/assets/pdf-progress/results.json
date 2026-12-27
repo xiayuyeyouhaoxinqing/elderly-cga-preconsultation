@@ -1,0 +1,41 @@
+{
+  "syntheticOnly": true,
+  "errors": [],
+  "results": [
+    {
+      "scenario": "pending",
+      "reads": 2,
+      "posts": 0,
+      "viewportChecks": 6,
+      "noPollingAfterLeave": true
+    },
+    {
+      "scenario": "create",
+      "reads": 3,
+      "posts": 1,
+      "viewportChecks": 6,
+      "noPollingAfterLeave": true
+    },
+    {
+      "scenario": "failed",
+      "reads": 2,
+      "posts": 1,
+      "viewportChecks": 6,
+      "noPollingAfterLeave": true
+    },
+    {
+      "scenario": "error",
+      "reads": 3,
+      "posts": 0,
+      "viewportChecks": 6,
+      "noPollingAfterLeave": true
+    },
+    {
+      "scenario": "switch",
+      "reads": 2,
+      "posts": 0,
+      "viewportChecks": 6,
+      "noPollingAfterLeave": true
+    }
+  ]
+}

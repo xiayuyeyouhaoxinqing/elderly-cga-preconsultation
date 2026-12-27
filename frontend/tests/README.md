@@ -59,6 +59,10 @@ pnpm -C frontend check       # test + lint + typecheck + build
 
 ## 6 A5浏览器回归补充
 
+报告版本页异步PDF用`tests/browser/report-pdf-progress.mjs`验证，先构建并启动API模式前端3000，
+通过NODE_PATH指定独立playwright-core，BROWSER_OUTPUT指定合成目录。五种状态流程×六视口，
+不访问真实数据库；真实Cookie/PG/Redis并发与唯一PDF由后端`test_bc_concurrency_live.py`验证。
+
 B/C业务新增真实Cookie/PG/Redis端到端脚本为`tests/browser/bc-business-live.mjs`，必须由后端
 `tests/integ-test/test_bc_business_live.py`提供隔离fixture及8317服务，不可直接对正式系统运行。
 前端需以API模式连接8317并在3000启动，六页面×六视口检查正文不溢出、输入不裁切、按钮高度至少44px。
