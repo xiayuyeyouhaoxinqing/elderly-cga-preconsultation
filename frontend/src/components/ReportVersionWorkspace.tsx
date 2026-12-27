@@ -10,6 +10,8 @@ import { useUserStore } from '@/lib/stores/useUserStore';
 import { hasStaffPermission } from '@/lib/staffPermissions';
 import { filterReportVersions, type ReportStatusFilter } from '@/lib/reportStatusFilter';
 import { reportSortOptions, sortReportVersions, type ReportSortOrder } from '@/lib/reportListSort';
+import { isPdfPending, watchReportPdf } from '@/lib/reportPdfPolling';
+import { abortRequest } from '@/lib/api/httpClient';
 
 const states = { draft: '草稿', pending_review: '待审核', returned: '已退回', signed: '已签署' };
 const actionClass = 'inline-flex min-h-11 items-center rounded-xl border border-primary px-4 py-2 text-sm font-medium text-primary hover:bg-primary-tint disabled:opacity-50';
@@ -20,19 +22,34 @@ function PdfActions({ revisionId }: { revisionId: string }) {
   const [job, setJob] = useState<ReportPdfJob | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    void repository.latestPdf(revisionId, controller.signal).then(setJob).catch(err => {
-      if (!controller.signal.aborted) setError(err.message);
+    void watchReportPdf(() => repository.latestPdf(revisionId, controller.signal), next => {
+      setJob(next);
+      setChecking(false);
+    }, controller.signal).then(result => {
+      if (!controller.signal.aborted && result === 'waiting') setError('PDF仍在生成，可刷新状态或稍后再查看。');
+    }).catch(err => {
+      if (!controller.signal.aborted) {
+        setChecking(false);
+        setError(err instanceof Error ? err.message : '状态查询失败，请刷新状态。');
+      }
     });
-    return () => controller.abort();
-  }, [revisionId]);
+    return () => abortRequest(controller);
+  }, [revisionId, refresh]);
 
   async function generate() {
     setBusy(true);
     setError('');
     try {
-      setJob(job?.capabilities?.can_retry ? await repository.retryPdf(job.id) : await repository.createPdf(revisionId));
+      const next = job?.capabilities?.can_retry ? await repository.retryPdf(job.id) : await repository.createPdf(revisionId);
+      setJob(next);
+      if (isPdfPending(next)) {
+        setChecking(true);
+        setRefresh(value => value + 1);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'PDF 导出未完成');
     } finally {
@@ -44,10 +61,20 @@ function PdfActions({ revisionId }: { revisionId: string }) {
     {job?.capabilities?.can_download
       ? <a href={repository.pdfUrl(job.id)} className={actionClass}>下载归档 PDF</a>
       : <button type="button" className={actionClass} onClick={() => void generate()}
-          disabled={busy || (job?.state === 'failed' && !job.capabilities.can_retry)}>
-          {busy ? '正在生成 PDF' : job?.state === 'failed' ? '重试 PDF 导出' : '生成归档 PDF'}
+          disabled={busy || checking || isPdfPending(job) || (job?.state === 'failed' && !job.capabilities.can_retry)}>
+          {busy || isPdfPending(job) ? '正在生成 PDF' : job?.state === 'failed' ? '重试 PDF 导出' : '生成归档 PDF'}
         </button>}
-    {(error || job?.error_message) && <p role="status" className="text-sm text-red-800">{error || job?.error_message}</p>}
+    <button type="button" className={actionClass} disabled={busy || checking} onClick={() => {
+      setChecking(true);
+      setError('');
+      setRefresh(value => value + 1);
+    }}>
+      刷新 PDF 状态
+    </button>
+    {(error || job?.error_message || isPdfPending(job)) && <p role="status"
+      className={`text-sm ${error || job?.error_message ? 'text-red-800' : 'text-foreground-muted'}`}>
+      {error || job?.error_message || 'PDF正在生成，完成后将自动显示下载入口。'}
+    </p>}
   </>;
 }
 

@@ -10,7 +10,7 @@ from app.errors.codes import ErrorCode
 from app.errors.handlers import AppError
 from app.models import (
     AssessmentAnswer, AssessmentFieldRevision, AssessmentInstance, AssessmentPathRevision,
-    AssessmentReportRevision, AssessmentSubmission, ProtectedFile,
+    AssessmentReportRevision, AssessmentSubmission, PatientEncounter, ProtectedFile,
 )
 from app.schemas.assessment_workflow import EvidenceFile
 from app.schemas.tool_execution import OperatorSnapshot
@@ -27,7 +27,18 @@ def aware(value):
 
 def workflow_task(db, task_ref, staff, *, permission="care:access", for_update=False):
     require_permission(staff, permission)
-    task = questionnaire._resolve_task(db, str(task_ref), for_update=for_update)
+    task = questionnaire._resolve_task(db, str(task_ref))
+    if for_update:
+        # 与正式采集及报告签署统一为就诊→任务。
+        # 复评建批还会插入引用就诊的子任务；若先持有父任务再等待就诊外键锁，
+        # 会与先持有就诊锁的原任务采集形成真实PG死锁。
+        # 这里只统一行锁顺序。既有随访管理不等同患者再次采集，不能顺带
+        # 套用问卷入口的“就诊仍在进行”校验，改变已经结束就诊的管理范围。
+        encounter_id = db.scalar(select(PatientEncounter.id).where(
+            PatientEncounter.id == task.encounter_id).with_for_update())
+        if encounter_id is None:
+            raise AppError(ErrorCode.ERR_COMMON_001, "任务就诊记录不存在", 404)
+        task = questionnaire._resolve_task(db, str(task_ref), for_update=True)
     if staff.role_code == "doctor" and task.assigned_nurse_id != staff.id:
         reviewer = db.scalar(
             select(AssessmentReportRevision.reviewer_staff_id)
