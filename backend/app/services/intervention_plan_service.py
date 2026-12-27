@@ -90,6 +90,15 @@ def detail(db, plan_id, staff):
 
 def history(db, plan_id, staff):
     _, task = _load(db, plan_id, staff)
+    return _history(db, task, staff)
+
+
+def history_for_task(db, task_ref, staff):
+    task = followup_task(db, task_ref, staff, permission="plans:read")
+    return _history(db, task, staff)
+
+
+def _history(db, task, staff):
     rows = list(db.scalars(select(Plan).where(Plan.task_id == task.id, Plan.deleted == 0)
                            .order_by(Plan.version_no.desc())))
     return [_dto(db, row, task, staff, rows[0]) for row in rows]

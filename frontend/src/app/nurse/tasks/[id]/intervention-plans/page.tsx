@@ -358,6 +358,13 @@ export default function InterventionPlansPage() {
           if (linked > index) return { ...item, problemIndex: String(linked - 1) };
           return item;
         }),
+        referrals: current.referrals.map((item) => {
+          if (item.problemIndex === '') return item;
+          const linked = Number(item.problemIndex);
+          if (linked === index) return { ...item, problemIndex: '' };
+          if (linked > index) return { ...item, problemIndex: String(linked - 1) };
+          return item;
+        }),
       };
       return next;
     });
@@ -552,7 +559,7 @@ export default function InterventionPlansPage() {
 
   return (
     <NurseLayout>
-      <div className="mx-auto max-w-7xl space-y-5">
+      <div className="mx-auto min-w-0 max-w-7xl space-y-5 [overflow-wrap:anywhere] [&_button]:min-h-11">
         <button
           onClick={() => router.back()}
           className="inline-flex items-center gap-2 text-sm text-foreground-muted hover:text-foreground"
@@ -629,7 +636,7 @@ export default function InterventionPlansPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
           <Card padding="lg">
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
@@ -1002,6 +1009,13 @@ export default function InterventionPlansPage() {
                             />
                           </Field>
                         </div>
+                        <ProblemIndexSelect
+                          value={item.problemIndex}
+                          options={problemOptions}
+                          disabled={!editable}
+                          error={errors.referrals[index]?.problemIndex}
+                          onChange={(value) => updateReferral(index, { problemIndex: value })}
+                        />
                         <Field label="转诊原因" required error={errors.referrals[index]?.reason}>
                           <textarea
                             rows={2}

@@ -122,7 +122,7 @@ export default function ReassessmentComparisonPage() {
 
   return (
     <NurseLayout>
-      <div className="mx-auto max-w-5xl space-y-5">
+      <div className="mx-auto min-w-0 max-w-5xl space-y-5 [overflow-wrap:anywhere] [&_button]:min-h-11">
         <button
           onClick={() => router.push(`/nurse/reassessments/${batchId}`)}
           className="inline-flex items-center gap-2 text-sm text-foreground-muted hover:text-foreground"

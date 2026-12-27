@@ -2,7 +2,9 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+import asyncio
 import json
+from io import BytesIO
 import os
 from pathlib import Path
 import socket
@@ -19,19 +21,27 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 import uvicorn
+from pypdf import PdfReader
+from medagent.agents.service_agent.extraction_agent.validator import ExtractedAnswer, ExtractionResult
 
 from app.errors.handlers import register_exception_handlers
-from app.api import assessment_followup, auth, report_versions, tasks, tool_execution
+from app.api import assessment_activity, assessment_followup, auth, dialog, outpatient_ai, patients
+from app.api import report_archives, report_versions, tasks, tool_execution
 from app.api.assessment_workflow import router
-from app.api.dependencies import require_staff
+from app.api.dependencies import require_assessment_patient, require_staff
 from app.configs.app_config import get_app_config
 from app.models import (
     AssessmentAnswer, AssessmentAnswerOption, AssessmentFieldRevision, AssessmentInstance,
     AssessmentOption, AssessmentPathRevision, AssessmentQuestion, AssessmentReportRevision,
     AssessmentScale, AssessmentScaleVersion, AssessmentScore, AssessmentSubmission,
-    CareTask, Patient, PatientEncounter, ProtectedFile, StaffAccount, get_db,
+    CareTask, InterventionPlanVersion, OperationAuditLog, Patient, PatientEncounter, PreconsultationRevision,
+    ProtectedFile, StaffAccount, get_db,
 )
-from app.services import staff_service
+from app.models import base as model_base
+from app.models.interaction import InteractionEvent, InteractionMessage, InteractionSession
+from app.schemas.patient import OUTPATIENT_ACTIVE
+from app.services import assessment_progress_service, outpatient_ai_service, patient_service, report_archive_service, staff_service
+from app.workers import extraction_agent_runner, outpatient_ai_runner
 from app.services.reassessment_service import _today
 from app.utils.password import hash_password
 
@@ -136,7 +146,8 @@ def workflow(b_p0_postgres_engine, monkeypatch, tmp_path):
                     submission_id=submission.id, score_code="total", score_name="总分", score_type="total", score_value=0,
                     calculation_detail={"calculator": template["standard_tool"]},
                 ))
-        ids = {"task": task.id, "other": other_task.id, "N": nurse.id, "O": outside.id, "D": doctor.id}
+        ids = {"task": task.id, "other": other_task.id, "N": nurse.id, "O": outside.id, "D": doctor.id,
+               "patient": patient.id, "encounter": encounter.id}
         db.commit()
 
     def session():
@@ -148,16 +159,22 @@ def workflow(b_p0_postgres_engine, monkeypatch, tmp_path):
     ):
         return db.get(StaffAccount, ids[actor]) if actor else require_staff(request, db)
 
+    def patient_context(db: Annotated[Session, Depends(get_db)]):
+        return db.get(Patient, ids["patient"]), db.get(PatientEncounter, ids["encounter"])
+
     app = FastAPI()
     app.add_middleware(
         CORSMiddleware, allow_origins=["http://127.0.0.1:3307"], allow_credentials=True,
         allow_methods=["*"], allow_headers=["*"],
     )
     register_exception_handlers(app)
-    for api_router in (router, assessment_followup.router, tool_execution.router, tasks.router, report_versions.router, auth.router):
+    for api_router in (router, assessment_followup.router, tool_execution.router, tasks.router,
+                       report_archives.router, report_versions.router, auth.router,
+                       assessment_activity.router, dialog.router, outpatient_ai.router, patients.router):
         app.include_router(api_router)
     app.dependency_overrides[get_db] = session
     app.dependency_overrides[require_staff] = staff_context
+    app.dependency_overrides[require_assessment_patient] = patient_context
     with TestClient(app) as client:
         yield client, engine, ids
 
@@ -335,6 +352,19 @@ def test_browser_workflow_and_frozen_report(workflow, monkeypatch, tmp_path):
     sessions = SyntheticSessionStore()
     monkeypatch.setattr(staff_service, "get_redis", lambda: sessions)
     monkeypatch.setattr(get_app_config().security, "staff_session_secure", False)
+    monkeypatch.setattr(get_app_config(), "outpatient_ai_enabled", True)
+    monkeypatch.setattr(patient_service, "get_patient_context", lambda db, _: (
+        db.get(Patient, ids["patient"]), db.get(PatientEncounter, ids["encounter"]),
+    ))
+    with Session(engine) as db:
+        db.get(PatientEncounter, ids["encounter"]).encounter_status = OUTPATIENT_ACTIVE
+        db.commit()
+
+    def unavailable_queue(*_):
+        raise RuntimeError("synthetic AI queue outage")
+
+    monkeypatch.setattr(outpatient_ai_service, "_enqueue", unavailable_queue)
+    monkeypatch.setattr(outpatient_ai_service, "_publish_handoff", lambda *_: None)
 
     config = uvicorn.Config(client.app, host="127.0.0.1", port=8317, log_level="warning", lifespan="off")
     server = uvicorn.Server(config)
@@ -354,6 +384,7 @@ def test_browser_workflow_and_frozen_report(workflow, monkeypatch, tmp_path):
                 cwd=frontend, env={
                     **os.environ, "P1_TASK_ID": str(ids["task"]), "P1_DOCTOR_ID": str(ids["D"]),
                     "P1_STAFF_PASSWORD": SYNTHETIC_PASSWORD, "P1_WORD_FILE": str(word_file),
+                    "P3_TODAY": _today().isoformat(),
                 },
                 check=True, timeout=150,
             )
@@ -458,3 +489,243 @@ def test_p2_plan_revision_and_reassessment_collection(workflow):
     assert _body(client.post(cancel, headers=nurse))["state"] == "cancelled"
     assert _body(client.get("/api/reassessments", headers=outsider)) == []
     assert _body(client.post(cancel, headers=nurse))["state"] == "cancelled"
+    activity = _body(client.get(path + "/activity?limit=1", headers=nurse))
+    assert activity["items"][0]["operation"] == "confirm"
+    assert activity["next_cursor"] == activity["items"][0]["id"]
+    older = _body(client.get(path + f"/activity?cursor={activity['next_cursor']}", headers=nurse))
+    assert {row["operation"] for row in older["items"]} >= {"submit", "return"}
+    assert client.get(path + "/activity", headers=outsider).status_code == 403
+    assert [row["operation"] for row in _body(client.get(cancel.removesuffix("/cancel") + "/activity", headers=nurse))["items"]] == [
+        "cancel", "create",
+    ]
+
+
+def test_b3_b4_signed_sources_and_pdf(workflow, monkeypatch):
+    client, engine, ids = workflow
+    nurse, doctor, outsider = ({"actor": role} for role in ("N", "D", "O"))
+    task = ids["task"]
+    long_text = "合成中文，核对分页和原文。" * 250
+    with Session(engine) as db:
+        db.execute(delete(AssessmentReportRevision).where(AssessmentReportRevision.task_id == task))
+        intake = PreconsultationRevision(
+            task_id=task, revision_no=1, status="confirmed", content={"chief_complaint": "合成预问诊"},
+            sources={"chief_complaint": {"source": "patient"}}, actor_name="合成护士",
+            request_id="synthetic-b3", request_hash="0" * 64,
+        )
+        plan = InterventionPlanVersion(
+            task_id=task, plan_no="SYN-PLAN", version_no=1, lock_version=2, state="confirmed",
+            content={"problems": [{"description": "合成干预计划问题"}]},
+            lifecycle={"confirmed_at": datetime.now(UTC).isoformat(),
+                       "confirmed_by": {"staff_id": ids["D"], "staff_no": "D", "staff_name": "合成医生"}},
+        )
+        db.add_all([intake, plan])
+        db.commit()
+        intake_id = intake.id
+    created = _body(client.post(f"/api/report-versions/task/{task}", headers=nurse, json={"limitations": long_text}))
+    assert created["report"]["preconsultation"]["content"]["chief_complaint"] == "合成预问诊"
+    assert created["report"]["intervention_plan"]["problems"][0]["description"] == "合成干预计划问题"
+    assert created["report"]["tool_results"][0]["total_score"] == 0
+    assert {item["kind"] for item in created["report"]["data_sources"]} >= {
+        "preconsultation", "intervention_plan", "assessment_submission",
+    }
+    revision = f"/api/report-versions/{created['id']}"
+    assert client.post(revision + "/exports", headers=nurse, json={}).status_code == 409
+    _body(client.post(revision + "/submit", headers=nurse, json={
+        "expected_hash": created["content_hash"], "reviewer_id": ids["D"],
+    }))
+    signed = _body(client.post(revision + "/decision/sign", headers=doctor, json={
+        "expected_hash": created["content_hash"], "confirmed": True, "note": "合成签署意见",
+    }))
+    assert signed["state"] == "signed"
+    with Session(engine) as db:
+        db.get(PreconsultationRevision, intake_id).content = {"chief_complaint": "签署后新记录"}
+        db.commit()
+    assert _body(client.get(revision, headers=nurse))["report"]["preconsultation"] == signed["report"]["preconsultation"]
+
+    render = report_archive_service.make_report_pdf
+    def fail(_):
+        raise RuntimeError("synthetic controlled failure")
+    monkeypatch.setattr(report_archive_service, "make_report_pdf", fail)
+    failed = _body(client.post(revision + "/exports", headers=nurse, json={}))
+    assert failed["state"] == "failed" and failed["attempt_count"] == 1
+    assert failed["capabilities"]["can_retry"]
+    job_route = f"/api/export-jobs/{failed['id']}"
+    assert client.get(job_route + "/download", headers=nurse).status_code == 409
+    monkeypatch.setattr(report_archive_service, "make_report_pdf", render)
+    finished = _body(client.post(job_route + "/retry", headers=nurse))
+    assert finished["state"] == "succeeded" and finished["attempt_count"] == 2
+    assert _body(client.post(revision + "/exports", headers=doctor, json={}))["id"] == failed["id"]
+    assert _body(client.get(revision + "/exports/latest", headers=nurse))["state"] == "succeeded"
+    assert client.get(job_route + "/download", headers=outsider).status_code == 403
+    response = client.get(job_route + "/download", headers=doctor)
+    assert response.status_code == 200 and response.headers["cache-control"] == "private, no-store"
+    pdf = PdfReader(BytesIO(response.content))
+    assert len(pdf.pages) > 1
+    contents = "".join(page.extract_text() for page in pdf.pages)
+    for expected in ("合成预问诊", "合成干预计划问题", "合成签署意见", "总分 0"):
+        assert expected in contents
+    assert "签署后新记录" not in contents
+    assert b"/FontFile2" in response.content
+    assert _body(client.get("/api/report-archives?keyword=SYN-T1-CGA", headers=nurse))[0]["export"]["state"] == "succeeded"
+    assert _body(client.get("/api/report-archives", headers=outsider)) == []
+    with Session(engine) as db:
+        downloads = db.scalar(select(func.count()).select_from(OperationAuditLog).where(
+            OperationAuditLog.target_type == "export_job", OperationAuditLog.operation_type == "download",
+        ))
+        assert downloads == 1
+    audit = _body(client.get(job_route + "/activity", headers=doctor))["items"]
+    assert ("download", "success") in [(row["operation"], row["result"]) for row in audit]
+    assert client.get(job_route + "/activity", headers=outsider).status_code == 403
+
+
+def test_b9_outpatient_model_failure_retry_and_reviewed_evidence(workflow, monkeypatch):
+    client, engine, ids = workflow
+    task_id = ids["task"]
+    nurse, outsider = {"actor": "N"}, {"actor": "O"}
+    route = f"/api/patient/tasks/{task_id}/outpatient-ai"
+    monkeypatch.setattr(get_app_config(), "outpatient_ai_enabled", True)
+    monkeypatch.setattr(model_base, "SessionLocal", lambda: Session(engine, expire_on_commit=False))
+    monkeypatch.setattr(type(get_app_config()), "get_agent_model_config", lambda *_: None)
+    monkeypatch.setattr(outpatient_ai_runner, "get_redis", lambda: None)
+    events = []
+
+    class SyntheticPublisher:
+        def __init__(self, *_):
+            pass
+
+        def publish(self, event):
+            events.append(event)
+
+        def publish_extraction_result(self, **payload):
+            events.append(payload)
+
+    monkeypatch.setattr(outpatient_ai_runner, "DialogEventPublisher", SyntheticPublisher)
+    queued = []
+    monkeypatch.setattr(outpatient_ai_service, "_publish_handoff", lambda *_: None)
+    monkeypatch.setattr(outpatient_ai_service, "_enqueue",
+                        lambda session_no, row: queued.append((session_no, row.id, row.event_payload["attempt"])))
+    with Session(engine) as db:
+        db.get(PatientEncounter, ids["encounter"]).encounter_status = OUTPATIENT_ACTIVE
+        db.commit()
+    assert _body(client.get(route))["can_start"] is True
+    started = _body(client.post(route + "/start"))
+    session_no = started["session_no"]
+    assert _body(client.post(route + "/start"))["session_no"] == session_no
+    assert len(queued) == 2
+    for work in queued[:]:
+        outpatient_ai_runner.run_work(*work)
+    failed = _body(client.get(route))
+    assert {row["error_code"] for row in failed["work"]} == {"AI_MODEL_UNCONFIGURED"}
+    assert len(events) == 2
+    dialog_job = next(row for row in failed["work"] if row["agent"] == "dialog")
+    retry = route + f"/work/{dialog_job['id']}/retry"
+    for _ in range(2):
+        data = _body(client.post(retry, json={"request_key": "synthetic-retry"}))
+        assert next(row for row in data["work"] if row["id"] == dialog_job["id"])["attempt_count"] == 2
+    assert len(queued) == 3
+    assert client.get(f"/api/tasks/{task_id}/outpatient-ai", headers=outsider).status_code == 403
+    with Session(engine) as db:
+        task = db.get(CareTask, task_id)
+        session = db.scalar(select(InteractionSession).where(InteractionSession.session_no == session_no))
+        frozen = outpatient_ai_service.bound_versions(db, session)
+        assert "b03" not in frozen and "b13" in frozen
+        assert task.task_status == "pending" and task.collection_mode == "traditional_form"
+        assert not task.need_manual_intervention
+        instance = db.scalar(select(AssessmentInstance).where(
+            AssessmentInstance.task_id == task_id, AssessmentInstance.scale_version_id == frozen["b13"],
+        ))
+        original = db.scalar(select(AssessmentSubmission).where(AssessmentSubmission.assessment_instance_id == instance.id))
+        session.session_status = "active"
+        db.add(InteractionMessage(interaction_session_id=session.id, message_no="B9-synthetic-opening",
+                                  turn_no=1, role_type="AI", message_type="文本", content_text="合成问题",
+                                  occurred_at=datetime.now(UTC)))
+        question = db.scalar(select(AssessmentQuestion).where(AssessmentQuestion.scale_version_id == frozen["b13"]))
+        for index in range(2, 9):
+            extra = AssessmentQuestion(
+                scale_version_id=frozen["b13"], question_code=f"q{index}", question_name=f"合成条目{index}",
+                original_text="合成", patient_text="合成", question_type="single_choice",
+                value_type="text", required=True, scored=True,
+            )
+            db.add(extra)
+            db.flush()
+            db.add(AssessmentOption(question_id=extra.id, option_code="s0", option_value="s0",
+                                    option_label="合成选项", clinical_score=0))
+        db.commit()
+        instance_id, original_id, question_id = instance.id, original.id, question.id
+
+    class SyntheticExtraction:
+        async def extract_with_retry(self, **request):
+            assert request["new_dialog"][0]["patient"] == "合成自述"
+            assert request["scale_version"]["version_code"] == "v1"
+            return ExtractionResult(overall_confidence=0.7, extracted_answers=[ExtractedAnswer(
+                question_id=question_id, question_code="q1", answer_type="single_choice",
+                selected_option_codes=["s0"], extraction_confidence=0.7, reasoning="合成",
+                source_message_ids=["not-a-message-from-this-session"],
+            )])
+
+    class SyntheticRedis(dict):
+        def set(self, key, value, ex):
+            self[key] = value
+            return True
+
+        def acquire_lock(self, *_args, **_kwargs):
+            return True
+
+        def release_lock(self, *_args, **_kwargs):
+            return None
+
+    from app.managers.assessment_loader import AssessmentQuestionLoader
+    from app.managers.dialog_history_manager import DialogHistoryManager
+    from app.managers.extraction_result_writer import ExtractionResultWriter
+    from app.utils import redis_client
+
+    redis = SyntheticRedis()
+    monkeypatch.setattr(redis_client, "get_redis", lambda: redis)
+    payload = {"task_id": task_id, "session_id": session_no, "client_message_id": "B9-synthetic-evidence", "content": "合成自述"}
+    for _ in range(2):
+        assert _body(client.post("/api/dialog/message", json=payload))["message_no"] == "B9-synthetic-evidence"
+    assert len(queued) == 6
+    assert client.post(retry, json={"request_key": "cannot-retry-old-opening"}).status_code == 409
+    monkeypatch.setattr(extraction_agent_runner, "create_extraction_agent", lambda **_: SyntheticExtraction())
+    history = DialogHistoryManager()
+
+    async def summarize(*_, **_options):
+        return "合成摘要"
+
+    monkeypatch.setattr(history, "summarize_history", summarize)
+    runner = extraction_agent_runner.ExtractionAgentRunner(
+        loader=AssessmentQuestionLoader(bound_versions=frozen), history_manager=history,
+        writer_factory=ExtractionResultWriter, redis_client=redis,
+        publisher_factory=outpatient_ai_runner.DialogEventPublisher, model=None,
+    )
+    result = asyncio.run(runner.run(session_no, ["b13"], source_message_id="B9-synthetic-evidence"))
+    assert result["status"] == "turn_completed"
+    with Session(engine) as db:
+        assessment_progress_service.refresh_assessment_progress(db, session_no)
+        candidate = db.scalar(select(AssessmentSubmission).where(
+            AssessmentSubmission.assessment_instance_id == instance_id,
+            AssessmentSubmission.submission_type == "ai_extraction",
+        ))
+        assert db.get(CareTask, task_id).task_status == "pending" and candidate.submission_status == "in_progress"
+        assert db.scalar(select(AssessmentScore).where(AssessmentScore.submission_id == candidate.id)) is None
+    latest = _body(client.get(f"/api/tasks/{task_id}/tool-results/{instance_id}", headers=nurse))
+    assert latest["submission_id"] == original_id
+    candidates = _body(client.get(f"/api/tasks/{task_id}/outpatient-ai", headers=nurse))["tools"]
+    saved_candidate = next(tool for tool in candidates if tool["instance_id"] == instance_id)["candidates"][0]
+    assert saved_candidate["confidence"] == 0.7 and saved_candidate["source_message_ids"] == ["B9-synthetic-evidence"]
+    assert _body(client.post(route + "/handoff"))["handoff_required"]
+    outpatient_ai_runner.run_work(*queued[2])
+    with Session(engine) as db:
+        assert db.get(InteractionEvent, dialog_job["id"]).handled_status == "cancelled"
+    evidence = {
+        "expected_version_hash": "1" * 64, "expected_submission_id": original_id,
+        "answers": {f"q{i}": "s0" for i in range(1, 9)}, "ai_candidate_ids": {"q1": saved_candidate["candidate_id"]},
+    }
+    collect = f"/api/tasks/{task_id}/standard-tools/{instance_id}"
+    assert client.post(collect, headers=nurse, json={
+        **evidence, "ai_candidate_ids": {"q2": saved_candidate["candidate_id"]},
+    }).status_code == 409
+    verified = _body(client.post(collect, headers=nurse, json=evidence))
+    assert verified["total_score"] == 0 and verified["latest_submission_id"] != original_id
+    result = _body(client.get(f"/api/tasks/{task_id}/tool-results/{instance_id}", headers=nurse))
+    assert result["answers"][0]["source_message_ids"] == ["B9-synthetic-evidence"]

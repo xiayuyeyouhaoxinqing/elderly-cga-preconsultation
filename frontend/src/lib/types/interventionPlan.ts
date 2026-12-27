@@ -2,7 +2,7 @@
  * 干预计划（对齐 B1 正式契约 `docs/api/B方B1干预计划与B2复评`）。
  *
  * 结构为四段：problems / goals / measures / referrals，加计划级 reassessmentDate。
- * goals 与 measures 通过**零起始的 problemIndex** 指回本版本 problems；服务端越界即 422。
+ * goals、measures 与 referrals 通过**零起始的 problemIndex** 指回本版本 problems；服务端越界即 422。
  * 版本语义：versionNo 是历史版本序号，lockVersion 才是并发令牌，
  * 提交编辑 / 提交确认 / 医生决定时传的 expectedVersionNo 取 lockVersion。
  */
@@ -52,6 +52,7 @@ export interface PlanReferral {
   reason: string;
   /** YYYY-MM-DD */
   appointmentDate: string | null;
+  problemIndex: number | null;
 }
 
 export interface PlanDecisionEntry {
@@ -134,6 +135,7 @@ export interface PlanReferralInput {
   department: string;
   reason: string;
   appointmentDate: string;
+  problemIndex: string;
 }
 
 export interface PlanContentInput {
@@ -161,6 +163,6 @@ export interface PlanContentRequest {
     due_date?: string | null;
     problem_index?: number | null;
   }>;
-  referrals: Array<{ department: string; reason: string; appointment_date?: string | null }>;
+  referrals: Array<{ department: string; reason: string; appointment_date?: string | null; problem_index?: number | null }>;
   reassessment_date?: string | null;
 }

@@ -59,6 +59,11 @@ pnpm -C frontend check       # test + lint + typecheck + build
 
 ## 6 A5浏览器回归补充
 
+B/C业务新增真实Cookie/PG/Redis端到端脚本为`tests/browser/bc-business-live.mjs`，必须由后端
+`tests/integ-test/test_bc_business_live.py`提供隔离fixture及8317服务，不可直接对正式系统运行。
+前端需以API模式连接8317并在3000启动，六页面×六视口检查正文不溢出、输入不裁切、按钮高度至少44px。
+完整命令和业务覆盖见`docs/review/BC新增业务端到端与多设备验收.md`。
+
 患者问卷路径另用`tests/browser/patient-path.mjs`：六视口检查受限/专业题目隐藏、0值保存、
 409错误、取消重新加载保留输入、更新范围后无可填写项不冒认完成。
 所有API由合成夹具拦截，仅允许两次内存模拟草稿请求，不连接实际业务服务；依赖及构建方法同下。

@@ -163,6 +163,12 @@ class ExtractionResultWriter:
                 submission_status = (
                     "completed" if answered_questions == total_questions else "in_progress"
                 )
+                from app.models.interaction import InteractionSession
+                from app.services.outpatient_ai_service import SESSION_TYPE
+
+                session = db.get(InteractionSession, interaction_session_id)
+                if session is not None and session.interaction_type == SESSION_TYPE:
+                    submission_status = "in_progress"
 
                 if existing:
                     # 更新

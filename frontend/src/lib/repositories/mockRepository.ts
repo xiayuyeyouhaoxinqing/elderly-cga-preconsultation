@@ -260,6 +260,7 @@ function planFieldsFromInput(input: PlanContentInput) {
       department: item.department,
       reason: item.reason,
       appointmentDate: item.appointment_date ?? null,
+      problemIndex: item.problem_index ?? null,
     })),
     reassessmentDate: request.reassessment_date ?? null,
   };
@@ -324,6 +325,7 @@ function buildMockPlanChain(taskId: string): InterventionPlan[] {
         department: '神经内科',
         reason: '如再次出现体位性头晕，需评估前庭与自主神经功能',
         appointmentDate: null,
+        problemIndex: 0,
       },
     ],
     reassessmentDate: dateOnly(14 * day),

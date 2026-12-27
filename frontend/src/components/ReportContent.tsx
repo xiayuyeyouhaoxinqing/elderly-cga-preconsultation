@@ -229,6 +229,12 @@ export function ReportContent({ report, version }: { report: AssessmentReport; v
             </section>
           ))}
 
+          {report.supplementarySections?.map(section => (
+            <section key={section.title} aria-label={section.title} className="report-card mt-4 rounded-xl border border-border p-4">
+              <h2 className="report-section-title font-semibold">{section.title}</h2>
+              {section.lines.map((line, index) => <p key={index} className="mt-1 break-words">{line}</p>)}
+            </section>
+          ))}
           {!!report.workflowFindings?.length && (
             <section aria-label="现场限制与例外" className="report-card mt-4 rounded-xl border border-border p-4">
               <h2 className="report-section-title font-semibold">现场限制与例外</h2>

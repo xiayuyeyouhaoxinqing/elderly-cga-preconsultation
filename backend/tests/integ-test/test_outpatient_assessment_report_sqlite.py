@@ -19,6 +19,7 @@ from app.models.assessment_execution import (
     AssessmentAnswer,
     AssessmentAnswerOption,
     AssessmentInstance,
+    AssessmentReview,
     AssessmentScore,
     AssessmentSubmission,
 )
@@ -31,6 +32,8 @@ from app.models.assessment_template import (
     AssessmentSection,
 )
 from app.models.assessment_workflow import AssessmentFieldRevision, AssessmentPathRevision
+from app.models.assessment_followup import InterventionPlanVersion
+from app.models.preconsultation import PreconsultationRevision
 from app.models.base import Base, get_db
 from app.models.patient_assistance import PatientAssistanceAuthorization
 from app.models.patient_portal import ConsentDocument, ConsentDocumentVersion, ConsentRecord
@@ -82,6 +85,8 @@ def _tables():
         CareTask.__table__,
         AssessmentPathRevision.__table__,
         AssessmentFieldRevision.__table__,
+        InterventionPlanVersion.__table__,
+        PreconsultationRevision.__table__,
         ConsentDocument.__table__,
         ConsentDocumentVersion.__table__,
         ConsentRecord.__table__,
@@ -93,6 +98,7 @@ def _tables():
         AssessmentOption.__table__,
         AssessmentRule.__table__,
         AssessmentInstance.__table__,
+        AssessmentReview.__table__,
         AssessmentSubmission.__table__,
         AssessmentAnswer.__table__,
         AssessmentAnswerOption.__table__,

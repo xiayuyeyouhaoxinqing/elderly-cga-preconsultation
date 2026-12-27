@@ -13,6 +13,7 @@ import { useQuestionnaireReadingStore } from '@/lib/stores/useQuestionnaireReadi
 import { draftSignature, prepareStandardDraft } from '@/lib/standardToolDraft';
 import { standardToolRepository, activeAnswers, conditionActive, toStandardQuestion,
   type StandardAnswers, type StandardTool } from '@/lib/repositories/standardToolRepository';
+import { outpatientAiRepository, type Candidate, type DialogueMessage } from '@/lib/repositories/outpatientAiRepository';
 import '@/components/assessment/reading.css';
 
 const toolId=(id:number)=>`standard-tool-${id}`;
@@ -28,9 +29,10 @@ function focusElement(id:string) {
   element.scrollIntoView({block:'start',behavior:'auto'});
 }
 
-function ToolForm({tool,taskId,onSaved,onPending,first}: {
+function ToolForm({tool,taskId,onSaved,onPending,first,candidates,messages}: {
   tool:StandardTool;taskId:string;onSaved:(value:StandardTool)=>void;
   onPending:(id:number,value:boolean)=>void;first:boolean;
+  candidates:Candidate[];messages:DialogueMessage[];
 }) {
   const [answers,setAnswers]=useState<StandardAnswers>(tool.answers);
   const [note,setNote]=useState(tool.clinical_note);
@@ -40,8 +42,9 @@ function ToolForm({tool,taskId,onSaved,onPending,first}: {
   const [error,setError]=useState('');
   const [errors,setErrors]=useState<Record<string,string>>({});
   const [message,setMessage]=useState('');
+  const [reviewed,setReviewed]=useState<Record<string,number>>({});
   const draft=prepareStandardDraft(tool,answers);
-  const dirty=draftSignature(tool,answers,note)!==baseline;
+  const dirty=draftSignature(tool,answers,note)!==baseline || Object.keys(reviewed).length>0;
 
   useEffect(()=>onPending(tool.instance_id,dirty||busy),[tool.instance_id,dirty,busy,onPending]);
   useEffect(()=>()=>onPending(tool.instance_id,false),[tool.instance_id,onPending]);
@@ -56,12 +59,26 @@ function ToolForm({tool,taskId,onSaved,onPending,first}: {
     if(draft.missingCode){setError('请先完成标记的必填项或核对数值。');locateMissing();return;}
     setBusy(true);
     try {
-      const saved=await standardToolRepository.save(taskId,tool,draft.answers,note);
+      const evidence=Object.fromEntries(Object.entries(reviewed).filter(([code])=>code in draft.answers));
+      const saved=await standardToolRepository.save(taskId,tool,draft.answers,note,evidence);
       setAnswers(saved.answers);setNote(saved.clinical_note);
+      setReviewed({});
       setBaseline(draftSignature(saved,saved.answers,saved.clinical_note));
       onSaved(saved);setMessage('已追加保存，待临床复核。');
     } catch(e) {setError(e instanceof Error?e.message:'保存失败，请重试。');}
     finally {setBusy(false);}
+  }
+
+  function adopt(candidate: Candidate) {
+    const value = candidate.answer_type === 'single_choice' ? candidate.selected_options?.[0]
+      : candidate.answer_type === 'multiple_choice' ? candidate.selected_options
+      : candidate.answer_number ?? candidate.answer_boolean ?? candidate.answer_text;
+    if (candidate.candidate_id === null || value == null) return;
+    const {question_code:code, candidate_id:id} = candidate;
+    setAnswers(current=>activeAnswers(tool,{...current,[code]:value}));
+    setReviewed(current=>({...current,[code]:id}));
+    setErrors(current=>({...current,[code]:''}));
+    setMessage('');
   }
   return <details className="min-w-0 rounded-2xl border border-border bg-surface p-4" open={open}
     onToggle={event=>setOpen(event.currentTarget.open)}>
@@ -80,6 +97,19 @@ function ToolForm({tool,taskId,onSaved,onPending,first}: {
       <Button variant="ghost" className="questionnaire-reading-action min-h-11" onClick={()=>focusElement('standard-tool-directory')}>返回工具目录</Button>
     </div>
     <fieldset disabled={busy} className="mt-4 min-w-0 space-y-5">
+      {candidates.length>0&&<section aria-label="待核对的 AI 候选" className="space-y-2">
+        <h2 className="font-semibold">待核对的 AI 候选</h2>
+        {candidates.map(candidate=><div key={`${candidate.question_code}-${candidate.candidate_id}`} className="space-y-1 rounded-xl border border-border p-3">
+          <p>{candidate.question_text} · {candidate.invalid?'待人工填写':candidate.display_value}
+            {candidate.confidence!==null&&!candidate.invalid&&` · 置信度 ${Math.round(candidate.confidence*100)}%`}</p>
+          {messages.filter(entry=>candidate.source_message_ids.includes(entry.message_no)).map(entry=>
+            <blockquote className="break-words text-sm" key={entry.message_no}>患者原话：{entry.content_text||entry.asr_text}</blockquote>)}
+          {!candidate.invalid&&candidate.candidate_id!==null&&conditionActive(tool.conditions[candidate.question_code],answers)&&
+            <Button variant="outline" onClick={()=>adopt(candidate)}>
+              {reviewed[candidate.question_code]===candidate.candidate_id?'已采纳':'核对后采纳'}
+            </Button>}
+        </div>)}
+      </section>}
       {tool.sections.map(section=><div key={section.code} className="min-w-0 space-y-4">
         <h2 className="questionnaire-reading-note break-words font-semibold">{section.name}</h2>
         {section.questions.filter(q=>conditionActive(tool.conditions[q.code],answers)).map(q=><div key={q.code}
@@ -89,6 +119,7 @@ function ToolForm({tool,taskId,onSaved,onPending,first}: {
             value={answers[q.code]} animate={false} error={errors[q.code]}
             onChange={value=>{
               setAnswers(current=>activeAnswers(tool,{...current,[q.code]:value}));
+              setReviewed(current=>Object.fromEntries(Object.entries(current).filter(([code])=>code!==q.code)));
               setErrors(current=>({...current,[q.code]:''}));setMessage('');
             }} /></div>)}
       </div>)}
@@ -113,6 +144,8 @@ export default function StandardToolWorkspace() {
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
   const [selected,setSelected]=useState('');
+  const [candidateTools,setCandidateTools]=useState<{instance_id:number;candidates:Candidate[]}[]>([]);
+  const [candidateMessages,setCandidateMessages]=useState<DialogueMessage[]>([]);
   const [pending,setPending]=useState<Record<number,boolean>>({});
   const workspaceRef=useRef<HTMLDivElement>(null);
   const {largeText,highContrast,restorePreferences,togglePreference}=useQuestionnaireReadingStore();
@@ -151,6 +184,12 @@ export default function StandardToolWorkspace() {
     standardToolRepository.list(id,controller.signal).then(setRows).catch(e=>{
       if(!isRequestCancelled(e))setError(e instanceof Error?e.message:'读取失败');
     }).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    void outpatientAiRepository.staffStatus(id,controller.signal).then(async status=>{
+      if (status.session_no && status.tools.some(tool=>tool.candidates.length)) {
+        const history=await outpatientAiRepository.history(status.session_no,controller.signal);
+        if(!controller.signal.aborted){setCandidateTools(status.tools);setCandidateMessages(history.messages);}
+      }
+    }).catch(()=>{});
     return()=>abortRequest(controller);
   },[id,canCare]);
   return <NurseLayout wide confirmNavigation={confirmNavigation}><div ref={workspaceRef} className="standard-tool-workspace questionnaire-reading mx-auto max-w-4xl space-y-5"
@@ -181,7 +220,8 @@ export default function StandardToolWorkspace() {
             <Button className="questionnaire-reading-action min-h-11" disabled={!selected} onClick={()=>focusElement(toolId(Number(selected)))}>前往工具</Button>
           </div>
         </section>
-        {rows.map((tool,index)=><ToolForm key={tool.instance_id} tool={tool} taskId={id} first={index===0} onSaved={onSaved} onPending={onPending} />)}
+        {rows.map((tool,index)=><ToolForm key={tool.instance_id} tool={tool} taskId={id} first={index===0} onSaved={onSaved} onPending={onPending}
+          candidates={candidateTools.find(item=>item.instance_id===tool.instance_id)?.candidates??[]} messages={candidateMessages} />)}
       </>}
   </div></NurseLayout>;
 }

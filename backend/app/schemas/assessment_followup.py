@@ -41,6 +41,7 @@ class Referral(StrictModel):
     department: Text
     reason: Text
     appointment_date: date | None = None
+    problem_index: int | None = Field(default=None, ge=0)
 
 
 class PlanContent(StrictModel):
@@ -53,7 +54,7 @@ class PlanContent(StrictModel):
     @model_validator(mode="after")
     def links(self):
         if any(item.problem_index is not None and item.problem_index >= len(self.problems)
-               for item in [*self.goals, *self.measures]):
+               for item in [*self.goals, *self.measures, *self.referrals]):
             raise ValueError("问题索引超出本计划范围")
         return self
 

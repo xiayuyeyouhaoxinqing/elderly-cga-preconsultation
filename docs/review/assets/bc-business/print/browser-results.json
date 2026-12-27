@@ -1,0 +1,42 @@
+{
+  "synthetic_only": true,
+  "browser": "159.0.4402.78",
+  "viewports": [
+    [
+      390,
+      844
+    ],
+    [
+      820,
+      1180
+    ],
+    [
+      1440,
+      960
+    ],
+    [
+      1080,
+      1920
+    ],
+    [
+      320,
+      640
+    ],
+    [
+      844,
+      390
+    ]
+  ],
+  "directory_checks": 126,
+  "keyboard_navigation": true,
+  "screen_font_px": 18,
+  "print_font_px": 14,
+  "print_controls_hidden": true,
+  "reading_preferences_restored": true,
+  "write_requests": [],
+  "page_errors": [],
+  "pdf_files": [
+    "report-print-large.pdf",
+    "report-print-default.pdf"
+  ]
+}

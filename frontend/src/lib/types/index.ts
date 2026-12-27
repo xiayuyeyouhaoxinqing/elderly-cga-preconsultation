@@ -455,6 +455,7 @@ export interface AssessmentReport {
   scales: AssessmentReportScale[];
   overallStat: AssessmentReportSourceStat;
   cautions: AssessmentReportCaution[];
+  supplementarySections?: { title: string; lines: string[] }[];
   workflowFindings?: {
     toolCode: string;
     source: 'disposition' | 'field_record';

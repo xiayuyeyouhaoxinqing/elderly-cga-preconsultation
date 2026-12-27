@@ -231,6 +231,13 @@ describe('意见与修订原因', () => {
 });
 
 describe('请求体转换', () => {
+  it('转诊关联问题也校验范围，并保留有效的索引0', () => {
+    const valid = buildContent({ referrals: [{ ...EMPTY_REFERRAL, department: '合成科室', reason: '合成原因', problemIndex: '0' }] });
+    expect(validatePlanContent(valid).ok).toBe(true);
+    expect(planContentToRequest(valid).referrals[0].problem_index).toBe(0);
+    valid.referrals[0].problemIndex = '9';
+    expect(validatePlanContent(valid).errors.referrals[0].problemIndex).toContain('不在本计划范围');
+  });
   it('空串转 null，problemIndex 转数字', () => {
     const body = planContentToRequest(
       buildContent({

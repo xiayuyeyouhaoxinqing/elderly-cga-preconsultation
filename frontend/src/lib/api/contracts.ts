@@ -581,6 +581,13 @@ export interface AssessmentReportDto {
   scales: AssessmentReportScaleDto[];
   overall_stat: AssessmentReportSourceStatDto;
   cautions: AssessmentReportCautionDto[];
+  preconsultation?: { revision: number; status: string; content: Record<string, string>; sources: Record<string, string> } | null;
+  intervention_plan?: {
+    plan_no: string; version_no: number; confirmed_by: { staff_name: string };
+    problems: { description: string }[]; goals: { description: string; due_date?: string | null }[];
+    measures: { description: string; responsible_name?: string | null; responsible_role?: string | null }[];
+    referrals: { department: string; reason: string }[]; reassessment_date?: string | null;
+  } | null;
   workflow_findings?: {
     tool_code: string;
     source: 'disposition' | 'field_record';
@@ -877,7 +884,7 @@ export interface ScaleReleaseDto {
  */
 export interface StaffRefDto {
   staff_id: number;
-  name: string;
+  staff_name: string;
   role_code?: string | null;
   staff_no?: string | null;
 }
@@ -908,6 +915,7 @@ export interface PlanReferralDto {
   department: string;
   reason: string;
   appointment_date: string | null;
+  problem_index: number | null;
 }
 
 export interface PlanDecisionDto {
