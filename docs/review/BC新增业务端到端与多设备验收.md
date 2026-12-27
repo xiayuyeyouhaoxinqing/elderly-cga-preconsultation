@@ -31,6 +31,9 @@
 
 截图及原始视口统计见 [验收附件](assets/bc-business/results.json)。截图均为隔离合成资料；报告仅为工程验证，不作为临床报告。
 
+新增两个用例最终均通过；36项视口统计同时记录无页面横向溢出、无裁切输入、无低于44px的业务按钮。
+本轮Git交付见[PR #66](https://github.com/xiayuyeyouhaoxinqing/elderly-cga-preconsultation/pull/66)，目标为dev。
+
 ## 4 复现入口
 
 先按现有部署说明配置隔离PostgreSQL 16及Redis 7。后端 `uv sync --frozen --extra dev` 使用锁定的ReportLab与pypdf；Windows默认读取黑体，Linux使用镜像内文泉驿，或通过 `APP_FILES__REPORT_PDF_FONT` 配置已授权的TTF/TTC字体。
