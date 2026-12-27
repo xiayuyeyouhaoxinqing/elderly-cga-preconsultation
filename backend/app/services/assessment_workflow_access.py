@@ -27,7 +27,13 @@ def aware(value):
 
 def workflow_task(db, task_ref, staff, *, permission="care:access", for_update=False):
     require_permission(staff, permission)
-    task = questionnaire._resolve_task(db, str(task_ref), for_update=for_update)
+    task = questionnaire._resolve_task(db, str(task_ref))
+    if for_update:
+        # 与正式采集及报告签署统一为就诊→任务。
+        # 复评建批还会插入引用就诊的子任务；若先持有父任务再等待就诊外键锁，
+        # 会与先持有就诊锁的原任务采集形成真实PG死锁。
+        questionnaire._lock_patient_encounter(db, task.encounter_id)
+        task = questionnaire._resolve_task(db, str(task_ref), for_update=True)
     if staff.role_code == "doctor" and task.assigned_nurse_id != staff.id:
         reviewer = db.scalar(
             select(AssessmentReportRevision.reviewer_staff_id)
