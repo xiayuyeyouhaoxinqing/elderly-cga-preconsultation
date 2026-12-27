@@ -192,7 +192,7 @@ def claim_next_pending_job(
 
 
 def complete_export_job(
-    db: Session, job_id: int, *, file_id: int, now: datetime | None = None,
+    db: Session, job_id: int, *, file_id: int, now: datetime | None = None, commit: bool = True,
 ) -> ReportExportJob:
     job = _load_job(db, job_id, lock=True)
     if job.state != "running":
@@ -211,8 +211,9 @@ def complete_export_job(
         operator_role="system", after_data={"state": "succeeded", "file_id": file_row.id},
         diff_summary="报告导出完成",
     )
-    db.commit()
-    db.refresh(job)
+    if commit:
+        db.commit()
+        db.refresh(job)
     return job
 
 

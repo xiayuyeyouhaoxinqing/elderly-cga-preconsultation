@@ -85,6 +85,10 @@ def refresh_assessment_progress(
     if session is None:
         raise RuntimeError(f"交互会话不存在: {session_no}")
 
+    from app.services.outpatient_ai_service import SESSION_TYPE, bound_versions
+
+    candidate_only = session.interaction_type == SESSION_TYPE
+    versions = set(bound_versions(db, session).values()) if candidate_only else set()
     instances = list(
         db.scalars(
             select(AssessmentInstance)
@@ -98,6 +102,8 @@ def refresh_assessment_progress(
     required_ids: list[int] = []
     answered_ids: set[int] = set()
     for instance in instances:
+        if candidate_only and instance.scale_version_id not in versions:
+            continue
         instance_required = list(
             db.scalars(
                 select(AssessmentQuestion.id)
@@ -136,7 +142,7 @@ def refresh_assessment_progress(
             submission.answered_question_count = len(instance_answered)
             submission.submission_status = (
                 "completed"
-                if len(instance_answered) == len(instance_required)
+                if not candidate_only and len(instance_answered) == len(instance_required)
                 else "in_progress"
             )
             submission.submitted_at = (
@@ -146,6 +152,8 @@ def refresh_assessment_progress(
             )
             submission.updator = "assessment_progress"
         answered_ids.update(instance_answered)
+        if candidate_only:
+            continue
         instance.instance_status = (
             "ai_completed"
             if len(instance_answered) == len(instance_required)
@@ -181,15 +189,22 @@ def complete_assessment_session(db: Session, session_no: str) -> AssessmentProgr
         select(InteractionSession).where(
             InteractionSession.session_no == session_no,
             InteractionSession.deleted == 0,
-        )
+        ).with_for_update()
     )
     if session is None:
         raise RuntimeError(f"交互会话不存在: {session_no}")
     task = db.get(CareTask, session.task_id)
+    from app.services.outpatient_ai_service import SESSION_TYPE
+
+    if session.interaction_type == SESSION_TYPE and (session.handoff_required or session.session_status == "closed"):
+        return progress
     now = datetime.now(UTC)
     session.session_status = "completed"
     session.ended_at = now
     session.updator = "assessment_progress"
+    if session.interaction_type == SESSION_TYPE:
+        db.commit()
+        return progress
     if task is not None:
         task.task_status = "pending_review"
         task.completed_at = now

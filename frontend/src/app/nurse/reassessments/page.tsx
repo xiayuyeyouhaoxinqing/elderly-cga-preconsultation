@@ -123,7 +123,7 @@ export default function ReassessmentsPage() {
 
   return (
     <NurseLayout>
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="mx-auto min-w-0 max-w-6xl space-y-5 [overflow-wrap:anywhere] [&_button]:min-h-11">
         <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
           <div>
             <p className="text-sm text-foreground-muted">对已出院或住院中的患者按计划发起复评，跟踪采集进度并对比前后结果</p>
@@ -254,7 +254,7 @@ export default function ReassessmentsPage() {
 
                   <p className="mt-3 text-xs text-foreground-muted">{REASSESSMENT_STATE_HINTS[batch.state]}</p>
 
-                  <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-xs text-foreground-muted">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-foreground-muted">
                     <span className="font-mono">{shortBatchNo(batch.batchNo)}</span>
                     <span className="inline-flex items-center gap-1">
                       {batch.createdBy?.name ?? '—'} · {formatTime(batch.createdAt)}

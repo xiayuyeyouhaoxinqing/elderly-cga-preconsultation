@@ -407,7 +407,7 @@ function mapStaffRef(item: StaffRefDto | null | undefined): StaffRef | null {
   if (!item) return null;
   return {
     staffId: Number(item.staff_id),
-    name: item.name,
+    name: item.staff_name,
     roleCode: item.role_code ?? null,
     staffNo: item.staff_no ?? null,
   };
@@ -451,6 +451,7 @@ function mapInterventionPlan(item: InterventionPlanDto): InterventionPlan {
       department: referral.department,
       reason: referral.reason,
       appointmentDate: referral.appointment_date ?? null,
+      problemIndex: idOrNull(referral.problem_index),
     })),
     reassessmentDate: item.reassessment_date ?? null,
     createdBy: mapStaffRef(item.created_by),

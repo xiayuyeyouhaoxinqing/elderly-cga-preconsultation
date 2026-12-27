@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import NurseLayout from '@/components/layout/NurseLayout';
 import { ReportContent } from '@/components/ReportContent';
-import { reportVersionRepository as repository, type ReportVersion, type ReportVersionSummary } from '@/lib/repositories/reportVersionRepository';
+import { reportVersionRepository as repository, type ReportPdfJob, type ReportVersion, type ReportVersionSummary } from '@/lib/repositories/reportVersionRepository';
 import { runtimeConfig } from '@/lib/runtime/config';
 import { useUserStore } from '@/lib/stores/useUserStore';
 import { hasStaffPermission } from '@/lib/staffPermissions';
@@ -15,6 +15,41 @@ const states = { draft: '草稿', pending_review: '待审核', returned: '已退
 const actionClass = 'inline-flex min-h-11 items-center rounded-xl border border-primary px-4 py-2 text-sm font-medium text-primary hover:bg-primary-tint disabled:opacity-50';
 const fieldClass = 'mt-2 min-h-11 w-full rounded-xl border border-border bg-white p-3';
 type Reviewer = Awaited<ReturnType<typeof repository.reviewers>>[number];
+
+function PdfActions({ revisionId }: { revisionId: string }) {
+  const [job, setJob] = useState<ReportPdfJob | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void repository.latestPdf(revisionId, controller.signal).then(setJob).catch(err => {
+      if (!controller.signal.aborted) setError(err.message);
+    });
+    return () => controller.abort();
+  }, [revisionId]);
+
+  async function generate() {
+    setBusy(true);
+    setError('');
+    try {
+      setJob(job?.capabilities?.can_retry ? await repository.retryPdf(job.id) : await repository.createPdf(revisionId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'PDF 导出未完成');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <>
+    {job?.capabilities?.can_download
+      ? <a href={repository.pdfUrl(job.id)} className={actionClass}>下载归档 PDF</a>
+      : <button type="button" className={actionClass} onClick={() => void generate()}
+          disabled={busy || (job?.state === 'failed' && !job.capabilities.can_retry)}>
+          {busy ? '正在生成 PDF' : job?.state === 'failed' ? '重试 PDF 导出' : '生成归档 PDF'}
+        </button>}
+    {(error || job?.error_message) && <p role="status" className="text-sm text-red-800">{error || job?.error_message}</p>}
+  </>;
+}
 
 export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) {
   const user = useUserStore(state => state.user);
@@ -157,6 +192,7 @@ export default function ReportVersionWorkspace({ taskId }: { taskId?: string }) 
           </div>}
           {selected?.state === 'signed' && <div className="flex flex-wrap gap-3">
             <a className={actionClass} href={repository.wordUrl(selected.id)}>下载签署版 Word</a>
+            <PdfActions key={selected.id} revisionId={selected.id} />
             <button className={actionClass} onClick={() => window.print()}>打印签署版 / 另存 PDF</button>
           </div>}
         </section>

@@ -25,12 +25,14 @@ logger = logging.getLogger(__name__)
 class AssessmentQuestionLoader:
     """从已发布量表版本加载可对话问题。"""
 
-    def __init__(self, session_factory: sessionmaker[Session] | None = None) -> None:
+    def __init__(self, session_factory: sessionmaker[Session] | None = None, *,
+                 bound_versions: dict[str, int] | None = None) -> None:
         """初始化加载器
         Args:
             - session_factory: 可选数据库会话工厂
         """
         self._session_factory = session_factory
+        self._bound_versions = bound_versions
 
     def _new_session(self) -> Session:
         """创建数据库会话。"""
@@ -52,6 +54,11 @@ class AssessmentQuestionLoader:
         tasks: list[QuestionTask] = []
         with self._new_session() as db:
             for scale_code in scale_codes:
+                if self._bound_versions is not None:
+                    version_id = self._bound_versions.get(scale_code)
+                    if version_id is not None:
+                        tasks.extend(self._load_version_questions(db, scale_code, version_id))
+                    continue
                 scale = db.scalar(
                     select(AssessmentScale).where(
                         AssessmentScale.scale_code == scale_code,

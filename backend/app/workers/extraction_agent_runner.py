@@ -92,6 +92,15 @@ class ExtractionAgentRunner:
             scale_codes,
             questions,
         )
+        from app.services.outpatient_ai_service import SESSION_TYPE, bound_versions
+
+        with model_base.SessionLocal() as db:
+            session = db.get(InteractionSession, interaction_session_id)
+            candidate_only = session.interaction_type == SESSION_TYPE
+            if candidate_only:
+                versions = bound_versions(db, session)
+                if any(versions.get(context.scale_code) != context.scale_version_id for context in contexts):
+                    return {"status": "failed", "reason": "bound_tool_version_changed"}
         lease = WorkerLease(
             self.redis,
             agent_name="extraction_agent",
@@ -188,6 +197,8 @@ class ExtractionAgentRunner:
                     max_retries=3,
                 )
                 if result is None:
+                    if candidate_only:
+                        return {"status": "failed", "reason": "extraction_model_failed"}
                     reason = f"字段抽取失败，已达到重试次数: {context.scale_code}"
                     self._mark_manual_intervention(
                         task_id,
@@ -228,6 +239,7 @@ class ExtractionAgentRunner:
                         "raw_answer": invalid.raw_answer,
                         "error": invalid.error,
                         "scale_code": context.scale_code,
+                        "source_message_ids": [source_message_id],
                     }
                     invalid_fields.append(field)
                     question = next(
@@ -259,9 +271,9 @@ class ExtractionAgentRunner:
                     and self._has_extracted_value(answer)
                 ]
                 for answer in result.extracted_answers:
-                    if not answer.source_message_ids:
+                    if candidate_only or not answer.source_message_ids:
                         answer.source_message_ids = [source_message_id]
-                if not result.extracted_answers:
+                if not result.extracted_answers and not (candidate_only and result.invalid_answers):
                     continue
 
                 submission = await writer.upsert_submission(
@@ -270,8 +282,8 @@ class ExtractionAgentRunner:
                     extraction_result=result,
                     total_question_count=len(context.questions),
                     invalid_answers=[
-                        item.model_dump(mode="json")
-                        for item in result.invalid_answers
+                        {**item.model_dump(mode="json"), "source_message_ids": [source_message_id]}
+                        for item in result.invalid_answers if item.question_id in valid_ids
                     ],
                 )
                 answers = await writer.upsert_answers(
@@ -285,10 +297,11 @@ class ExtractionAgentRunner:
                         selected_option_codes=answer.selected_option_codes,
                         extra_inputs=answer.extra_inputs,
                     )
-                await writer.calculate_scores(
-                    submission_id=submission.id,
-                    scale_version_id=context.scale_version_id,
-                )
+                if not candidate_only:
+                    await writer.calculate_scores(
+                        submission_id=submission.id,
+                        scale_version_id=context.scale_version_id,
+                    )
 
                 question_by_id = {
                     question.question_id: question for question in context.questions
@@ -376,7 +389,7 @@ class ExtractionAgentRunner:
                     confidence_scores=confidence_scores,
                     message_id=source_message_id,
                 )
-            if invalid_fields:
+            if invalid_fields and not candidate_only:
                 reason = "部分字段无法由模型校验，需医护人工填写"
                 self._mark_manual_intervention(
                     task_id,
@@ -440,7 +453,7 @@ class ExtractionAgentRunner:
                 "manual_intervention": bool(invalid_fields),
             }
         except Exception:
-            DialogEventPublisher(session_id, self.redis).publish(
+            self.publisher_factory(session_id, self.redis).publish(
                 AgentErrorEvent(
                     session_id=session_id,
                     task_id=task_id,

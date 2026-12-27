@@ -10,6 +10,15 @@ from app.celery_app.celery_config import celery_app
 logger = logging.getLogger(__name__)
 
 
+@celery_app.task(name="app.celery_app.tasks.outpatient_ai_worker")
+def outpatient_ai_worker(session_no: str, work_id: int, attempt: int):
+    from app.celery_app.runtime import ensure_worker_runtime
+    from app.workers.outpatient_ai_runner import run_work
+
+    ensure_worker_runtime()
+    run_work(session_no, work_id, attempt)
+
+
 # ==================== Schedule Agent任务 ====================
 
 
@@ -549,6 +558,7 @@ def reconcile_pending_dialog_turns():
         dispatch_answer_workers,
         dispatch_opening_workers,
     )
+    from app.services.outpatient_ai_service import SESSION_TYPE
 
     ensure_worker_runtime()
     if model_base.SessionLocal is None:
@@ -560,6 +570,7 @@ def reconcile_pending_dialog_turns():
             db.scalars(
                 select(InteractionSession).where(
                     InteractionSession.session_status == "active",
+                    InteractionSession.interaction_type != SESSION_TYPE,
                     InteractionSession.deleted == 0,
                 )
             ).all()

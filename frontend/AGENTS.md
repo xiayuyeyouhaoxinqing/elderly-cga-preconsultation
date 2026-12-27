@@ -10,6 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # 前端模块说明
 
+干预计划页面通过 B1 的版本号与能力字段控制操作。患者任务详情显示可选的门诊 AI 入口，传统问卷继续使用同一任务。医护在标准工具采集页核对候选值与原始消息。
+
 ## 当前原型架构
 
 - 使用 Next.js App Router，医护端路由位于 `src/app/nurse`，患者端路由位于 `src/app/patient`。
@@ -162,6 +164,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   一键执行 Docker/恢复脚本”的逻辑，部署动作必须由服务器终端执行。
 
 ## 常用检查命令
+
+B/C业务真实联调入口为`tests/browser/bc-business-live.mjs`，由后端`test_bc_business_live.py`准备隔离资料并驱动。
+不拦截业务HTTP；计划/复评操作人DTO为staff_name，转诊problem_index须在读取、编辑和请求间保留。
+六个业务页面局部长编号换行、按钮高度至少44px；新增字段须同时核对真实B端Schema及Mock，不能只验证合成样例。
+验收命令及限制见[联合验收](../docs/review/BC新增业务端到端与多设备验收.md)。
 
 职工功能导航在1024px以下使用原生details展开，在更宽视口独立成行并换行。
 导航复用能力过滤及Next Link的onNavigate离场校验，不得用onClick提前关闭菜单而丢失取消离场后的状态。

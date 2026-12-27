@@ -278,7 +278,7 @@ export default function ReportArchivesPage() {
 
   return (
     <NurseLayout>
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="mx-auto min-w-0 max-w-6xl space-y-5 [overflow-wrap:anywhere] [&_button]:min-h-11">
         <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
           <div>
             <p className="text-sm text-foreground-muted">

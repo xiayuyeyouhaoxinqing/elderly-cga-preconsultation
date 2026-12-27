@@ -25,6 +25,8 @@ export const INTERVENTION_STATUS_LABELS: Record<string, string> = {
 export const INTERVENTION_DECISION_LABELS: Record<string, string> = {
   confirm: '医生确认',
   return: '退回修改',
+  confirmed: '医生确认',
+  returned: '退回修改',
 };
 
 export const PLAN_PERMISSIONS = {
@@ -63,6 +65,7 @@ export const EMPTY_REFERRAL: PlanContentInput['referrals'][number] = {
   department: '',
   reason: '',
   appointmentDate: '',
+  problemIndex: '',
 };
 
 export const EMPTY_PLAN_CONTENT: PlanContentInput = {
@@ -111,6 +114,7 @@ export function planContentFromPlan(plan: InterventionPlan): PlanContentInput {
       department: item.department,
       reason: item.reason,
       appointmentDate: item.appointmentDate ?? '',
+      problemIndex: item.problemIndex == null ? '' : String(item.problemIndex),
     })),
     reassessmentDate: plan.reassessmentDate ?? '',
   };
@@ -147,6 +151,7 @@ export function planContentToRequest(input: PlanContentInput): PlanContentReques
       department: item.department.trim(),
       reason: item.reason.trim(),
       appointment_date: trimOrNull(item.appointmentDate),
+      problem_index: item.problemIndex === '' ? null : Number(item.problemIndex),
     })),
     reassessment_date: trimOrNull(input.reassessmentDate),
   };
@@ -294,6 +299,7 @@ export function validatePlanContent(input: PlanContentInput): PlanValidation {
     checkText(item.reason, '转诊原因', itemErrors, 'reason', true);
     const dateError = planDateError(item.appointmentDate, '预约日期');
     if (dateError) itemErrors.appointmentDate = dateError;
+    checkProblemIndex(item.problemIndex, input.problems.length, itemErrors);
     if (Object.keys(itemErrors).length > 0) {
       errors.referrals[index] = itemErrors;
       messages.push(`转诊 ${index + 1}：${Object.values(itemErrors)[0]}`);
