@@ -23,6 +23,11 @@
 
 现场记录的 `payload.raw_values` 以执行契约的题目编码为键；`payload.repeated_measurements` 保存 `{question_code, value, measured_at?}`。缺少部分测量时可随 `restrictions` 提交实际限制。附件传 `evidence_refs:[{kind:"protected_file",id}]`，展示摘要从授权对象生成。现场确认保留原始测量证据，正式结果继续使用量表提交及复核。
 
+直接附件引用除归属校验外还检查实际文件长度与已有摘要：丢失不可读返回404，内容与上传记录不一致返回409；
+新关联、修改、提交和确认不会接受失效源。下载及原上传键重放也做相同检查，不静默覆盖历史文件。
+退回操作只保留已有引用、不接受新证据，仍可带非空说明退回失效资料；录入者应新建上传取得新附件ID，再修订、提交及核验。
+历史记录和已保存报告不会因文件后续失效而被重写，历史附件能否读取仍以实际文件状态为准。
+
 任务页的「初筛与现场记录」入口对接本契约。进度同时返回 `hearing_choice` 和 `nutrition_choice`，用于重新进入页面时恢复前次互选与依据。
 
 标准工具职工采集的`POST /api/tasks/{task_ref}/standard-tools/{instance_id}`与现场记录入口

@@ -230,7 +230,15 @@ def read_bytes(record: ProtectedFile, *, root: str | Path | None = None) -> byte
     path = _safe_path(base, record.storage_key)
     if not path.is_file():
         raise AppError(ErrorCode.ERR_FILE_001, "文件不存在或不可读", 404)
-    return path.read_bytes()
+    try:
+        # 按上传时的长度限读，不能把被替换的大文件全量载入内存。
+        with path.open("rb") as source:
+            data = source.read(record.byte_size + 1)
+    except OSError as exc:
+        raise AppError(ErrorCode.ERR_FILE_001, "文件不存在或不可读", 404) from exc
+    if len(data) != record.byte_size or sha256(data).hexdigest() != record.sha256:
+        raise AppError(ErrorCode.ERR_FILE_001, "文件内容与上传记录不一致，请重新上传", 409)
+    return data
 
 
 def discard_uncommitted_file(record: ProtectedFile, *, root: str | Path | None = None) -> None:

@@ -48,6 +48,27 @@ def test_write_storage_rejects_traversal(tmp_path):
     assert not (tmp_path.parent / 'escape.bin').exists()
 
 
+@pytest.mark.parametrize('content,ok', [(b'abcd', True), (b'WXYZ', False), (b'a', False), (b'abcde', False)])
+def test_protected_read_matches_original_length_and_content(tmp_path, content, ok):
+    size, digest = file_storage_service.validate_upload(data=b'abcd', media_type='text/plain')
+    record = SimpleNamespace(storage_key='test/file', byte_size=size, sha256=digest)
+    file_storage_service.write_storage(content, record.storage_key, root=tmp_path)
+    if ok:
+        assert file_storage_service.read_bytes(record, root=tmp_path) == b'abcd'
+    else:
+        with pytest.raises(AppError) as exc:
+            file_storage_service.read_bytes(record, root=tmp_path)
+        assert exc.value.http_status == 409
+
+
+def test_missing_protected_file_is_not_reconstructed(tmp_path):
+    record = SimpleNamespace(storage_key='missing/file', byte_size=4, sha256='0' * 64)
+    with pytest.raises(AppError) as exc:
+        file_storage_service.read_bytes(record, root=tmp_path)
+    assert exc.value.http_status == 404
+    assert not (tmp_path / record.storage_key).exists()
+
+
 def _file(scope='task', patient_id=80001, task_id=90001):
     return SimpleNamespace(
         access_scope=scope, patient_id=patient_id, task_id=task_id,

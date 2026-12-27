@@ -15,6 +15,7 @@ from app.models import (
 from app.schemas.assessment_workflow import EvidenceFile
 from app.schemas.tool_execution import OperatorSnapshot
 from app.services import questionnaire_service as questionnaire
+from app.services import file_storage_service
 from app.services.audit_service import record_audit
 from app.services.staff_permissions import require_permission
 from app.services.standard_tool_identity import identify_standard
@@ -111,7 +112,10 @@ def validate_evidence(db, task, refs):
             raise AppError(ErrorCode.ERR_COMMON_001, "证据引用重复", 422)
         seen.add(key)
         if ref.kind == "protected_file":
-            valid = is_field_file(db.get(ProtectedFile, ref.id), task)
+            record = db.get(ProtectedFile, ref.id)
+            valid = is_field_file(record, task)
+            if valid:
+                file_storage_service.read_bytes(record)
         elif ref.kind in {"screening_record", "field_record"}:
             model = AssessmentPathRevision if ref.kind == "screening_record" else AssessmentFieldRevision
             record = db.get(model, ref.id)

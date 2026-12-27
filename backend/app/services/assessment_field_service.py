@@ -135,7 +135,9 @@ def _write(db, task, staff, current, request, action, *, tool_code=None):
     if action == "submit" and not (payload.raw_values or payload.repeated_measurements or restrictions):
         raise AppError(ErrorCode.ERR_COMMON_001, "提交须包含测量或未完成限制", 422)
     _validate_payload(tool_code, payload, complete=action == "submit" and not restrictions)
-    access.validate_evidence(db, task, refs)
+    # 退回不引入新证据，保留原引用，允许录入者补正失效附件。
+    if action != "return":
+        access.validate_evidence(db, task, refs)
     content = {
         "payload": payload.model_dump(mode="json"),
         "restrictions": restrictions,
@@ -190,6 +192,7 @@ def upload(db, task_ref, staff, request_key, data, filename, media_type):
     if previous is not None:
         if not access.is_field_file(previous, task):
             raise AppError(ErrorCode.ERR_FILE_004, "该附件已不可用", 403)
+        files.read_bytes(previous)
         return access.file_dto(previous)
     access.writable_task(task)
     row = files.save_bytes(

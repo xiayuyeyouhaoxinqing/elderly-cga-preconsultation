@@ -1,5 +1,11 @@
 # PostgreSQL 集成测试
 
+专业采集/附件联合验收入口为`test_professional_evidence_live.py`，使用同下方
+`TEST_WEEK2_LIVE_SERVICES=1`及隔离`APP_DATABASE__*`/`APP_REDIS__*`配置。
+执行`uv run pytest tests/integ-test/test_professional_evidence_live.py -q`，覆盖B.3/B.7/B.8/B.17、
+实际角色Cookie、附件重试/并发/归属、核验退回补正、失效源及固定报告/Word。
+文件根目录被限定到每个用例的临时目录，只操作合成文件，不重置数据库、不读取实际临床资料。
+
 患者普通问卷路径回归为`test_patient_path_live.py`，使用下方相同的隔离PG/Redis与
 `TEST_WEEK2_LIVE_SERVICES=1`设置。执行`uv run pytest tests/integ-test/test_patient_path_live.py -q`，
 覆盖患者实际Cookie、混合请求回滚、必填范围、历史0分、已批准处置、恢复采集及全排除不建空记录。
