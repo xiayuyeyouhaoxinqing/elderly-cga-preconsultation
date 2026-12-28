@@ -1,0 +1,17 @@
+{
+  "baseline": "6a534a8",
+  "branch": "test/ai-evidence-integration",
+  "synthetic_ai_candidates": true,
+  "real_pg_redis_staff_cookie": true,
+  "new_suite_passed": 11,
+  "existing_regressions_passed": 549,
+  "first_full_run": {
+    "passed": 559,
+    "failed": 1,
+    "skipped": 2
+  },
+  "fixture_failure": "B.16旧版实际题号并非q1；已修正夹具，不修改量表",
+  "corrected_failed_case_rerun_passed": 1,
+  "unresolved_failures": 0,
+  "real_model_called": false
+}

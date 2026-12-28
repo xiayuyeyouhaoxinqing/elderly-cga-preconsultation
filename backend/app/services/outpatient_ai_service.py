@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.configs.app_config import get_app_config
 from app.errors.codes import ErrorCode
 from app.errors.handlers import AppError
-from app.models import AssessmentAnswer, AssessmentQuestion, AssessmentSubmission, CareTask, Patient, PatientEncounter
+from app.models import AssessmentAnswer, AssessmentQuestion, AssessmentScale, AssessmentSubmission, CareTask, Patient, PatientEncounter
 from app.models import base as model_base
 from app.models.interaction import InteractionEvent, InteractionMessage, InteractionSession
 from app.schemas.patient import OUTPATIENT_ACTIVE
@@ -94,6 +94,7 @@ def _versions(db, task):
 def bound_versions(db, session):
     setup = db.scalar(select(InteractionEvent).where(
         InteractionEvent.interaction_session_id == session.id, InteractionEvent.event_type == SETUP_TYPE,
+        InteractionEvent.deleted == 0,
     ))
     return setup.event_payload["versions"] if setup else {}
 
@@ -292,7 +293,8 @@ def staff_status(db, task_ref, staff):
         fields = extraction_service.get_extracted_fields(db, session.session_no).fields
         versions = bound_versions(db, session)
         for instance, scale, version in questions._load_instance_rows(db, task.id):
-            if versions.get(scale.scale_code) == version.id:
+            spec = collection_spec(version.scale_snapshot or {})
+            if spec and spec['collector'] == 'patient' and versions.get(scale.scale_code) == version.id:
                 result["tools"].append({
                     "instance_id": instance.id, "scale_code": scale.scale_code,
                     "version_hash": version.content_hash,
@@ -310,6 +312,12 @@ def reviewed_evidence(db, task, instance, version, references, values):
     session = _session(db, task.id)
     if session is None:
         raise AppError(ErrorCode.ERR_COMMON_003, "当前任务无门诊 AI 候选", 409)
+    spec = collection_spec(version.scale_snapshot or {})
+    scale = db.get(AssessmentScale, instance.scale_id)
+    if (not spec or spec['collector'] != 'patient' or scale is None
+            or session.patient_id != task.patient_id or session.encounter_id != task.encounter_id
+            or bound_versions(db, session).get(scale.scale_code) != version.id):
+        raise AppError(ErrorCode.ERR_COMMON_003, "此工具不属于当前会话允许的患者采集版本，请重新核对", 409)
     candidates = list(db.scalars(select(AssessmentAnswer)
         .join(AssessmentSubmission, AssessmentSubmission.id == AssessmentAnswer.submission_id)
         .where(AssessmentSubmission.interaction_session_id == session.id,
@@ -329,11 +337,12 @@ def reviewed_evidence(db, task, instance, version, references, values):
         if (answer is None or answer.id != answer_id or not answer.source_message_ids or code not in values
                 or code not in actual or not _same_value(answer, values[code], actual[code])):
             raise AppError(ErrorCode.ERR_COMMON_003, "候选答案与送审值不一致，请刷新后核对", 409)
-        sources = list(db.scalars(select(InteractionMessage.message_no).where(
+        sources = list(db.scalars(select(InteractionMessage).where(
             InteractionMessage.interaction_session_id == session.id, InteractionMessage.role_type == "患者",
             InteractionMessage.message_no.in_(answer.source_message_ids), InteractionMessage.deleted == 0,
         )))
-        if set(sources) != set(answer.source_message_ids):
+        if ({message.message_no for message in sources} != set(answer.source_message_ids)
+                or any(not ((message.content_text or '').strip() or (message.asr_text or '').strip()) for message in sources)):
             raise AppError(ErrorCode.ERR_COMMON_003, "候选原话无法核验", 409)
         result[code] = answer
     return result
