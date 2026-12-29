@@ -1,0 +1,32 @@
+{
+  "branch": "fix/ai-candidate-concurrency",
+  "baseline": "7bc647b",
+  "synced_documentation_base": "5f57821",
+  "backend_full": {
+    "passed": 571,
+    "skipped": 2
+  },
+  "evidence_target": {
+    "passed": 22,
+    "new_concurrency_cases": 11
+  },
+  "frontend": {
+    "passed": 272,
+    "lint_errors": 0,
+    "existing_lint_warnings": 2,
+    "typecheck": "passed",
+    "api_build": "passed"
+  },
+  "audit_metadata_recheck": "passed",
+  "browser": {
+    "widths": [
+      390,
+      1440
+    ],
+    "stale_snapshot_rejected": true,
+    "zero_preserved": true,
+    "recheck_succeeds": true,
+    "errors": 0
+  },
+  "real_model_called": false
+}

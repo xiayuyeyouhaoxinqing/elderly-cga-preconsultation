@@ -40,11 +40,11 @@ export function toStandardQuestion(q: StandardQuestion, conditional: boolean): A
 const path = (task: string) => `/api/tasks/${encodeURIComponent(task)}/standard-tools`;
 export const standardToolRepository = {
   list(task: string, signal?: AbortSignal) { return apiRequest<StandardTool[]>(path(task), {signal}); },
-  save(task: string, tool: StandardTool, answers: StandardAnswers, note: string, candidates: Record<string, number> = {}) {
+  save(task: string, tool: StandardTool, answers: StandardAnswers, note: string, candidates: Record<string, number> = {}, hashes: Record<string, string> = {}) {
     return apiRequest<StandardTool>(`${path(task)}/${tool.instance_id}`, {method:'POST',body:{
       expected_version_hash:tool.version_hash, expected_submission_id:tool.latest_submission_id,
       answers:activeAnswers(tool,answers), clinical_note:note,
-      ai_candidate_ids:candidates,
+      ai_candidate_ids:candidates,ai_candidate_hashes:hashes,
     }});
   },
 };

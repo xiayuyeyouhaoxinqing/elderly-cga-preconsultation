@@ -357,6 +357,7 @@ class ExtractionResultWriter:
             try:
                 # 删除旧选项（简化处理，后续可优化为 upsert）
                 from app.models import AssessmentAnswerOption
+                db.scalar(select(AssessmentAnswer).where(AssessmentAnswer.id==answer_id).with_for_update())
 
                 db.query(AssessmentAnswerOption).filter(
                     AssessmentAnswerOption.assessment_answer_id == answer_id

@@ -13,7 +13,7 @@ import { useQuestionnaireReadingStore } from '@/lib/stores/useQuestionnaireReadi
 import { draftSignature, prepareStandardDraft } from '@/lib/standardToolDraft';
 import { standardToolRepository, activeAnswers, conditionActive, toStandardQuestion,
   type StandardAnswers, type StandardTool } from '@/lib/repositories/standardToolRepository';
-import { outpatientAiRepository, type Candidate, type DialogueMessage } from '@/lib/repositories/outpatientAiRepository';
+import { outpatientAiRepository, type Candidate } from '@/lib/repositories/outpatientAiRepository';
 import '@/components/assessment/reading.css';
 
 const toolId=(id:number)=>`standard-tool-${id}`;
@@ -29,10 +29,10 @@ function focusElement(id:string) {
   element.scrollIntoView({block:'start',behavior:'auto'});
 }
 
-function ToolForm({tool,taskId,onSaved,onPending,first,candidates,messages}: {
+function ToolForm({tool,taskId,onSaved,onPending,first,candidates}: {
   tool:StandardTool;taskId:string;onSaved:(value:StandardTool)=>void;
   onPending:(id:number,value:boolean)=>void;first:boolean;
-  candidates:Candidate[];messages:DialogueMessage[];
+  candidates:Candidate[];
 }) {
   const [answers,setAnswers]=useState<StandardAnswers>(tool.answers);
   const [note,setNote]=useState(tool.clinical_note);
@@ -42,7 +42,7 @@ function ToolForm({tool,taskId,onSaved,onPending,first,candidates,messages}: {
   const [error,setError]=useState('');
   const [errors,setErrors]=useState<Record<string,string>>({});
   const [message,setMessage]=useState('');
-  const [reviewed,setReviewed]=useState<Record<string,number>>({});
+  const [reviewed,setReviewed]=useState<Record<string,{id:number;hash:string}>>({});
   const draft=prepareStandardDraft(tool,answers);
   const dirty=draftSignature(tool,answers,note)!==baseline || Object.keys(reviewed).length>0;
 
@@ -60,7 +60,7 @@ function ToolForm({tool,taskId,onSaved,onPending,first,candidates,messages}: {
     setBusy(true);
     try {
       const evidence=Object.fromEntries(Object.entries(reviewed).filter(([code])=>code in draft.answers));
-      const saved=await standardToolRepository.save(taskId,tool,draft.answers,note,evidence);
+      const saved=await standardToolRepository.save(taskId,tool,draft.answers,note,Object.fromEntries(Object.entries(evidence).map(([code,c])=>[code,c.id])),Object.fromEntries(Object.entries(evidence).map(([code,c])=>[code,c.hash])));
       setAnswers(saved.answers);setNote(saved.clinical_note);
       setReviewed({});
       setBaseline(draftSignature(saved,saved.answers,saved.clinical_note));
@@ -73,10 +73,10 @@ function ToolForm({tool,taskId,onSaved,onPending,first,candidates,messages}: {
     const value = candidate.answer_type === 'single_choice' ? candidate.selected_options?.[0]
       : candidate.answer_type === 'multiple_choice' ? candidate.selected_options
       : candidate.answer_number ?? candidate.answer_boolean ?? candidate.answer_text;
-    if (candidate.candidate_id === null || value == null) return;
+    if (candidate.candidate_id === null || !candidate.review_hash || value == null) return;
     const {question_code:code, candidate_id:id} = candidate;
     setAnswers(current=>activeAnswers(tool,{...current,[code]:value}));
-    setReviewed(current=>({...current,[code]:id}));
+    setReviewed(current=>({...current,[code]:{id,hash:candidate.review_hash!}}));
     setErrors(current=>({...current,[code]:''}));
     setMessage('');
   }
@@ -102,11 +102,11 @@ function ToolForm({tool,taskId,onSaved,onPending,first,candidates,messages}: {
         {candidates.map(candidate=><div key={`${candidate.question_code}-${candidate.candidate_id}`} className="space-y-1 rounded-xl border border-border p-3">
           <p>{candidate.question_text} · {candidate.invalid?'待人工填写':candidate.display_value}
             {candidate.confidence!==null&&!candidate.invalid&&` · 置信度 ${Math.round(candidate.confidence*100)}%`}</p>
-          {messages.filter(entry=>candidate.source_message_ids.includes(entry.message_no)).map(entry=>
+          {(candidate.review_sources??[]).map(entry=>
             <blockquote className="break-words text-sm" key={entry.message_no}>患者原话：{entry.content_text||entry.asr_text}</blockquote>)}
-          {!candidate.invalid&&candidate.candidate_id!==null&&conditionActive(tool.conditions[candidate.question_code],answers)&&
+          {!candidate.invalid&&!!candidate.review_hash&&candidate.candidate_id!==null&&conditionActive(tool.conditions[candidate.question_code],answers)&&
             <Button variant="outline" onClick={()=>adopt(candidate)}>
-              {reviewed[candidate.question_code]===candidate.candidate_id?'已采纳':'核对后采纳'}
+              {reviewed[candidate.question_code]?.id===candidate.candidate_id?'已采纳':'核对后采纳'}
             </Button>}
         </div>)}
       </section>}
@@ -145,7 +145,6 @@ export default function StandardToolWorkspace() {
   const [loading,setLoading]=useState(true);
   const [selected,setSelected]=useState('');
   const [candidateTools,setCandidateTools]=useState<{instance_id:number;candidates:Candidate[]}[]>([]);
-  const [candidateMessages,setCandidateMessages]=useState<DialogueMessage[]>([]);
   const [pending,setPending]=useState<Record<number,boolean>>({});
   const workspaceRef=useRef<HTMLDivElement>(null);
   const {largeText,highContrast,restorePreferences,togglePreference}=useQuestionnaireReadingStore();
@@ -184,11 +183,8 @@ export default function StandardToolWorkspace() {
     standardToolRepository.list(id,controller.signal).then(setRows).catch(e=>{
       if(!isRequestCancelled(e))setError(e instanceof Error?e.message:'读取失败');
     }).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
-    void outpatientAiRepository.staffStatus(id,controller.signal).then(async status=>{
-      if (status.session_no && status.tools.some(tool=>tool.candidates.length)) {
-        const history=await outpatientAiRepository.history(status.session_no,controller.signal);
-        if(!controller.signal.aborted){setCandidateTools(status.tools);setCandidateMessages(history.messages);}
-      }
+    void outpatientAiRepository.staffStatus(id,controller.signal).then(status=>{
+      if(!controller.signal.aborted)setCandidateTools(status.tools);
     }).catch(()=>{});
     return()=>abortRequest(controller);
   },[id,canCare]);
@@ -221,7 +217,7 @@ export default function StandardToolWorkspace() {
           </div>
         </section>
         {rows.map((tool,index)=><ToolForm key={tool.instance_id} tool={tool} taskId={id} first={index===0} onSaved={onSaved} onPending={onPending}
-          candidates={candidateTools.find(item=>item.instance_id===tool.instance_id)?.candidates??[]} messages={candidateMessages} />)}
+          candidates={candidateTools.find(item=>item.instance_id===tool.instance_id)?.candidates??[]} />)}
       </>}
   </div></NurseLayout>;
 }

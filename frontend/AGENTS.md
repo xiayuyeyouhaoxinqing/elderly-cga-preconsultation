@@ -10,6 +10,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # 前端模块说明
 
+AI候选采用时固定candidate_id和review_hash，提交ai_candidate_ids及ai_candidate_hashes；
+页面只展示候选同快照review_sources，不能保存前悄悄刷新摘要。409保留输入，要求重新加载核对。
+缺少摘要的旧响应不允许采用为新AI证据；职工独立手工填写保持原入口。
+
 干预计划页面通过 B1 的版本号与能力字段控制操作。患者任务详情显示可选的门诊 AI 入口，传统问卷继续使用同一任务。医护在标准工具采集页核对候选值与原始消息。
 
 ## 当前原型架构
