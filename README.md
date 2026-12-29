@@ -4,9 +4,13 @@
 
 ## 当前版本
 
-`main` 提供患者和职工双入口、职工登录与已发布量表查询，以及 B.1、B.2 各一道代表题的报告草稿演示。界面以医院蓝为主色，已在手机、平板、电脑和自助机模拟视口验证。门诊登记和患者会话的开发进展见 [第二周功能分支](https://github.com/xiayuyeyouhaoxinqing/elderly-cga-preconsultation/tree/feat/week2-outpatient-portal)。
+`dev` 已完成21项工具的工程接入，以及门诊核验、量表审核发布、专业采集/附件、干预计划、独立复评、报告系统内签署及Word/服务端PDF归档。AI候选的版本、原话与并发核对保护已合入PR #68/#71。`main`是人工确认的稳定发布线，不能用旧main版本代替最新dev验收。
 
-项目目标是接入全部 21 项工具，支持数据采集、人工核验、计分及综合报告。适用性、正式计分和报告审核按临床规则与权限执行。 [项目总需求](./项目构想总需求.md)
+最新代码测试基线：后端571通过、2个独立浏览器开关跳过；前端272通过。真实模型/实时语音联调按用户要求暂缓，实体设备及院方临床/正式文书确认尚未完成。工程接入不代表临床批准。
+
+**测试人员先看[最新测试交接清单](./docs/acceptance/最新测试交接清单.md)。** 源码包需自行安装依赖，真实API还需隔离PostgreSQL/Redis及合成账号；Mock不是完整业务验收。源码包内PACKAGE_INFO.json标明实际提交号。
+
+项目目标与范围见[项目总需求](./项目构想总需求.md)。
 
 ## 本地体验
 
@@ -49,13 +53,19 @@ pnpm dev
 | C2 | 医生报告审核列表排序（生成时间、版本号） | `/nurse/report-reviews`，`lib/reportListSort.ts` | 已合入 |
 | C3 | 量表上传文件基础检查与中文错误提示 | `/nurse/config/scale-releases`，`lib/scaleUploadFile.ts` | 已合入 |
 | C4 | 帮助中心（分类、搜索、可访问折叠） | `/help`，`components/help` | 已合入 |
-| C5 | 操作说明、手工验收用例、测试包说明与截图 | `docs/acceptance/`，`frontend/tests/README.md` | 已交付 C1—C4、C6—C8 文档与截图；C2/C3 截图经仓库外 Mock 联调补齐，C6—C8 真实接口联调待 B1/B2 与集成环境 |
-| C6 | 干预计划前端（版本链 + 四段编辑 + 提交/确认/退回/修订） | `/nurse/tasks/{id}/intervention-plans` | 已按 B1 契约重构，待 B1 进 dev 后联调 |
-| C7 | 复评前端（批次列表/详情/结果对比/预约表单） | `/nurse/reassessments`、`/nurse/tasks/{id}/reassessments/new` | 已按 B2 实现校准并交付，待 B2 进 dev 后联调 |
-| C8 | 报告归档前端（列表 + PDF 导出/下载/重试 + 导出明细） | `/nurse/report-archives` | 已按 B3/B4 实现校准并交付；B3/B4 已进 dev，待起后端做真实联调 |
+| C5 | 操作说明、手工验收用例、测试包说明与截图 | `docs/acceptance/`，`frontend/tests/README.md` | 已交付历史文档与截图；最新真实业务验收及边界见测试交接清单 |
+| C6 | 干预计划前端（版本链 + 四段编辑 + 提交/确认/退回/修订） | `/nurse/tasks/{id}/intervention-plans` | 已接入 B1；PR #66真实联调，#67并发回归 |
+| C7 | 复评前端（批次列表/详情/结果对比/预约表单） | `/nurse/reassessments`、`/nurse/tasks/{id}/reassessments/new` | 已接入 B2，独立子任务及历史对比已真实联调 |
+| C8 | 报告归档前端（列表 + PDF 导出/下载/重试 + 导出明细） | `/nurse/report-archives` | 已接入 B3/B4，服务端PDF生成/下载/重试已真实联调 |
 
-前端测试基线：`pnpm -C frontend test` 46 个文件、271 项通过；检查命令 `pnpm -C frontend check`。手工验收步骤与实测记录见 [C5 手工验收用例](./docs/acceptance/C5手工验收用例.md)，功能操作说明见 [C5 操作说明](./docs/acceptance/C5操作说明.md)。
+前端测试基线：`pnpm -C frontend test` 47 个文件、272 项通过；检查命令 `pnpm -C frontend check`。手工验收步骤与实测记录见 [C5 手工验收用例](./docs/acceptance/C5手工验收用例.md)，功能操作说明见 [C5 操作说明](./docs/acceptance/C5操作说明.md)。
 
 ## 协作流程
 
 从 `dev` 新建 `feat/...` 或 `fix/...` 分支。完成验证后，提交 Pull Request 合回 `dev`，并在描述中写明测试命令和结果。通过验收的版本从 `dev` 提交 Pull Request，由仓库所有者审核并合入受保护的 `main`。
+
+## 生成源码测试包
+
+在干净工作区运行 `./deploy/package-source-test.ps1 -SourceRef HEAD -OutDirectory <仓库外的输出目录>`。
+脚本只导出已提交Git文件，拒绝私有配置、运行数据、依赖目录及密钥文件，附完整提交号和SHA-256。
+此包用于源码测试，正式镜像发布仍按deploy/Install.md执行。
