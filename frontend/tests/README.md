@@ -7,7 +7,7 @@ pnpm -C frontend test        # 只跑单元测试
 pnpm -C frontend check       # test + lint + typecheck + build
 ```
 
-本批验证（基于`dev` @ `696811d`）：**44个测试文件、259项通过**。浏览器验收另行统计。
+本批验证（基于`dev` @ `7bc647b`）：**46 个测试文件、271 项通过**。浏览器验收另行统计。
 
 ## 1 测试范围
 
@@ -28,6 +28,8 @@ pnpm -C frontend check       # test + lint + typecheck + build
 | `scaleUploadFile.test.ts` | C3 空文件、超限、非 UTF-8、空白、JSON 语法与 BOM |
 | `helpFaq.test.ts` | C4 分类+关键词取交集、大小写与空格处理 |
 | `interventionPlanForm.test.ts` | C6 措施必填、序列化与保存体字段 |
+| `reassessmentForm.test.ts` | C7 复评状态文案、预约日期校验、工具多选、分数/等级变化与缺项标签 |
+| `reportArchiveForm.test.ts` | C8 版本对照、导出禁用原因、尝试次数、字节/hash 格式化、cursor 分页与关键词匹配 |
 | `reportStatusFilter.test.ts` | 报告状态筛选与计数 |
 | `reportContentRender.test.ts` | 报告内容分段渲染规则 |
 | `reportResultText.test.ts` | 结果文案（含 0 分与空值区分） |
