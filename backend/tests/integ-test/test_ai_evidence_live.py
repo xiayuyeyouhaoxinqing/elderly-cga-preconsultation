@@ -51,7 +51,9 @@ def evidence(release_context):
                                       option_map=option_map, actor='synthetic-ai', value_source='ai')
             answer.source_message_ids = [message.message_no]; answer.extraction_confidence = .7
             db.commit()
-            return dict(answer=answer.id, question=question_code, setup=setup.id, message=message.id, session=session.id, values=values, tool=tools[code])
+            visible=data(client.get(path+'/outpatient-ai',headers=h['N']))['tools']
+            field=next((c for t in visible for c in t['candidates'] if c['candidate_id']==answer.id),{})
+            return dict(answer=answer.id, review_hash=field.get('review_hash'), question=question_code, setup=setup.id, message=message.id, session=session.id, values=values, tool=tools[code])
     try:
         yield dict(client=client, h=h, accounts=accounts, task=task, path=path, tools=tools, candidate=candidate)
     finally:
@@ -64,7 +66,8 @@ def evidence(release_context):
 def collect(s, row, **changes):
     return s['client'].post(f"{s['path']}/standard-tools/{row['tool']['instance_id']}", headers=s['h']['N'], json={
         'expected_version_hash': row['tool']['version_hash'], 'expected_submission_id': None,
-        'answers': row['values'], 'ai_candidate_ids': {row['question']: row['answer']}, **changes})
+        'answers': row['values'], 'ai_candidate_ids': {row['question']: row['answer']},
+        'ai_candidate_hashes': {row['question']:row['review_hash']} if row.get('review_hash') and changes.get('ai_candidate_ids')!={} else {}, **changes})
 
 
 def test_reviewed_candidate_zero_score_and_frozen_source(evidence):
@@ -118,6 +121,8 @@ def test_voice_transcript_is_valid_patient_evidence(evidence):
         message = db.get(InteractionMessage, row['message'])
         message.content_text = None; message.asr_text = '合成患者语音转写原话'
         db.commit()
+    row['review_hash']=next(c['review_hash'] for t in data(s['client'].get(s['path']+'/outpatient-ai',headers=s['h']['N']))['tools']
+                            for c in t['candidates'] if c['candidate_id']==row['answer'])
     assert data(collect(s, row))['total_score'] == 0
 
 

@@ -720,6 +720,7 @@ def test_b9_outpatient_model_failure_retry_and_reviewed_evidence(workflow, monke
     evidence = {
         "expected_version_hash": "1" * 64, "expected_submission_id": original_id,
         "answers": {f"q{i}": "s0" for i in range(1, 9)}, "ai_candidate_ids": {"q1": saved_candidate["candidate_id"]},
+        "ai_candidate_hashes": {"q1": saved_candidate["review_hash"]},
     }
     collect = f"/api/tasks/{task_id}/standard-tools/{instance_id}"
     assert client.post(collect, headers=nurse, json={

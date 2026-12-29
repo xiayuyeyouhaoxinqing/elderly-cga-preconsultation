@@ -289,8 +289,22 @@ def staff_status(db, task_ref, staff):
     result["tools"] = []
     if session is not None:
         from app.services import extraction_service
+        db.scalars(select(InteractionEvent).where(InteractionEvent.interaction_session_id==session.id,
+            InteractionEvent.event_type==SETUP_TYPE).with_for_update()).all()
+        locked=list(db.scalars(select(AssessmentAnswer).join(AssessmentSubmission).where(
+            AssessmentSubmission.interaction_session_id==session.id).order_by(AssessmentAnswer.id)
+            .with_for_update(of=AssessmentAnswer).execution_options(populate_existing=True)))
+        from app.services.ai_candidate_snapshot import snapshot
+        hashes={}
+        for answer in locked:
+            question=db.get(AssessmentQuestion,answer.question_id)
+            version=next((r[2] for r in questions._load_instance_rows(db,task.id) if r[2].id==question.scale_version_id),None)
+            if version is not None: hashes[answer.id]=snapshot(db,answer,version.content_hash,session.id)
 
         fields = extraction_service.get_extracted_fields(db, session.session_no).fields
+        for field in fields:
+            if field.candidate_id in hashes:
+                field.review_hash,field.review_sources=hashes[field.candidate_id]
         versions = bound_versions(db, session)
         for instance, scale, version in questions._load_instance_rows(db, task.id):
             spec = collection_spec(version.scale_snapshot or {})
@@ -303,8 +317,10 @@ def staff_status(db, task_ref, staff):
     return result
 
 
-def reviewed_evidence(db, task, instance, version, references, values):
+def reviewed_evidence(db, task, instance, version, references, values, hashes=None):
     """只引用同任务、同量表版本且已经与医护确认值核对的候选原话。"""
+    if set(hashes or {}) != set(references):
+        raise AppError(ErrorCode.ERR_COMMON_003, "AI候选核对快照缺失，请刷新候选后重新核对", 409)
     if not references:
         return {}
     from app.services.standard_collection_service import raw_values
@@ -313,6 +329,8 @@ def reviewed_evidence(db, task, instance, version, references, values):
     if session is None:
         raise AppError(ErrorCode.ERR_COMMON_003, "当前任务无门诊 AI 候选", 409)
     spec = collection_spec(version.scale_snapshot or {})
+    db.scalars(select(InteractionEvent).where(InteractionEvent.interaction_session_id==session.id,
+        InteractionEvent.event_type==SETUP_TYPE).with_for_update()).all()
     scale = db.get(AssessmentScale, instance.scale_id)
     if (not spec or spec['collector'] != 'patient' or scale is None
             or session.patient_id != task.patient_id or session.encounter_id != task.encounter_id
@@ -323,7 +341,8 @@ def reviewed_evidence(db, task, instance, version, references, values):
         .where(AssessmentSubmission.interaction_session_id == session.id,
                AssessmentSubmission.assessment_instance_id == instance.id,
                AssessmentSubmission.submission_type == "ai_extraction", AssessmentSubmission.deleted == 0,
-               AssessmentAnswer.id.in_(set(references.values())), AssessmentAnswer.deleted == 0)))
+               AssessmentAnswer.id.in_(set(references.values())), AssessmentAnswer.deleted == 0)
+        .order_by(AssessmentAnswer.id).with_for_update(of=AssessmentAnswer).execution_options(populate_existing=True)))
     questions_by_id = {item.id: item for item in db.scalars(select(AssessmentQuestion).where(
         AssessmentQuestion.scale_version_id == version.id, AssessmentQuestion.deleted == 0,
         AssessmentQuestion.id.in_([answer.question_id for answer in candidates]),
@@ -334,6 +353,11 @@ def reviewed_evidence(db, task, instance, version, references, values):
     result = {}
     for code, answer_id in references.items():
         answer = by_code.get(code)
+        if answer is not None:
+            from app.services.ai_candidate_snapshot import snapshot
+            actual_hash,_=snapshot(db,answer,version.content_hash,session.id)
+            if (hashes or {}).get(code)!=actual_hash:
+                raise AppError(ErrorCode.ERR_COMMON_003,"AI候选或原话已变化，请刷新候选后重新核对",409)
         if (answer is None or answer.id != answer_id or not answer.source_message_ids or code not in values
                 or code not in actual or not _same_value(answer, values[code], actual[code])):
             raise AppError(ErrorCode.ERR_COMMON_003, "候选答案与送审值不一致，请刷新后核对", 409)

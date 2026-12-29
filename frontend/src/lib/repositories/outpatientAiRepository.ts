@@ -26,6 +26,8 @@ export type DialogueMessage = {
 
 export type Candidate = {
   candidate_id: number | null;
+  review_hash: string | null;
+  review_sources: DialogueMessage[];
   question_code: string;
   question_text: string;
   display_value: string | null;

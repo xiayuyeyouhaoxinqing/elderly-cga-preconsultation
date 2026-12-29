@@ -23,6 +23,7 @@ class StandardCollectionRequest(BaseModel):
     answers: dict = Field(max_length=200)
     clinical_note: str = Field(default='', max_length=2000)
     ai_candidate_ids: dict[str, int] = Field(default_factory=dict, max_length=200)
+    ai_candidate_hashes: dict[str, str] = Field(default_factory=dict, max_length=200)
 
 
 def raw_values(db, answers):
@@ -98,6 +99,8 @@ def collect(db, task_ref, instance_id, req, staff):
     payload = {'answers': req.answers, 'note': req.clinical_note}
     if req.ai_candidate_ids:
         payload['ai_candidate_ids'] = req.ai_candidate_ids
+    if req.ai_candidate_hashes:
+        payload['ai_candidate_hashes'] = req.ai_candidate_hashes
     fingerprint=hashlib.sha256(json.dumps(payload,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     latest = _latest(db, instance.id)
     if req.expected_submission_id != (latest.id if latest else None):
@@ -119,7 +122,7 @@ def collect(db, task_ref, instance_id, req, staff):
         if set(req.answers) - known or any(q['required'] and q['code'] not in req.answers for q in active_questions):
             raise AppError(ErrorCode.ERR_COMMON_001, '请完成本工具全部必填项，不得提交未知字段', 422)
     from app.services.outpatient_ai_service import reviewed_evidence
-    evidence = reviewed_evidence(db, task, instance, version, req.ai_candidate_ids, req.answers)
+    evidence = reviewed_evidence(db, task, instance, version, req.ai_candidate_ids, req.answers, req.ai_candidate_hashes)
     if task.assigned_nurse_id is None: task.assigned_nurse_id=staff.id
     submission=AssessmentSubmission(submission_no='SUB-'+uuid4().hex[:16].upper(),assessment_instance_id=instance.id,
         submission_type='nurse_independent',submitter_type='nurse',submitter_id=staff.id,submission_status='submitted',

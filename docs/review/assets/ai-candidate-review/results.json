@@ -1,0 +1,22 @@
+{
+  "syntheticOnly": true,
+  "errors": [],
+  "results": [
+    {
+      "width": 390,
+      "posts": 2,
+      "historyRequests": 0,
+      "staleRejected": true,
+      "zeroPreserved": true,
+      "recheckedSuccessfully": true
+    },
+    {
+      "width": 1440,
+      "posts": 2,
+      "historyRequests": 0,
+      "staleRejected": true,
+      "zeroPreserved": true,
+      "recheckedSuccessfully": true
+    }
+  ]
+}
