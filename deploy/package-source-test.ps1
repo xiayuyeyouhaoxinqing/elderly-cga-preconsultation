@@ -33,7 +33,8 @@ foreach ($name in $tracked) {
 foreach ($required in @('docs/acceptance/最新测试交接清单.md','backend/uv.lock','frontend/pnpm-lock.yaml')) {
     if ($required -notin $tracked) { throw "指定提交缺少交付文件：$required" }
 }
-Read-Git -GitArgs @('archive','--format=zip','--prefix=elderly-cga-preconsultation/',"--output=$zipPath",$sourceSha) | Out-Null
+# 固定导出换行，避免宿主机core.autocrlf改变提交中的源码字节。
+Read-Git -GitArgs @('-c','core.autocrlf=false','-c','core.eol=lf','archive','--format=zip','--prefix=elderly-cga-preconsultation/',"--output=$zipPath",$sourceSha) | Out-Null
 Add-Type -AssemblyName System.IO.Compression
 $stream = [IO.File]::Open($zipPath,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite)
 $archive = [IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Update)
