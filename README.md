@@ -49,7 +49,7 @@ pnpm dev
 | C2 | 医生报告审核列表排序（生成时间、版本号） | `/nurse/report-reviews`，`lib/reportListSort.ts` | 已合入 |
 | C3 | 量表上传文件基础检查与中文错误提示 | `/nurse/config/scale-releases`，`lib/scaleUploadFile.ts` | 已合入 |
 | C4 | 帮助中心（分类、搜索、可访问折叠） | `/help`，`components/help` | 已合入 |
-| C5 | 操作说明、手工验收用例、测试包说明与截图 | `docs/acceptance/`，`frontend/tests/README.md` | 已交付 C1—C4、C6—C8 文档与截图；C2/C3 截图待 API 联调环境补录 |
+| C5 | 操作说明、手工验收用例、测试包说明与截图 | `docs/acceptance/`，`frontend/tests/README.md` | 已交付 C1—C4、C6—C8 文档与截图；C2/C3 截图经仓库外 Mock 联调补齐，C6—C8 真实接口联调待 B1/B2 与集成环境 |
 | C6 | 干预计划前端（版本链 + 四段编辑 + 提交/确认/退回/修订） | `/nurse/tasks/{id}/intervention-plans` | 已按 B1 契约重构，待 B1 进 dev 后联调 |
 | C7 | 复评前端（批次列表/详情/结果对比/预约表单） | `/nurse/reassessments`、`/nurse/tasks/{id}/reassessments/new` | 已按 B2 实现校准并交付，待 B2 进 dev 后联调 |
 | C8 | 报告归档前端（列表 + PDF 导出/下载/重试 + 导出明细） | `/nurse/report-archives` | 已按 B3/B4 实现校准并交付；B3/B4 已进 dev，待起后端做真实联调 |
