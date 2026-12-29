@@ -2,6 +2,8 @@
 
 基线dev `7bc647b`，分支`fix/ai-candidate-concurrency`。不改变临床计分、人工确认职责及数据库结构，不调用真实模型。
 
+交付见[PR #71](https://github.com/xiayuyeyouhaoxinqing/elderly-cga-preconsultation/pull/71)，目标dev。
+
 ## 问题与实现
 
 真实PG/Redis/Cookie用例复现：同一候选ID及答案值不变，置信度、原话文本或ASR变化后，旧页面仍可提交成功。ID和值核对不足以证明职工核对了当前证据。
