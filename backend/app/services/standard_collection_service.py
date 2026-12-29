@@ -153,7 +153,8 @@ def collect(db, task_ref, instance_id, req, staff):
                               'staff_no':staff.staff_no,'staff_name':staff.staff_name}
     if evidence:
         from app.services.assessment_workflow_access import workflow_audit
-        score.calculation_detail = {**score.calculation_detail, 'ai_candidate_ids': req.ai_candidate_ids}
+        score.calculation_detail = {**score.calculation_detail, 'ai_candidate_ids': req.ai_candidate_ids,
+                                    'ai_candidate_hashes': req.ai_candidate_hashes}
         workflow_audit(db, staff, "confirm", "outpatient_ai_submission", submission,
                        instance_id=instance.id, candidate_ids=req.ai_candidate_ids)
     if req.clinical_note:

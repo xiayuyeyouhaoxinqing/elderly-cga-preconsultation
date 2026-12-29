@@ -68,7 +68,8 @@
   "expected_version_hash": "1111111111111111111111111111111111111111111111111111111111111111",
   "expected_submission_id": null,
   "answers": {"q1": "s0"},
-  "ai_candidate_ids": {"q1": 193}
+  "ai_candidate_ids": {"q1": 193},
+  "ai_candidate_hashes": {"q1": "<候选返回的review_hash>"}
 }
 ```
 

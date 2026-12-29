@@ -7,7 +7,7 @@ from sqlalchemy import select, func
 from test_ai_evidence_live import evidence, collect
 from test_scale_release_live import release_context
 from test_collection_path_live import data
-from app.models import base, AssessmentAnswer, AssessmentAnswerOption, AssessmentSubmission, InteractionMessage, InteractionSession
+from app.models import base, AssessmentAnswer, AssessmentAnswerOption, AssessmentScore, AssessmentSubmission, InteractionMessage, InteractionSession
 from app.services import questionnaire_service as qs
 
 pytestmark=pytest.mark.skipif(os.getenv('TEST_WEEK2_LIVE_SERVICES')!='1',reason='需隔离服务')
@@ -58,6 +58,9 @@ def test_two_sessions_same_confirmation_is_replayed_once(evidence):
             results=[data(f.result(timeout=12)) for f in futures]
         assert results[0]['latest_submission_id']==results[1]['latest_submission_id']
         assert results[0]['total_score']==0
+        with base.SessionLocal() as db:
+            score=db.scalar(select(AssessmentScore).where(AssessmentScore.submission_id==results[0]['latest_submission_id']))
+            assert score.calculation_detail['ai_candidate_hashes']=={row['question']:row['review_hash']}
     finally: client.post('/api/auth/staff/logout',headers=header)
 
 def test_confirmation_holds_evidence_until_formal_commit(evidence, monkeypatch):
