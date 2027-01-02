@@ -1,0 +1,103 @@
+{
+  "requests": 11,
+  "statuses": {
+    "200": 9,
+    "401": 1,
+    "403": 1
+  },
+  "operations": {
+    "anonymous": {
+      "count": 1,
+      "p50_ms": 16.41,
+      "p95_ms": 16.41,
+      "max_ms": 16.41
+    },
+    "collect": {
+      "count": 2,
+      "p50_ms": 50.61,
+      "p95_ms": 138.6,
+      "max_ms": 138.6
+    },
+    "config_role": {
+      "count": 1,
+      "p50_ms": 3.66,
+      "p95_ms": 3.66,
+      "max_ms": 3.66
+    },
+    "freeze": {
+      "count": 1,
+      "p50_ms": 75.69,
+      "p95_ms": 75.69,
+      "max_ms": 75.69
+    },
+    "replay": {
+      "count": 2,
+      "p50_ms": 22.56,
+      "p95_ms": 22.63,
+      "max_ms": 22.63
+    },
+    "report": {
+      "count": 1,
+      "p50_ms": 10.23,
+      "p95_ms": 10.23,
+      "max_ms": 10.23
+    },
+    "results": {
+      "count": 1,
+      "p50_ms": 35.93,
+      "p95_ms": 35.93,
+      "max_ms": 35.93
+    },
+    "same_snapshot_burst": {
+      "count": 1,
+      "p50_ms": 54.28,
+      "p95_ms": 54.28,
+      "max_ms": 54.28
+    },
+    "tools": {
+      "count": 1,
+      "p50_ms": 20.89,
+      "p95_ms": 20.89,
+      "max_ms": 20.89
+    }
+  },
+  "concurrency": 1,
+  "mixed_phase_seconds": 0.379,
+  "mixed_requests": 8,
+  "mixed_requests_per_second": 21.09,
+  "health": {
+    "requests": 4,
+    "statuses": {
+      "200": 4
+    },
+    "operations": {
+      "health": {
+        "count": 4,
+        "p50_ms": 2.52,
+        "p95_ms": 77.13,
+        "max_ms": 77.13
+      }
+    }
+  },
+  "submissions": 3,
+  "answers": 21,
+  "source": "真实本机TCP HTTP + PostgreSQL/Redis；合成病例；单API进程",
+  "python": "3.11.18",
+  "test_source_sha256": "79216e7df3c4cab654e37752727250966810b0f46a2e3fd9fb34adaa1efd3104",
+  "measured_at_utc": "2027-01-02T17:53:30.102643+00:00",
+  "system": "Windows",
+  "logical_cpus": 12,
+  "runtime_versions": {
+    "postgresql": "16.15",
+    "redis": "7.4.3",
+    "uvicorn": "0.52.3",
+    "httpx": "0.28.1",
+    "fastapi": "0.141.1",
+    "sqlalchemy": "2.0.52"
+  },
+  "database_pool": {
+    "size": 10,
+    "max_overflow": 20
+  },
+  "scope": "短时有限负载回归；不代表生产容量或临床批准"
+}
