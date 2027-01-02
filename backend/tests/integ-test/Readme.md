@@ -102,3 +102,24 @@ Dialog Agent 集成测试验证：
 Redis 初始化、查询真实 PostgreSQL，并返回
 `{"status": "failed", "reason": "no_questions_loaded"}`；
 烟测配置、Redis 结果键和 worker 进程必须在验证后清理。
+
+## 传统采集有限HTTP负载
+
+入口`test_traditional_http_load.py`，使用真实本机TCP HTTP、PostgreSQL和Redis。无需模型、语音或Celery Worker。复用真实登录与发布流程，1/8/16个独立客户端分别处理不同合成患者的B.13/B.21任务，再同时向同一新任务提交相同快照，检查0分、非评分结果、来源、报告快照、幂等及401/403。登录、模板发布和造数不计入业务吞吐。
+
+先准备专用空测试库、独立本机Redis端口及具备所需建表权限的账号，在本机私有配置中填写连接。数据库名必须以`cga_week2_test_http_`开头，PG/Redis host必须为`127.0.0.1`，Redis端口不能是6379，HTTP测试的staff_session_secure须为false。不要复用共享库、演示库或正式服务，不删除用户已有数据。完成配置后在backend执行：
+
+```powershell
+uv run alembic upgrade head
+if ($LASTEXITCODE -ne 0) { throw '隔离测试库迁移失败' }
+$env:TEST_WEEK2_LIVE_SERVICES='1'
+$env:TEST_TRADITIONAL_HTTP_LOAD='1'
+# 可选：将TEST_LOAD_OUTPUT设为仓库外的结果目录；未指定时使用pytest临时目录。
+uv run pytest tests/integ-test/test_traditional_http_load.py -v --tb=short
+```
+
+未同时启用两个开关时3项明确skip；启用但环境不符时，在合成发布fixture写入前拒绝。测试自行绑定空闲HTTP端口、使用真实独立Cookie会话，不覆写鉴权。请求超时10秒，预设各操作p95及health最大延迟预算均为5秒，超出即失败，不为通过而临时调高阈值。
+
+每档输出`traditional-load-N.json`，只记录计数、状态、延迟、吞吐和运行版本，不记录患者身份、Cookie、口令或正文。测试按自建对象ID清理并退出会话，停止临时HTTP服务；测试人员仍需停止自己启动的隔离PG/Redis。输出目录重复使用会覆盖同档指标，应每轮使用独立目录保存证据。
+
+这是单机单API进程的短时基线，不是生产SLA、并发人数承诺、长期压测、实体设备或临床验收。HTTPS代理、多Worker、数据规模、附件/PDF重任务及目标医院负载需独立验证。

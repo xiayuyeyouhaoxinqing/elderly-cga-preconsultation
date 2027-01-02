@@ -439,3 +439,10 @@ B/C真实Cookie联合验收入口为`tests/integ-test/test_bc_business_live.py`�
 不覆写鉴权；浏览器开关TEST_BC_BROWSER=1要求API模式前端3000，测试自身临时启动8317并在退出时停止。
 只允许本机隔离测试库和临时受保护文件目录，清理顺序必须遵循导出任务、附件、复评批次、计划历史及子任务外键。
 详细命令和验收边界见[联合验收](../docs/review/BC新增业务端到端与多设备验收.md)。
+
+## 传统采集HTTP负载基线
+
+`tests/integ-test/test_traditional_http_load.py`需同时开启`TEST_WEEK2_LIVE_SERVICES=1`和
+`TEST_TRADITIONAL_HTTP_LOAD=1`，只允许`cga_week2_test_http_*`专用本机测试库与非6379的隔离Redis。
+1/8/16个真实HTTP客户端验证0/null、幂等、来源、报告和health响应；临时HTTP服务和数据由fixture清理。
+复现条件见测试Readme。延迟预算是本机冒烟阈值，禁止将其声明为生产容量认证。

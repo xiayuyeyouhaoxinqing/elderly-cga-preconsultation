@@ -1,0 +1,22 @@
+{
+  "business_base_commit": "2ab5b9d44c254afa6d6f8a8547aa46ec789f54d8",
+  "tested_source_commit": "7ac18b489e86cb6429b9dcc49df5f583c125dd03",
+  "test_source_sha256": "79216e7df3c4cab654e37752727250966810b0f46a2e3fd9fb34adaa1efd3104",
+  "final_load_tests": {
+    "passed": 3,
+    "seconds": 25.83
+  },
+  "preceding_joint_regression": {
+    "load_tests": 3,
+    "bc_concurrency_tests": 14,
+    "passed": 17,
+    "seconds": 74.92
+  },
+  "disabled_flags": "3 skipped",
+  "wrong_environment": "expected refusal in isolated_load_guard before release_context",
+  "ruff": "PASS",
+  "black": "PASS",
+  "models_and_voice": "NOT_CALLED",
+  "business_code_changed": false,
+  "scope": "single-host bounded load baseline; not production capacity certification"
+}
